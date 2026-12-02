@@ -107,6 +107,36 @@ def test_no_gap_between_a_mark_and_its_word():
     assert p.text == "«بیا اینجا،» و رفت،!"
 
 
+def test_one_ezafe_form():
+    # U+06C0, and heh + ZWNJ + hamza, become heh + hamza above: a book never mixes the two forms
+    assert normalize_text("خان\u06c0 من و خانه\u200c\u0654 او و خانه\u0654 ما") == "خانه\u0654 من و خانه\u0654 او و خانه\u0654 ما"
+
+
+def test_repeated_quote_marks_dropped():
+    from rtlbook.text import drop_repeated_quotes
+
+    def run(*segments):
+        p = Paragraph(list(segments))
+        drop_repeated_quotes(p)
+        return p.text
+
+    # verse, « at every line's start, closed on the last line or never: the repeats go, no » is added
+    assert run("«باد آمد،", " ", "«باران زد،", " ", 7, "«شب شد.»") == "«باد آمد، باران زد، شب شد.»"
+    assert run("«باد آمد،", " ", "«باران زد،", " ", "«شب شد.") == "«باد آمد، باران زد، شب شد."
+    # a nested quote on a line doesn't end the run; an annotation's private-use marks at a line's start are skipped
+    assert run("«او «تو» گفت،", " ", "\ue000«و\ue001 رفت»") == "«او «تو» گفت، \ue000و\ue001 رفت»"
+    # dialogue turns: after a sentence's end a « opens a new quotation (its » misread here)
+    assert run("«کجا رفتی؟", " ", "«خانه بودم.»") == "«کجا رفتی؟ «خانه بودم.»"
+    # a closed quotation, then another on the next line
+    assert run("«بیا»", " ", "«برو»") == "«بیا» «برو»"
+    # two lines with «, then the quotation goes on without: two printed paragraphs joined (a letter's greeting)
+    assert run("«دوست من", " ", "«نامه را خواندم،", " ", "و خوشحال شدم.") == "«دوست من «نامه را خواندم، و خوشحال شدم."
+    # three or more lines are the habit even where a later line's « was lost (OCR), and the print closes it later
+    assert run("«یک،", " ", "«دو،", " ", "«سه،", " ", "چهار.»") == "«یک، دو، سه، چهار.»"
+    # a « inside a line, or a line without one in between, is left alone
+    assert run("او گفت «بیا،", " ", "«برو»") == "او گفت «بیا، «برو»"
+
+
 def test_quotes_only_where_they_pair():
     from rtlbook.text import pair_quotes
 

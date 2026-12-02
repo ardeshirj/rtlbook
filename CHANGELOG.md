@@ -4,6 +4,18 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
+## 0.13.0 (unreleased)
+- **One form of the ezafe after heh:** a book's text always has heh + hamza above (U+0647 U+0654), never U+06C0.
+  ParisaOCR's lines had U+06C0 and checked or Wikisource text the other, so a book from a set mixed the two (Three
+  Drops 1962: 241 and 238); some fonts have no U+06C0 (DejaVu Sans), so a reader falling back to one drew half the
+  ezafes wrong. Readings are compared in the same form.
+- **« repeated at the start of every line of verse or a long quotation is dropped:** old type sets « at each line's
+  start and closes the quotation once; inside a paragraph, a line's « goes when the line before opened the same
+  still-open quotation and didn't end a sentence, and the run of such lines goes on until the quotation closes or
+  the paragraph ends (or is three lines or more). Dialogue turns, a quotation over several paragraphs (each opening
+  with «, as printed) and a letter's greeting keep theirs; no » is ever added. Three Drops 1962: 19 of 453 « dropped,
+  in the book's verse and songs; OCR'd books and checked sets alike.
+
 ## 0.12.2 (2026-11-14)
 - **A Persian comma read as a Latin `,` is a Persian comma again:** in some typed books OCR reads `،` as `,`; a `,`
   with Persian before it and Persian or the line's end after it becomes `،` (numbers such as `۱,۰۰۰` and Latin text

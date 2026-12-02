@@ -42,6 +42,7 @@ def test_canonical_letters():
     assert _canonical("كتاب علي") == "کتاب علی"  # Arabic kaf and yeh
     assert _canonical("سال ١٣١١") == "سال ۱۳۱۱"  # Arabic-Indic digits
     assert _canonical("  خانه" + ZWNJ + " ") == "خانه"
+    assert _canonical("خانۀ من") == _canonical("خانه" + ZWNJ + "\u0654 من") == "خانه\u0654 من"  # the ezafe after heh
 
 
 def test_confidence_on_tesseracts_scale():

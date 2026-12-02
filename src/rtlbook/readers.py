@@ -168,7 +168,8 @@ def _reading_order_words(display: str, confs: list[float], placeholder: str) -> 
 
 # ParisaOCR's text clean-up (parisaocr/fa_text.py, canonical(); Apache-2.0, Ali Javadi), for the same text as its
 # reader: Arabic yeh and kaf, Arabic-Indic digits, presentation forms, bidi controls and tatweel fixed; ZWNJ, Persian
-# vs Latin digits, diacritics and Persian punctuation kept.
+# vs Latin digits, diacritics and Persian punctuation kept. One change: the ezafe after heh is heh + hamza above
+# (U+0647 U+0654), where ParisaOCR writes U+06C0, the form the engine writes everywhere (text.normalize_letters).
 _BIDI_CONTROLS = "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff"
 _CANON = str.maketrans({"\u064a": "\u06cc", "\u0649": "\u06cc", "\u0643": "\u06a9", "\u06d5": "\u0647",
                         "\u0640": None, "\u2026": "...",
@@ -185,7 +186,7 @@ def _canonical(text: str) -> str:
     zwnj = "\u200c"
     text = _PRESENTATION_FORMS.sub(lambda m: unicodedata.normalize("NFKC", m.group()), text)
     text = _DASH_TATWEEL.sub("-", unicodedata.normalize("NFC", text)).translate(_CANON)
-    text = re.sub(f"\u0647{zwnj}?\u0654", "\u06c0", text)
+    text = re.sub(f"\u0647{zwnj}?\u0654|\u06c0", "\u0647\u0654", text)  # one ezafe form: text.normalize_letters
     text = re.sub(f"{zwnj}+", zwnj, text)
     text = re.sub(f"{zwnj}(?=\\s|$)|(?<=\\s){zwnj}|^{zwnj}", "", text, flags=re.M)
     lines = (re.sub(r"[^\S\n]+", " ", line).strip() for line in text.splitlines())

@@ -200,6 +200,21 @@ Section:   title, paragraphs[]  → one XHTML file in the EPUB
   any `,` with Persian before it and Persian or the line's end after; digits on both sides keep theirs; on an exported
   story, 51 of 85 commas were Latin, 2 after, both after a full stop); mirrored parentheses;
   OCR debris lines; dropping lines by regex (`--drop-lines`) or below a confidence (`--min-line-conf`).
+- **One ezafe form** (2026-12-02, `text.normalize_letters`): the ezafe after heh is always heh + hamza above (U+0647
+  U+0654), never U+06C0, for OCR and checked text alike. ParisaOCR writes U+06C0 and checked or Wikisource text the
+  other, so a book built from a set mixed the two (Three Drops 1962: 241 and 238). Fonts drawn with HarfBuzz
+  (Parastoo, Noto Naskh and Noto Sans Arabic, FreeSerif) show the two the same, but some have no U+06C0 at all
+  (DejaVu Sans): heh and a combining hamza are in every Arabic font. It is also the training rules' form
+  (TRAINING-DATA.md, rule 3); a readers' comparison uses it too.
+- **« repeated at every line's start** (2026-12-02, `text.drop_repeated_quotes`, OCR and checked text): old type sets
+  « at the start of each line of verse or a long quotation and closes it once. Inside a paragraph, a line's « is
+  dropped when the line before also started with «, that quotation is still open at its end, and it doesn't end a
+  sentence (after one, a « opens the next turn of a dialogue, whose » OCR often misreads). A run counts only if it
+  goes on until its quotation closes or the paragraph ends, or has three lines or more: two lines with « followed by
+  more of the quotation without one are two printed paragraphs joined (a letter's greeting and its first
+  paragraph). No » is added: a quotation over several paragraphs opens each and closes only in its last, as printed,
+  and is kept so. Three Drops 1962: 19 of 453 « dropped, in its six verse and song passages (and one line whose »
+  the set lost), nothing else; the exported story's text and score unchanged.
 - **Marks against their words** (2026-10-19, `text.close_marks`): no space before `. ؛ : ؟ ! »`, none after `«`,
   within a line and across a line break. Old type often sets a gap before a mark, and OCR (and readers) copy it; in an
   EPUB it reads as a stray space, and a reading system can break the line there, leaving the mark alone at the start

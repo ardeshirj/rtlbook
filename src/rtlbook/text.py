@@ -15,7 +15,9 @@ _LETTER_MAP = str.maketrans({
     "ى": "ی",  # alef maksura -> Persian yeh
     "ك": "ک",  # Arabic kaf -> keheh
     "ـ": None,  # tatweel
+    "ۀ": "هٔ",  # the ezafe after heh: heh + hamza above, as typed (TRAINING-DATA.md, rule 3) and in every font
 })
+_HEH_ZWNJ_HAMZA = re.compile("ه‌+ٔ")
 
 TERMINAL = tuple(".!?؟:…»\"'")
 # Dialogue line: "سارا- ..." / "من-..." / "سارا با لبخند- ..." / "- ..." / screenplay "علی : ..."
@@ -54,7 +56,10 @@ def apply_digits(paras: list[Paragraph], style: str) -> None:
 
 
 def normalize_letters(s: str) -> str:
-    return s.translate(_LETTER_MAP)
+    """Persian letters for Arabic ones, no tatweel, and one form of the ezafe after heh: heh + hamza above (U+0647
+    U+0654), never U+06C0, so a book whose lines come from different readers doesn't mix the two (a font without
+    U+06C0, as some readers fall back to, draws only the first)."""
+    return _HEH_ZWNJ_HAMZA.sub("هٔ", s.translate(_LETTER_MAP))
 
 
 def normalize_text(s: str) -> str:
@@ -150,6 +155,66 @@ def pair_quotes(p: Paragraph) -> None:
             continue
         seg = re.sub(r" {2,}", " ", "".join(ch for ci, ch in enumerate(seg) if (si, ci) not in gone))
         p.segments[si] = seg.lstrip() if si == first else seg
+
+
+_SENTENCE_END = tuple(".!?؟…")
+MIN_QUOTE_RUN = 3  # lines starting with « that are the repeating habit even where the quotation goes on without it
+_LINE_EDGE = " \t‌-"  # spaces, and private-use marks a caller put in the text (an annotation's spans)
+
+
+def _bare(line: str) -> str:
+    return re.sub(f"^[{_LINE_EDGE}]+|[{_LINE_EDGE}]+$", "", line)
+
+
+def drop_repeated_quotes(p: Paragraph) -> None:
+    """Old type repeats « at the start of every line of verse or a long quotation, and closes it once. Such a « is
+    dropped: one at a line's start when the line before also started with «, the quotation that opened there is
+    still open at that line's end, and that line doesn't end a sentence (after one, a « can open a new quotation, such
+    as the next turn of a dialogue). A run of such lines counts only if it looks like the habit throughout: it goes on
+    until its quotation closes or the paragraph ends, or it has at least MIN_QUOTE_RUN lines. Two lines that start
+    with « followed by more of the same quotation without one are two printed paragraphs the paragraphs joined, such
+    as a letter's greeting and its first paragraph, each opening with « as a quotation over several paragraphs does.
+    No » is added: the print's own close the quotation, and one over several paragraphs closes only in its last."""
+    lines = [i for i, seg in enumerate(p.segments) if isinstance(seg, str) and seg.strip()]
+    depth = 0  # quotations open
+    level = None  # in a run of lines that start with «: the depth of the quotation they repeat
+    run: list[int] = []  # the run's lines whose « would go (segment indexes)
+    prev = ""  # the line before, without its edges
+
+    def settle(closed: bool) -> None:
+        nonlocal depth
+        if run and not closed and len(run) + 1 < MIN_QUOTE_RUN:
+            depth += len(run)  # not the habit: the « stay, each opening a quotation
+        else:
+            for i in run:
+                at = p.segments[i].index("«")
+                p.segments[i] = p.segments[i][:at] + p.segments[i][at + 1:].lstrip(" ")
+        run.clear()
+
+    for n, i in enumerate(lines):
+        seg = p.segments[i]
+        bare = _bare(seg)
+        start = seg.index("«") if bare.startswith("«") else None
+        if start is not None and level is not None and depth >= level and not prev.rstrip("»>").endswith(_SENTENCE_END):
+            run.append(i)  # a repeat: the run goes on; its « is left out of the count
+            skip = start
+        else:
+            if level is not None:
+                settle(closed=depth < level)
+            level = depth + 1 if start is not None else None  # a « opening a line: a run may start here
+            skip = None
+        for j, ch in enumerate(seg):
+            if j == skip:
+                continue
+            if ch == "«":
+                depth += 1
+            elif ch == "»" and depth:
+                depth -= 1
+                if level is not None and depth < level and (skip is not None or j > start):  # after the opening «
+                    settle(closed=True)
+                    level = None  # the quotation closed on this line
+        prev = bare
+    settle(closed=True)  # the paragraph's end ends the run
 
 
 def fix_unopened_guillemets(p: Paragraph) -> None:
@@ -405,6 +470,7 @@ def build_paragraphs(
     if pending_pages and paras:
         paras[-1].segments.extend(pending_pages)
     for p in paras:
+        drop_repeated_quotes(p)  # a typesetting habit, in checked text too
         if ocr_fixes:
             fix_mirrored_parens(p)
             fix_unopened_guillemets(p)
