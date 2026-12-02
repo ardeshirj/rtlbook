@@ -188,7 +188,6 @@ flowchart LR
   bucket (push and pull, [TRAINING-DATA.md](TRAINING-DATA.md)).
 
 ### Verse layout (phase 3)
-- Free verse: keep one printed line per line instead of joining lines into prose paragraphs.
 - A wide word gap inside one verse line is sometimes split as a column gap; the split should only fire on real
   two-column verse.
 - Couplets laid out as verse in the EPUB.

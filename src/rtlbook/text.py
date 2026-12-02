@@ -124,12 +124,12 @@ def close_marks(s: str) -> str:
 
 def close_marks_across_lines(p: Paragraph) -> None:
     """The same where a line break falls in the gap: a line that starts with a closing mark, or a line that ends with
-    «, loses the space that joins it to its neighbour (page markers between them stay)."""
+    «, loses the space (or kept verse break) that joins it to its neighbour (page markers between them stay)."""
     for i, seg in enumerate(p.segments):
-        if seg != " ":
+        if seg not in (" ", "\n"):
             continue
-        before = next((x for x in reversed(p.segments[:i]) if isinstance(x, str) and x != " "), "")
-        after = next((x for x in p.segments[i + 1:] if isinstance(x, str) and x != " "), "")
+        before = next((x for x in reversed(p.segments[:i]) if isinstance(x, str) and x.strip()), "")
+        after = next((x for x in p.segments[i + 1:] if isinstance(x, str) and x.strip()), "")
         if after.startswith(_CLOSING) or before.endswith("«"):
             p.segments[i] = ""
 
@@ -376,6 +376,38 @@ def _line_pitch(pages: list[Page]) -> float | None:
     return statistics.median(gaps) if len(gaps) >= 20 else None
 
 
+VERSE_SHORT = 0.06  # a verse line starts this share of the column's width or more from its left edge...
+VERSE_INSET = 0.04  # ...and ends this share or more before its right edge (prose lines after a paragraph's first start there)
+_PRIVATE_USE = "\ue000-\uf8ff"  # marks a caller put in the text (an annotation's spans): not the text's own
+
+
+def _ends_sentence(text: str) -> bool:
+    return re.sub(f"[{_PRIVATE_USE}\\s]+$", "", text).endswith(TERMINAL)
+
+
+def _page_edges(page: Page) -> tuple[float, float] | None:
+    """The text column's left and right edges on this page, in pixels: most lines start at the right edge, the full
+    ones reach the left. Running headers and footers are left out (one can be wider than the text)."""
+    boxes = [ln.bbox for ln in page.lines if not _in_margin(ln, page)]
+    if len(boxes) < 6:
+        return None
+    return statistics.quantiles([b[0] for b in boxes], n=10)[0], statistics.quantiles([b[2] for b in boxes], n=10)[-1]
+
+
+def _set_apart(ln: Line, edges: tuple[float, float] | None) -> bool:
+    """A line short at the left and inset at the right, as verse is set, indented or centred."""
+    if not edges:
+        return False
+    left, right = edges
+    width = right - left
+    return ln.bbox[0] - left > VERSE_SHORT * width and right - ln.bbox[2] > VERSE_INSET * width
+
+
+def _same_row(a: tuple, b: tuple) -> bool:
+    """Side by side (the two halves of a couplet set in two columns): they overlap by half a line's height."""
+    return min(a[3], b[3]) - max(a[1], b[1]) > 0.5 * min(a[3] - a[1], b[3] - b[1])
+
+
 def build_paragraphs(
     pages: list[Page], drop: re.Pattern | None = None, min_conf: float = 0.0, ocr_fixes: bool = True
 ) -> list[Paragraph]:
@@ -393,6 +425,11 @@ def build_paragraphs(
     (convert --lines), where a » with no « before it is a real one. Its marks can be trusted too, so there a dialogue
     line starts a paragraph only after a sentence's end or a colon (a turn opened mid-sentence, at a line break, stays).
 
+    Verse keeps its lines: where a line joins the next and both are set apart (short at the left, inset at the right,
+    against their own page's text column), the break stays ("\\n", a <br/> in the EPUB); a paragraph whose every
+    line is kept so is verse. Prose lines after a paragraph's first start at the column's right edge, so two in a row
+    are never set apart. Two lines side by side (a couplet in two columns) stay joined as before.
+
     A line ending in می- or نمی- (the print breaking a verb after its prefix) joins the next without the dash, with a
     half-space: the word made whole, as the prefix is written inside a line.
     """
@@ -409,10 +446,14 @@ def build_paragraphs(
     prev_full = False
     prev_text = ""
     pending_pages: list[int] = []
+    prev_apart = False  # the line before was set apart (on its own page)
+    prev_box = None  # ...and its box, while on this page
 
     for page in pages:
         pending_pages.append(page.number)
         prev_top = prev_bottom = None
+        edges = _page_edges(page)
+        prev_box = None
         page_sparse = page.number in sparse
         first_on_page = True
         for number, ln in enumerate(page.lines, 1):
@@ -424,7 +465,7 @@ def build_paragraphs(
             ):
                 continue
             gap = ln.bbox[1] - prev_bottom if prev_bottom is not None else None
-            after_break = cur is None or cur.heading or prev_sparse and first_on_page or prev_text.endswith(TERMINAL)
+            after_break = cur is None or cur.heading or prev_sparse and first_on_page or _ends_sentence(prev_text)
             heading = (text if ln.heading else None) or match_heading(text) or (
                 None if page_sparse else _layout_heading(ln, text, gap, line_h, page, margins, after_break))
             is_heading = heading is not None
@@ -439,8 +480,8 @@ def build_paragraphs(
                 or (first_on_page and prev_sparse)
                 or cur.heading
                 or is_heading
-                or (DIALOGUE.match(text) and (ocr_fixes or prev_text.endswith(TERMINAL)))
-                or (not prev_full and prev_text.endswith(TERMINAL))
+                or (DIALOGUE.match(re.sub(f"^[{_PRIVATE_USE}]+", "", text)) and (ocr_fixes or _ends_sentence(prev_text)))
+                or (not prev_full and _ends_sentence(prev_text))
                 or (pitch and prev_top is not None and ln.bbox[1] - prev_top > 2.2 * pitch)
             )
             if starts_new:
@@ -450,6 +491,8 @@ def build_paragraphs(
                 last = max(i for i, s in enumerate(cur.segments) if isinstance(s, str))  # the previous line's text
                 if m := BROKEN_PREFIX.search(cur.segments[last]):
                     cur.segments[last] = cur.segments[last][:m.end(1)] + "\u200c"
+                elif prev_apart and _set_apart(ln, edges) and not (prev_box and _same_row(prev_box, ln.bbox)):
+                    cur.segments.append("\n")  # verse: the line stays a line
                 else:
                     cur.segments.append(" ")
             cur.segments.extend(pending_pages)
@@ -461,6 +504,7 @@ def build_paragraphs(
             prev_text = text
             first_on_page = False
             prev_top, prev_bottom = ln.bbox[1], ln.bbox[3]
+            prev_box, prev_apart = ln.bbox, _set_apart(ln, edges)
             prev_full = False
             if margins and page.width:
                 left, width = margins
@@ -475,6 +519,8 @@ def build_paragraphs(
             fix_mirrored_parens(p)
             fix_unopened_guillemets(p)
         close_marks_across_lines(p)
+        lines = sum(1 for seg in p.segments if isinstance(seg, str) and seg.strip())
+        p.verse = 0 < p.segments.count("\n") == lines - 1
     apply_contents(paras)
     return paras
 

@@ -45,6 +45,7 @@ class Paragraph:
     heading: bool = False
     confs: list[float] = field(default_factory=list)  # OCR confidence of its lines
     sparse: bool = False  # from a title/credits/contents page
+    verse: bool = False  # every line kept on its own (verse): the EPUB sets it apart
     id: str = ""  # its first line's: a set's line id, else page and line on it (p057-03); the EPUB's id for it
 
     @property

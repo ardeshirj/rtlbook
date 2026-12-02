@@ -4,6 +4,19 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
+## 0.14.0 (unreleased)
+- **Verse keeps its lines:** lines of verse set in prose (indented or centred, short) were run together into one
+  paragraph. Where a line joins the next and both are set apart from the text column (short at its left edge, inset
+  from its right, against their own page's column), the line break stays: `<br/>` in the EPUB, the paragraph and its
+  one id as before; a paragraph made only of such lines is `<p class="verse">` (indented, aligned to the start, not
+  justified). Prose lines after a paragraph's first start at the column's right edge, so prose is untouched. Three
+  Drops 1962: 27 passages of verse, 28 paragraphs set as verse; typed novels and the ground-truth books: none.
+  Couplets set side by side stay as before.
+- **Marks a caller put in the text don't hide a sentence's end:** private-use characters (an annotation copy's
+  spans) at a line's end or start are passed over when a line is checked for a sentence's end or a dialogue dash;
+  before, a line whose last mark (» or .) came before one didn't end its paragraph (Three Drops 1962's annotation copy: 678
+  paragraphs, 694 now).
+
 ## 0.13.0 (unreleased)
 - **One form of the ezafe after heh:** a book's text always has heh + hamza above (U+0647 U+0654), never U+06C0.
   ParisaOCR's lines had U+06C0 and checked or Wikisource text the other, so a book from a set mixed the two (Three

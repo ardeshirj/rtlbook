@@ -246,6 +246,20 @@ Section:   title, paragraphs[]  → one XHTML file in the EPUB
   dialogue markers (`Name- …`) and vertical gaps, and joined across page breaks. Lines join with a space, except a
   verb broken after its prefix (a line ending in `می-` or `نمی-`): the dash goes and a half-space joins the two, as
   the prefix is written inside a line.
+- **Verse keeps its lines** (2026-12-02, `build_paragraphs`, OCR and checked text): where a line joins the next and
+  both are set apart from the text column, short at its left edge (6% of the column's width or more) and inset from
+  its right (4% or more), the break stays: a `"\n"` segment, `<br/>` in the EPUB, the paragraph keeping its one id. A
+  paragraph made only of such lines is verse, `<p class="verse">` (indented at the start, aligned to it, not
+  justified). The column is measured per page (the 10th percentile of line starts, the 90th of line ends, leaving
+  out running headers and footers, which can be wider than the text), and each line against its own page, so verse
+  goes on across a page break. Prose lines after a paragraph's first start at the right edge, so two in a row are
+  never set apart. Two lines side by side (a couplet in two columns) stay joined. Tried first: a short line alone
+  (hundreds of false breaks in typed novels with ragged lines) and the book-wide margins (the 1932 scan's facing
+  pages sit apart; every line looked short). Three Drops 1962: 32 paragraphs keep 52 breaks, 28 of them verse;
+  27 verse passages, the rest short lines the print also sets apart (a call, a story's title); typed novels 0 of
+  about 37,000 paragraphs but one with a poem-filled diary (17, about 11 verse); the ground-truth books 0.
+- Private-use characters (a caller's marks, such as an annotation copy's spans) at a line's edges are passed over
+  when looking for a sentence's end, a dialogue dash or a repeated «.
 - Text is stored in logical order; the reader's bidi algorithm handles display. No RLM/LRM sprinkling.
 
 ### 4.8 Structure — built

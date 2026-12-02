@@ -137,6 +137,40 @@ def test_repeated_quote_marks_dropped():
     assert run("او گفت «بیا،", " ", "«برو»") == "او گفت «بیا، «برو»"
 
 
+def test_verse_keeps_its_lines():
+    # a page of prose, full lines from the right edge (900) to the left (100), with a poem set in, indented and short
+    prose = [Line(f"سطر پر شماره {i} ادامه دارد", (100, 40 * i, 900, 40 * i + 30), 90.0) for i in range(4, 12)]
+    poem = [Line(t, (400, y, 800, y + 30), 90.0) for t, y in (("باد آمد،", 500), ("باران زد،", 540), ("شب شد.", 580))]
+    after = [Line("و ما رفتیم.", (100, 620, 860, 650), 90.0), Line("سطر پر دیگری ادامه دارد", (100, 660, 900, 690), 90.0)]
+    paras = build_paragraphs([page(1, *prose, line("او خواند:", 300), *poem, *after)], ocr_fixes=False)
+    verse = next(p for p in paras if "باد" in p.text)
+    assert verse.text == "باد آمد،\nباران زد،\nشب شد." and verse.verse
+    assert not any(p.verse or "\n" in p.text for p in paras if p is not verse)
+    # a prose paragraph's first line is inset but the next starts at the right edge: joined as before
+    assert any("ادامه دارد سطر" in p.text for p in paras)
+
+
+def test_verse_across_a_page_and_not_side_by_side():
+    def body(top):
+        return [Line(f"سطر پر {i}", (100, top + 40 * i, 900, top + 40 * i + 30), 90.0) for i in range(8)]
+    # the poem starts at the foot of one page and goes on at the top of the next
+    a = Page(1, "ocr", width=W, height=1400, lines=[*body(250), Line("او خواند:", (300, 570, 900, 600), 90.0),
+                                                     Line("باد آمد،", (400, 610, 800, 640), 90.0)])
+    # the halves of a couplet side by side (one row) stay joined: right half first, as reading order puts them
+    b = Page(2, "ocr", width=W, height=1400, lines=[
+        Line("باران زد،", (400, 250, 800, 280), 90.0), Line("شب شد،", (420, 290, 800, 320), 90.0),
+        Line("نیمه دوم", (100, 290, 380, 320), 90.0), *body(400)])
+    text = "".join(p.text for p in build_paragraphs([a, b], ocr_fixes=False))
+    assert "باد آمد،\nباران زد،\nشب شد، نیمه دوم" in text
+
+
+def test_private_use_marks_dont_hide_a_sentence_end():
+    body = [line(f"سطر پر شماره {i} ادامه دارد", 100) for i in range(20)]
+    pages = [page(1, *body, line("«بیا اینجا.»\ue001", 600), line("«نه.»", 700))]
+    texts = [p.text for p in build_paragraphs(pages, ocr_fixes=False)]
+    assert "«نه.»" in texts
+
+
 def test_quotes_only_where_they_pair():
     from rtlbook.text import pair_quotes
 

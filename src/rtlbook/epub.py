@@ -39,6 +39,7 @@ body {{
   margin: 0 0.5em;
 }}
 p {{ margin: 0 0 0.5em 0; text-indent: 0; }}
+p.verse {{ text-align: start; margin-inline-start: 2em; hyphens: none; }}
 h1, h2 {{ text-align: center; font-weight: bold; margin: 1.5em 0 1em 0; }}
 h1 {{ font-size: 1.5em; }}
 h2 {{ font-size: 1.25em; }}
@@ -70,10 +71,11 @@ def _para_html(p: Paragraph) -> str:
         if isinstance(seg, int):
             out.append(f'<span epub:type="pagebreak" role="doc-pagebreak" id="page{seg}" aria-label="{seg}"></span>')
         else:
-            out.append(escape(seg, quote=False))
+            out.append("<br/>" if seg == "\n" else escape(seg, quote=False))  # "\n": a verse line's end
     tag = "h2" if p.heading else "p"
     ident = f' id="{p.id}"' if p.id else ""  # what a link, a correction or a narration's timings point at
-    return f"<{tag}{ident}>{''.join(out)}</{tag}>"
+    cls = ' class="verse"' if p.verse and not p.heading else ""
+    return f"<{tag}{ident}{cls}>{''.join(out)}</{tag}>"
 
 
 def write_epub(path: Path, meta: BookMeta, sections: list[Section]) -> None:

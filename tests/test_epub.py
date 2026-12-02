@@ -31,3 +31,15 @@ def test_paragraphs_carry_their_ids(tmp_path):
     with zipfile.ZipFile(tmp_path / "a.epub") as z:
         text = next(z.read(n).decode() for n in z.namelist() if "p009-02" in z.read(n).decode())
     assert '<h2 id="p009-01">' in text and '<p id="p009-02">' in text and "<p>بدون نام.</p>" in text
+
+
+def test_verse_keeps_its_lines(tmp_path):
+    sections = [Section("فصل یک", [Paragraph(["باد آمد،", "\n", "باران زد."], verse=True, id="p012-07"),
+                                   Paragraph(["دوست من", "\n", "نامه را خواندم", " ", "و رفتم."], id="p065-18")])]
+    write_epub(tmp_path / "a.epub", BookMeta("کتاب", "نویسنده"), sections)
+    with zipfile.ZipFile(tmp_path / "a.epub") as z:
+        text = next(z.read(n).decode() for n in z.namelist() if "p012-07" in z.read(n).decode())
+        css = z.read("OEBPS/css/book.css").decode()
+    assert '<p id="p012-07" class="verse">باد آمد،<br/>باران زد.</p>' in text
+    assert '<p id="p065-18">دوست من<br/>نامه را خواندم و رفتم.</p>' in text
+    assert "p.verse" in css
