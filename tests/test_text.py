@@ -244,6 +244,31 @@ def test_running_headers_removed_and_fuzzy_headings():
     assert heads == ["فصل دوم"]
 
 
+def test_running_heads_that_change_by_section():
+    """Golestan's heads: the chapter on even pages, its subject on odd ones, a new pair for every chapter, some
+    misread or missing, and below the 15% margin zone on deep-margined pages. A chapter's title in big type on its
+    first page, the same words as its head, stays."""
+    heads = {"باب اول": ("باب اول", "باب اوّل", "پاب اول"), "در سیرت پادشاهان": ("در سیرت پادشاهان",) * 3,
+             "باب دوم": ("باب دوم", "باب دوم", "یاب دوم"), "در اخلاق درویشان": ("در اخلاق درویشان",) * 3}
+    words = "سیب انار به گیلاس هلو انگور توت".split()
+    body = lambda n: [Line(f"متن {words[n % 7]} و {words[n // 7 % 7]} سطر {words[i]} ادامه دارد",
+                           (100, 300 + i * 70, 900, 350 + i * 70), 90.0) for i in range(6)]  # every page its own
+    pages, n = [], 1
+    for chapter, subject in (("باب اول", "در سیرت پادشاهان"), ("باب دوم", "در اخلاق درویشان")):
+        title = [Line(chapter, (300, 100, 700, 220), 95.0)]  # big type, its chapter's first page
+        pages.append(Page(n, "ocr", width=1000, height=1400, lines=title + body(n)))
+        n += 1
+        for k in range(8):
+            head = heads[chapter if n % 2 == 0 else subject][k // 3]
+            lines = [] if k == 3 else [Line(f"- {n} - {head}", (300, 230, 700, 275), 80.0)]  # one missing
+            pages.append(Page(n, "ocr", width=1000, height=1400, lines=lines + body(n)))
+            n += 1
+    paras = build_paragraphs(pages)
+    assert not any(h in s for p in paras if not p.heading for s in p.segments if isinstance(s, str)
+                   for h in ("باب", "سیرت", "اخلاق"))
+    assert [p.text for p in paras if p.heading] == ["باب اول", "باب دوم"]
+
+
 def test_screenplay_dialogue_splits():
     pages = [page(1, line("سارا : امروز هوا خیلی خوب است و می خواهم", 100),
                   line("علی : من هم می آیم", 500),
@@ -357,7 +382,8 @@ def _book(first_page_lines, body_pages=3, extra=None):
         lines = [_row(BODY, 200 + 60 * i) for i in range(12)]
         if extra and n in extra:
             lines = extra[n] + [_row(BODY, 400 + 60 * i) for i in range(12)]
-        lines.append(_row("و تمام شد.", lines[-1].bbox[3] + 20, x0=650))  # a chapter-like ending
+        ending = ("و تمام شد.", "و پایان یافت.", "و به سر رسید.")[n % 3]  # a different one on each page: the same
+        lines.append(_row(ending, lines[-1].bbox[3] + 20, x0=650))  # line at every page's foot is a running foot
         pages.append(Page(n, "ocr", width=1000, height=1400, lines=lines))
     return pages
 

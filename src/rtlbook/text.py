@@ -320,6 +320,31 @@ def _is_running_header(key: str, headers: set[str]) -> bool:
     )
 
 
+STRETCH_GAP = 4  # pages: a running head over one section of the book repeats at least this often (every other page,
+                 # some of them misread or missing)
+STRETCH_WORDS = 6  # a running head is a few words: a longer line repeated at a page's edge is the text's (a refrain)
+
+
+def _big_type(ln: Line, line_h: float) -> bool:
+    return bool(line_h) and ln.bbox[3] - ln.bbox[1] >= BIG_TYPE * line_h
+
+
+def _in_stretch(nums: set[int]) -> bool:
+    """Three pages or more, each within STRETCH_GAP pages of the one before."""
+    n = sorted(nums)
+    return any(b - a <= STRETCH_GAP and c - b <= STRETCH_GAP for a, b, c in zip(n, n[1:], n[2:]))
+
+
+def _outermost(page: Page) -> list[Line]:
+    """The page's top and bottom lines (not headings): where its running head and foot are, however deep its
+    margins (a scan's text block sits lower on some pages than _in_margin's zone allows)."""
+    lines = [ln for ln in page.lines if not ln.heading]
+    if not lines:
+        return []
+    top, bottom = min(lines, key=lambda l: l.bbox[1]), max(lines, key=lambda l: l.bbox[3])
+    return [top] if top is bottom else [top, bottom]
+
+
 def running_headers(pages: list[Page], min_share: float = 0.2) -> set[str]:
     """Keys of lines repeated in the top/bottom zone of many pages (site banners, book titles), or regularly on a
     stretch of them: a story's title over every other page of that story, in a collection of stories, is on far fewer
@@ -335,6 +360,27 @@ def running_headers(pages: list[Page], min_share: float = 0.2) -> set[str]:
     # at least every few pages, on 3 pages or more, or 2 for a chapter's own title
     regular = lambda k, nums: len(nums) >= (2 if k in titles else 3) and max(nums) - min(nums) <= 2.5 * (len(nums) - 1)
     return {k for k, nums in seen.items() if len(nums) >= need or regular(k, nums)}
+
+
+def section_heads(pages: list[Page], line_h: float) -> set[str]:
+    """Keys of running heads that change with the book's sections (the chapter's name over its pages, as in
+    Golestan), among the lines at a page's very top or bottom (_outermost), short and not in big type (a chapter's
+    title on its first page, which its head repeats): OCR's readings of one head are counted together
+    (_is_running_header), and a head is one that repeats within a stretch of pages (_in_stretch), however few pages
+    its section has."""
+    edge: dict[str, set[int]] = {}
+    for p in pages:
+        for ln in _outermost(p):
+            if not _big_type(ln, line_h) and len(ln.text.split()) <= STRETCH_WORDS and len(k := _margin_key(ln.text)) >= 3:
+                edge.setdefault(k, set()).add(p.number)
+    groups: list[tuple[set[str], set[int]]] = []  # one head's readings, and the pages they're on
+    for k, nums in sorted(edge.items(), key=lambda kv: -len(kv[1])):
+        if group := next((g for g in groups if _is_running_header(k, g[0])), None):
+            group[0].add(k)
+            group[1].update(nums)
+        else:
+            groups.append(({k}, set(nums)))
+    return {k for keys, nums in groups if _in_stretch(nums) for k in keys}
 
 
 def _layout_heading(ln: Line, text: str, gap: float | None, line_h: float, page: Page,
@@ -441,6 +487,7 @@ def build_paragraphs(
     headers = running_headers(pages)
     heights = [ln.bbox[3] - ln.bbox[1] for p in pages for ln in p.lines]
     line_h = statistics.median(heights) if heights else 0
+    heads = section_heads(pages, line_h)
     paras: list[Paragraph] = []
     cur: Paragraph | None = None
     prev_full = False
@@ -453,6 +500,7 @@ def build_paragraphs(
         pending_pages.append(page.number)
         prev_top = prev_bottom = None
         edges = _page_edges(page)
+        outer = _outermost(page)
         prev_box = None
         page_sparse = page.number in sparse
         first_on_page = True
@@ -460,8 +508,11 @@ def build_paragraphs(
             text = close_marks(fix_misread_commas(normalize_text(ln.text), comma_fix))
             if is_debris(ln, text) or (drop and drop.search(text)) or (ln.conf is not None and ln.conf < min_conf):
                 continue
-            if not ln.heading and _in_margin(ln, page) and (
-                _is_running_header(_margin_key(ln.text), headers) or (ln.conf is not None and ln.conf < MARGIN_MIN_CONF)
+            if not ln.heading and (
+                _in_margin(ln, page) and (_is_running_header(_margin_key(ln.text), headers)
+                                          or (ln.conf is not None and ln.conf < MARGIN_MIN_CONF))
+                or (_in_margin(ln, page) or any(ln is o for o in outer)) and not _big_type(ln, line_h)
+                and _is_running_header(_margin_key(ln.text), heads)  # a chapter's title in big type stays
             ):
                 continue
             gap = ln.bbox[1] - prev_bottom if prev_bottom is not None else None

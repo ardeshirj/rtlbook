@@ -124,6 +124,14 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   more, or 2 when it is the chapter's own title; a heading is never removed, and a line that only mentions a header
   among words of its own (a story's title in its text) is kept. In one collection of stories, 32 such headers had been
   left in the text, in the middle of paragraphs.
+- **Running heads that change by section** (2026-12-03): Golestan (1937) heads its pages with the chapter's name on
+  one side and its subject on the other, a new pair every chapter, so no head is on many pages; some are misread or
+  missing, and on many pages the head sits just below the 15% zone. Among each page's top and bottom lines (whatever
+  their depth), short ones not in big type, OCR's readings of one head are counted together, and a head is one on 3
+  pages or more each within 4 pages of the one before. Such a line is removed at a page's top or bottom or in the
+  margin zone; a chapter's title in big type on its first page, the same words as its head, stays. Golestan: 67 heads
+  left in the text before, 3 now (two short chapters' heads, read on 2 pages each); typed novels and the
+  ground-truth books unchanged, except a site banner removed once more in two of them.
 
 ### 4.5 OCR engines and accuracy
 - **Built:** Tesseract 5 with `tessdata_best` (`fas`). About 1–2 s per page per core for an exported PDF.

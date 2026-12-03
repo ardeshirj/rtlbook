@@ -4,6 +4,13 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
+## 0.14.0 (not released yet)
+- **Running heads that change by section are removed:** a book that heads its pages with the chapter's name (and its
+  subject on the facing page), a new head for every chapter, had them left in the text: no one head was on enough of
+  the book's pages, and on deep-margined scans they sat below the top 15%. A short line at a page's top or bottom that
+  repeats, read with OCR's variants, on 3 pages or more within a stretch (each within 4 pages of the one before) is
+  a head; a chapter's title in big type stays. Golestan 1937: 67 heads left before, 3 now.
+
 ## 0.13.0 (2026-12-02)
 - **One form of the ezafe after heh:** a book's text always has heh + hamza above (U+0647 U+0654), never U+06C0.
   ParisaOCR's lines had U+06C0 and checked or Wikisource text the other, so a book from a set mixed the two (Three
