@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import statistics
+from dataclasses import dataclass
 
 from rtlbook.model import Line, Page
 
@@ -74,3 +75,47 @@ def find_notes(pages: list[Page]) -> int:
             page.lines = [ln for ln in page.lines if id(ln) not in ids]
             found += 1
     return found
+
+
+@dataclass
+class Note:
+    number: int | None  # None: the block's text before its first number (a note carried over from the page before)
+    text: str
+
+
+_FA = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+# A note's number and what follows it: a dash; or, OCR misreading them, a comma, stop, colon or zero for the dash, or
+# nothing; a lone ه for ۵ and ا for ۱, with a dash
+NOTE_MARK = re.compile(r"(?<![0-9۰-۹٠-٩])([0-9۰-۹٠-٩]{1,2})\s*(?:([-–—ـ])|[،.:۰](?=\s)|(?=\s))"
+                       r"|(?<![\u0600-\u06FF])([هاٱ])\s*([-–—ـ])")
+LETTER_DIGIT = {"ه": 5, "ا": 1, "ٱ": 1}
+MAX_SKIP = 2  # a note's number may skip this many (a note OCR lost) when its dash is a dash
+
+
+def split_notes(lines: list[Line]) -> list[Note]:
+    """A page's notes block, its lines in reading order, as notes: the joined text cut where each note's number
+    starts it. The numbers run on from one to the next (Golestan starts at 1 on each page), so a number in a note's
+    text is no new note. With a dash, a number is the next one or a little further on (a note lost), or the one just
+    before again (the next misread: ۲ for ۳); anything OCR made of a number or its dash (no dash, ، . : or ۰ for it,
+    ه for ۵, ا for ۱) counts only as the very next number."""
+    from rtlbook.text import normalize_text
+
+    text = normalize_text(" ".join(ln.text for ln in lines))
+    starts: list[tuple[int, int, int]] = []  # (number, where its mark starts, where its text starts)
+    for m in NOTE_MARK.finditer(text):
+        last = starts[-1][0] if starts else 0
+        if m.group(3):  # a letter for a digit
+            n, sure = LETTER_DIGIT[m.group(3)], False
+        else:
+            n, sure = int(m.group(1).translate(_FA)), m.group(2) is not None
+        if n == last + 1 or sure and last and (last + 1 < n <= last + 1 + MAX_SKIP or n == last):
+            starts.append((max(n, last + 1), m.start(), m.end()))
+    notes = []
+    if not starts or text[:starts[0][1]].strip(" .،"):
+        head = text[:starts[0][1]] if starts else text
+        if head.strip(" .،"):
+            notes.append(Note(None, head.strip()))
+    for k, (n, _, at) in enumerate(starts):
+        end = starts[k + 1][1] if k + 1 < len(starts) else len(text)
+        notes.append(Note(n, text[at:end].strip()))
+    return notes

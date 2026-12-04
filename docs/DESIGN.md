@@ -140,6 +140,12 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   numbered line of the run of small lines at the foot. Its lines leave the page's text for its notes. Golestan: notes
   found on 202 of 207 pages (the other 5 have none), lines that start like a note left in the text from 277 to 3 (all
   running heads, removed later); a typed novel: none found (a site banner under a rule has no note's start).
+  A block is split into its notes where each one's number starts it (`split_notes`): the numbers run on from one to
+  the next (Golestan starts at 1 on each page), so a number inside a note is no new one; a number with a dash may skip
+  ahead (a note lost) or repeat the one before (the next misread), and OCR's other readings of a number or its dash
+  (no dash, ، . : or ۰ for it, ه for ۵, ا for ۱) count only as the very next number. Golestan: 1,019 notes, 30
+  numbers missing from pages' runs (73 with dashes alone); text before a block's first number (a note carried over
+  from the page before) is kept as a note without a number.
 - **Running heads that change by section** (2026-12-03): Golestan (1937) heads its pages with the chapter's name on
   one side and its subject on the other, a new pair every chapter, so no head is on many pages; some are misread or
   missing, and on many pages the head sits just below the 15% zone. Among each page's top and bottom lines (whatever

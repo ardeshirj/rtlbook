@@ -50,3 +50,18 @@ def test_two_signs_of_three():
     assert find_notes(pages) == 0
     pages = page(_text(1120, numbered))  # a numbered line alone: a list in the text
     assert find_notes(pages) == 0
+
+
+def test_a_block_split_into_its_notes():
+    from rtlbook.notes import split_notes
+
+    def split(*texts):
+        return [(n.number, n.text) for n in split_notes([Line(t, (0, 0, 1, 1), 80.0) for t in texts])]
+
+    # several to a line, one stuck to the word before, one over two lines, a number in a note's own text
+    assert split("۱ - نسخه دیگر و۲ - کلمه . ۳ - باب ۲ از کتاب", "آمده است . ۴ - س : کلمه .") == [
+        (1, "نسخه دیگر و"), (2, "کلمه ."), (3, "باب ۲ از کتاب آمده است ."), (4, "س : کلمه .")]
+    # OCR's misreadings: ۱ with its dash lost, ه for ۵, ۲ again for ۳, ۰ for a dash
+    assert [n for n, _ in split("۱ کلمه . ۲ - دیگر . ۲ - سوم . ۴ - چهارم . ه - پنجم . ۶ ۰ ششم .")] == [1, 2, 3, 4, 5, 6]
+    # the end of a note from the page before, before the first number
+    assert split("ادامه از پیش . ۱ - کلمه .") == [(None, "ادامه از پیش ."), (1, "کلمه .")]
