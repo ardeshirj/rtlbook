@@ -328,6 +328,11 @@ Every paragraph and heading has an id (2026-10-21), its first line's: for a book
 set's line id (`p057-17`; a title an edition supplies, `p057-17-title`), else its page and its line on that page
 (`p057-03`). The same lines give the same ids on every rebuild, so a link, a reported mistake or a narration's
 timings can point at a paragraph and still find it after the text is corrected.
+Footnotes (2026-12-03): a note's mark in the text is `<a epub:type="noteref" role="doc-noteref">`, its number raised,
+linking to the note, an `<aside epub:type="footnote" role="doc-footnote">` among its chapter's notes at the chapter's
+end, which links back (`doc-backlink`); reading systems built on Readium show the note on the mark. A note whose mark
+wasn't found stays with the chapter its page starts in, without a link. Golestan (1937): 1,078 notes, 864 linked
+both ways; epubcheck valid. A book from checked lines (`--lines`) gets them the same way.
 
 ### 4.10 Validation — built
 - **epubcheck** on every build; any error fails `convert`.

@@ -17,7 +17,12 @@ notes. How versions are numbered and released is at the end, under "Versions and
   removed later). Each block is split into its notes at their numbers, which run on from 1 on each page (OCR's
   misreadings of a number or its dash accepted only as the next number): 1,057 notes, 34 numbers missing from pages'
   runs. A note's mark in the text, digits OCR read by a word, is found where the page has a note with that number:
-  866 of 1,057 notes have theirs. The notes are not yet in the EPUB.
+  866 of 1,057 notes have theirs.
+- **Footnotes in the EPUB:** a note's mark is a raised number linking to its note (`epub:type="noteref"`), and each
+  chapter ends with its notes (`<aside epub:type="footnote">`), each linked back to its mark; a note whose mark
+  wasn't found stays with its page's chapter, without links. Thorium and other Readium-based readers show a note on
+  its mark. Golestan 1937: 1,078 notes, 864 linked both ways, epubcheck valid; books from checked lines (`--lines`)
+  too. `report.json` counts them (`notes`, `notes_with_a_mark`).
 - **The lines under a page's foot rule are found again on their own:** Tesseract took the rule and the line under it
   for a picture and lost the line (the first line of a page's notes); the strip under the rule is laid out alone, and
   the widest reading of it kept. Golestan: 5% more letters read there, the text above unchanged. Pages read before

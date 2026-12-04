@@ -219,16 +219,23 @@ def convert(
                   + ("" if title_from == "--title" and author_from == "--author" else " [dim]Use --title/--author to change.[/]"))
 
     t0 = time.perf_counter()
+    book_notes = notes.mark_refs(page_results)  # note marks in the text, after the words are fixed (they need digits)
     paras = text.build_paragraphs(page_results, re.compile(drop_lines) if drop_lines else None, min_line_conf,
                                   ocr_fixes=not lines)  # checked text has no OCR misreads to fix
+    kept = {ord(c) - notes.NOTEREF for p in paras for c in p.text if notes.is_ref(c)}
+    for k, n in enumerate(book_notes):  # a mark on a line left out (a lone number read as a line of its own)
+        n.referenced = n.referenced and k in kept
     if ed.get("quotes") == "paired":
         for p in paras:
             text.pair_quotes(p)
-    text.apply_digits(paras, ("fa" if lang.startswith("fas") else "keep") if digits == "auto" else digits)
+    digit_style = ("fa" if lang.startswith("fas") else "keep") if digits == "auto" else digits
+    text.apply_digits(paras, digit_style)
+    for n in book_notes if digit_style == "fa" else ():
+        n.text = text.persian_digits(n.text)
     sections = split_sections(paras, chunk_pages)
     with open(work / "paragraphs.txt", "w", encoding="utf-8") as f:
         for p in paras:
-            f.write(("## " if p.heading else "") + p.text + "\n\n")
+            f.write(("## " if p.heading else "") + "".join(c for c in p.text if not notes.is_ref(c)) + "\n\n")
 
     cover_img = None
     if cover:
@@ -249,7 +256,7 @@ def convert(
         fonts=tuple(sorted(fonts_dir.glob("*.ttf"))) if embed_font and fonts_dir.exists() else (),
         engine={"version" if k == "rtlbook" else k: v for k, v in engine.items()},
     )
-    epub.write_epub(output, meta, sections)
+    epub.write_epub(output, meta, sections, book_notes)
     timings["build"] = time.perf_counter() - t0
 
     t0 = time.perf_counter()
@@ -277,6 +284,8 @@ def convert(
         "low_confidence_pages": low,
         "joined_words_split": split,
         "pages_with_notes": note_pages,
+        "notes": len(book_notes),
+        "notes_with_a_mark": sum(n.referenced for n in book_notes),
         "half_spaces_made": halves,
         "lines_from_set": dict(from_set) if lines else None,
         "script": {"expected": scripts.expected, "found": scripts.found, "pages": scripts.seen} if check_script else None,

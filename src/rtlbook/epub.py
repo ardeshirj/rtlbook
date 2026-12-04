@@ -13,6 +13,7 @@ from pathlib import Path
 from PIL import Image
 
 from rtlbook.model import Paragraph, Section
+from rtlbook.notes import NOTEREF, BookNote, is_ref
 
 FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 
@@ -31,6 +32,7 @@ class BookMeta:
 ENGINE_VOCAB = "https://github.com/ardeshirj/rtlbook#"  # the rtlbook: prefix of the engine's metadata
 
 CSS = """\
+@namespace epub "http://www.idpf.org/2007/ops";
 {font_faces}
 body {{
   font-family: {font_family}serif;
@@ -46,6 +48,9 @@ h2 {{ font-size: 1.25em; }}
 .title-page {{ text-align: center; margin-top: 30%; }}
 .cover {{ margin: 0; padding: 0; height: 100vh; }}
 .cover svg {{ display: block; width: 100%; height: 100%; }}
+a[epub|type~="noteref"] {{ font-size: 0.7em; vertical-align: super; line-height: 0; text-decoration: none; }}
+section.footnotes {{ margin-top: 2em; border-top: 1px solid currentColor; padding-top: 0.5em; font-size: 0.85em; }}
+aside.footnote p {{ margin: 0 0 0.3em 0; }}
 """
 
 
@@ -65,20 +70,59 @@ def _xhtml(title: str, body: str, lang: str, css: str = "css/book.css") -> str:
 """
 
 
-def _para_html(p: Paragraph) -> str:
+def _label(note: BookNote) -> str:
+    return str(note.number).translate(FA_DIGITS) if note.number is not None else ""
+
+
+def _text_html(text: str, notes: list[BookNote]) -> str:
+    """Text, its note marks (notes.NOTEREF) as links to their notes."""
+    out = []
+    for ch in text:
+        if is_ref(ch) and (k := ord(ch) - NOTEREF) < len(notes):
+            out.append(f'<a epub:type="noteref" role="doc-noteref" id="ref{k + 1}" href="#note{k + 1}">'
+                       f"{_label(notes[k])}</a>")
+        elif not is_ref(ch):
+            out.append(escape(ch, quote=False))
+    return "".join(out)
+
+
+def _notes_html(found: list[int], notes: list[BookNote]) -> str:
+    """A chapter's notes at its end, each linked back to its mark (if it has one)."""
+    out = []
+    for k in found:
+        note = notes[k]
+        label = _label(note)
+        if note.referenced and label:
+            label = f'<a href="#ref{k + 1}" role="doc-backlink">{label}</a>'
+        out.append(f'<aside epub:type="footnote" role="doc-footnote" id="note{k + 1}" class="footnote">'
+                   f"<p>{label + ' - ' if label else ''}{escape(note.text, quote=False)}</p></aside>")
+    return '<section class="footnotes">\n' + "\n".join(out) + "\n</section>" if out else ""
+
+
+def _section_notes(sec: Section, notes: list[BookNote]) -> list[int]:
+    """The notes a chapter ends with: those whose marks are in it, and those with no mark found that were on its
+    pages (a page's notes stay with the chapter it starts in); in the order they were found."""
+    marked = {ord(ch) - NOTEREF for p in sec.paragraphs for ch in p.text if is_ref(ch)}
+    pages = {seg for p in sec.paragraphs for seg in p.segments if isinstance(seg, int)}
+    return [k for k, n in enumerate(notes) if k in marked or not n.referenced and n.page in pages]
+
+
+def _para_html(p: Paragraph, notes: list[BookNote] = ()) -> str:
     out = []
     for seg in p.segments:
         if isinstance(seg, int):
             out.append(f'<span epub:type="pagebreak" role="doc-pagebreak" id="page{seg}" aria-label="{seg}"></span>')
         else:
-            out.append("<br/>" if seg == "\n" else escape(seg, quote=False))  # "\n": a verse line's end
+            out.append("<br/>" if seg == "\n" else _text_html(seg, notes))  # "\n": a verse line's end
     tag = "h2" if p.heading else "p"
     ident = f' id="{p.id}"' if p.id else ""  # what a link, a correction or a narration's timings point at
     cls = ' class="verse"' if p.verse and not p.heading else ""
     return f"<{tag}{ident}{cls}>{''.join(out)}</{tag}>"
 
 
-def write_epub(path: Path, meta: BookMeta, sections: list[Section]) -> None:
+def write_epub(path: Path, meta: BookMeta, sections: list[Section], notes: list[BookNote] = ()) -> None:
+    """notes: the book's footnotes (notes.mark_refs), which the text's note marks point at; each chapter ends with
+    its own."""
     lang = meta.lang
     book_id = meta.identifier or f"urn:uuid:{uuid.uuid4()}"
     modified = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -131,7 +175,9 @@ def write_epub(path: Path, meta: BookMeta, sections: list[Section]) -> None:
     toc_items, page_items = [], []
     for i, sec in enumerate(sections, 1):
         name = f"text/sec{i:03d}.xhtml"
-        body = "\n".join(_para_html(p) for p in sec.paragraphs)
+        body = "\n".join(_para_html(p, notes) for p in sec.paragraphs)
+        if notes and (found := _section_notes(sec, notes)):
+            body += "\n" + _notes_html(found, notes)
         files[f"OEBPS/{name}"] = _xhtml(sec.title, body, lang, "../css/book.css")
         manifest.append(f'<item id="sec{i:03d}" href="{name}" media-type="application/xhtml+xml"/>')
         spine.append(f'<itemref idref="sec{i:03d}"/>')

@@ -424,7 +424,8 @@ def _line_pitch(pages: list[Page]) -> float | None:
 
 VERSE_SHORT = 0.06  # a verse line starts this share of the column's width or more from its left edge...
 VERSE_INSET = 0.04  # ...and ends this share or more before its right edge (prose lines after a paragraph's first start there)
-_PRIVATE_USE = "\ue000-\uf8ff"  # marks a caller put in the text (an annotation's spans): not the text's own
+_PRIVATE_USE = "\ue000-\uf8ff\U000f0000-\U000fffff"  # marks a caller put in the text (an annotation's spans) and
+                                                    # note marks (notes.NOTEREF): not the text's own
 
 
 def _ends_sentence(text: str) -> bool:

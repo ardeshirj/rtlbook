@@ -42,7 +42,7 @@ Where the engine is weakest, in the order to work on it (2026-10-14):
    run together after a non-joining letter in scans are split since 2026-10-15 (DESIGN.md §4.7, "Joined words"), and
    five prefixes and endings get a half-space since 2026-10-17 ("Half-spaces"); compound words are open.
 3. **Scan preprocessing:** deskew, spreads, uneven backgrounds, low resolution (below).
-4. **Layout:** two-column verse with a narrow gutter (~46% of words found), footnotes, bold titles.
+4. **Layout:** two-column verse with a narrow gutter (~46% of words found), bold titles; notes that run on to the next page (footnotes are found and linked since 0.14.0).
 5. **Readers' marks in scans** (below).
 6. **Unusual fonts** (below).
 
@@ -64,7 +64,7 @@ flowchart TD
     T --> K
     subgraph K [Book]
         direction LR
-        I[Structure<br/>4 verse · footnotes] --> J[EPUB 3] --> V[epubcheck]
+        I[Structure<br/>4 verse] --> J[EPUB 3] --> V[epubcheck]
     end
     classDef planned fill:#fff1c2,stroke:#b8860b,color:#000
     classDef slot fill:#fff1c2,stroke:#b8860b,color:#000,stroke-dasharray: 6 4
@@ -232,18 +232,20 @@ flowchart LR
   images (dropped 2026-10-06, DESIGN.md §4.2).
 - **Preprocessing (scans):** deskew, two-page spread splitting (right-hand page first), denoise, adaptive
   binarization, low-resolution warnings.
-- **Layout:** footnotes, page furniture in Latin script, multi-column prose.
+- **Layout:** a note that runs on to the next page's notes (today kept apart, without a number); note marks OCR
+  doesn't read (a fifth of Golestan's): cut the small raised numbers out of the page image before reading; page
+  furniture in Latin script, multi-column prose.
 - **OCR engines (phase 4):** the reader slot is now the current focus (above). Still planned: choose the engine per book
   from a reviewed sample page; where two engines disagree, a person decides on the review page. An AI vision
   engine would send page images to an outside service: opt-in only, never the default.
-- **Document model:** block types (footnote, verse, table), printed page labels.
+- **Document model:** block types (verse, table), printed page labels.
 - **Text clean-up:** half-space (ZWNJ) normalization (`می گویم` → `می‌گویم`), and spaces read as half-spaces
   (`داشته‌بود` for `داشته بود`); joined words from the whole book's words in the scorecard too (it takes them from the
   scored pages); in some bold fonts `!` without a
   following space OCRs as `ا` and merges words, fixable with corpus word statistics.
 - **AI correction (opt-in):** correct low-confidence lines with a vision model, compared back to the OCR output;
   large edits are flagged, not accepted. Off by default.
-- **Structure:** footnotes (`noteref` → `footnote`); couplets laid out as verse.
+- **Structure:** couplets laid out as verse.
 - **Review page:** reviewing disagreements between two OCR engines; proofreading a whole book.
 - **Readers:** check the EPUBs in Thorium Reader (Readium) and fix what renders wrong there: page direction, the
   embedded font, the page list, the TOC.

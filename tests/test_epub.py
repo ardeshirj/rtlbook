@@ -43,3 +43,19 @@ def test_verse_keeps_its_lines(tmp_path):
     assert '<p id="p012-07" class="verse">باد آمد،<br/>باران زد.</p>' in text
     assert '<p id="p065-18">دوست من<br/>نامه را خواندم و رفتم.</p>' in text
     assert "p.verse" in css
+
+
+def test_footnotes_at_the_chapter_end_linked_both_ways(tmp_path):
+    from rtlbook.notes import NOTEREF, BookNote
+
+    notes = [BookNote(3, 1, "نسخه دیگر .", True), BookNote(3, 2, "کلمه .", False), BookNote(9, 1, "دیگری .", True)]
+    sections = [Section("فصل یک", [Paragraph([3, f"من به خانه{chr(NOTEREF)} رفتم."])]),
+                Section("فصل دو", [Paragraph([9, f"و برگشتم{chr(NOTEREF + 2)}."])])]
+    write_epub(tmp_path / "a.epub", BookMeta("کتاب", "نویسنده"), sections, notes)
+    with zipfile.ZipFile(tmp_path / "a.epub") as z:
+        one, two = (z.read(f"OEBPS/text/sec00{i}.xhtml").decode() for i in (1, 2))
+    assert ('خانه<a epub:type="noteref" role="doc-noteref" id="ref1" href="#note1">۱</a> رفتم.' in one)
+    assert ('<aside epub:type="footnote" role="doc-footnote" id="note1" class="footnote"><p>'
+            '<a href="#ref1" role="doc-backlink">۱</a> - نسخه دیگر .</p></aside>') in one
+    assert 'id="note2"' in one and 'href="#ref2"' not in one  # no mark found: on its page's chapter, no link back
+    assert 'id="note3"' in two and 'id="note3"' not in one
