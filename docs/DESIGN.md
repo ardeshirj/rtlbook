@@ -142,10 +142,20 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   running heads, removed later); a typed novel: none found (a site banner under a rule has no note's start).
   A block is split into its notes where each one's number starts it (`split_notes`): the numbers run on from one to
   the next (Golestan starts at 1 on each page), so a number inside a note is no new one; a number with a dash may skip
-  ahead (a note lost) or repeat the one before (the next misread), and OCR's other readings of a number or its dash
-  (no dash, ، . : or ۰ for it, ه for ۵, ا for ۱) count only as the very next number. Golestan: 1,019 notes, 30
-  numbers missing from pages' runs (73 with dashes alone); text before a block's first number (a note carried over
-  from the page before) is kept as a note without a number.
+  ahead (a note lost; so may one with ، . : for its dash) or repeat the one before (the next misread), and OCR's
+  other readings (no dash, ۰ for it, ه for ۵, ا for ۱) count only as the very next number (with dashes alone, 73
+  numbers were missing from pages' runs); text before a block's first number (a note carried over
+  from the page before) is kept as a note without a number. A page with as many notes as its highest number has
+  them all, numbered 1, 2, 3... in order whatever was read (۲ for ۱, then ۲): Golestan, 1,057 notes, 34 numbers missing.
+- **Note marks in the text** (2026-12-03, `mark_refs`): the small raised numbers stuck to words come out of OCR as
+  digits after the word, before the next one, or on their own. After reading, digits (one or two, never by a dash: a
+  running head's page number) are a note's mark only when their page has a note with that number; a page's marks
+  rise in order, so the longest rising run of them is taken (a page number misread in a running head doesn't stop
+  the rest). The digits become one character of plane 15's private use area (the note's index in the book's notes)
+  joined to the end of the word before; marks a caller puts in the text are in the BMP's area. Golestan: 866 of
+  1,057 numbered notes have their mark; of the rest, most marks were not read at all (no digits left there), so
+  cutting the marks out of the image before reading remains an option. 63 digits are left in the text, some of
+  them real numbers.
 - **Running heads that change by section** (2026-12-03): Golestan (1937) heads its pages with the chapter's name on
   one side and its subject on the other, a new pair every chapter, so no head is on many pages; some are misread or
   missing, and on many pages the head sits just below the 15% zone. Among each page's top and bottom lines (whatever

@@ -15,8 +15,9 @@ notes. How versions are numbered and released is at the end, under "Versions and
   notes (`rules`, `notes`); `pages.txt` shows a page's notes under its text. Golestan 1937: notes found on all 202
   of its 207 text pages that have them; lines starting like a note left in the text, 277 before, 3 now (running heads,
   removed later). Each block is split into its notes at their numbers, which run on from 1 on each page (OCR's
-  misreadings of a number or its dash accepted only as the next number): 1,019 notes, 30 numbers missing from pages'
-  runs. The notes are not yet in the EPUB.
+  misreadings of a number or its dash accepted only as the next number): 1,057 notes, 34 numbers missing from pages'
+  runs. A note's mark in the text, digits OCR read by a word, is found where the page has a note with that number:
+  866 of 1,057 notes have theirs. The notes are not yet in the EPUB.
 - **The lines under a page's foot rule are found again on their own:** Tesseract took the rule and the line under it
   for a picture and lost the line (the first line of a page's notes); the strip under the rule is laid out alone, and
   the widest reading of it kept. Golestan: 5% more letters read there, the text above unchanged. Pages read before

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 import statistics
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from rtlbook.model import Line, Page
 
@@ -86,7 +86,7 @@ class Note:
 _FA = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 # A note's number and what follows it: a dash; or, OCR misreading them, a comma, stop, colon or zero for the dash, or
 # nothing; a lone ه for ۵ and ا for ۱, with a dash
-NOTE_MARK = re.compile(r"(?<![0-9۰-۹٠-٩])([0-9۰-۹٠-٩]{1,2})\s*(?:([-–—ـ])|[،.:۰](?=\s)|(?=\s))"
+NOTE_MARK = re.compile(r"(?<![0-9۰-۹٠-٩])([0-9۰-۹٠-٩]{1,2})\s*(?:([-–—ـ])|([،.:])(?![0-9۰-۹٠-٩])|۰(?=\s)|(?=\s))"
                        r"|(?<![\u0600-\u06FF])([هاٱ])\s*([-–—ـ])")
 LETTER_DIGIT = {"ه": 5, "ا": 1, "ٱ": 1}
 MAX_SKIP = 2  # a note's number may skip this many (a note OCR lost) when its dash is a dash
@@ -95,21 +95,29 @@ MAX_SKIP = 2  # a note's number may skip this many (a note OCR lost) when its da
 def split_notes(lines: list[Line]) -> list[Note]:
     """A page's notes block, its lines in reading order, as notes: the joined text cut where each note's number
     starts it. The numbers run on from one to the next (Golestan starts at 1 on each page), so a number in a note's
-    text is no new note. With a dash, a number is the next one or a little further on (a note lost), or the one just
-    before again (the next misread: ۲ for ۳); anything OCR made of a number or its dash (no dash, ، . : or ۰ for it,
-    ه for ۵, ا for ۱) counts only as the very next number."""
+    text is no new note: a number is the next one, or with a dash (or ، . : for it) a little further on (a note
+    lost); with a dash, the one before again (the next misread: ۲ for ۳). OCR's other readings (no dash, ۰ for it,
+    ه for ۵, ا for ۱) count only as the very next number. A page with as many notes as its highest number has them all:
+    they are numbered 1, 2, 3... in order, whatever was read."""
     from rtlbook.text import normalize_text
 
     text = normalize_text(" ".join(ln.text for ln in lines))
     starts: list[tuple[int, int, int]] = []  # (number, where its mark starts, where its text starts)
     for m in NOTE_MARK.finditer(text):
         last = starts[-1][0] if starts else 0
-        if m.group(3):  # a letter for a digit
-            n, sure = LETTER_DIGIT[m.group(3)], False
+        if m.group(4):  # a letter for a digit
+            n, mark = LETTER_DIGIT[m.group(4)], 1
         else:
-            n, sure = int(m.group(1).translate(_FA)), m.group(2) is not None
-        if n == last + 1 or sure and last and (last + 1 < n <= last + 1 + MAX_SKIP or n == last):
-            starts.append((max(n, last + 1), m.start(), m.end()))
+            n, mark = int(m.group(1).translate(_FA)), 2 if m.group(2) else 1 if m.group(3) else 0
+        if n == last + 1 or mark and last + 1 < n <= last + 1 + MAX_SKIP or mark == 2 and last and n == last:
+            starts.append((n, m.start(), m.end()))
+    numbers = [n for n, _, _ in starts]
+    if starts and len(starts) == max(numbers):  # every note found, some numbers misread: they are 1, 2, 3...
+        numbers = list(range(1, len(starts) + 1))
+    else:  # a number read again is the next one misread
+        for k in range(1, len(numbers)):
+            numbers[k] = max(numbers[k], numbers[k - 1] + 1)
+    starts = [(n, a, b) for n, (_, a, b) in zip(numbers, starts)]
     notes = []
     if not starts or text[:starts[0][1]].strip(" .،"):
         head = text[:starts[0][1]] if starts else text
@@ -119,3 +127,67 @@ def split_notes(lines: list[Line]) -> list[Note]:
         end = starts[k + 1][1] if k + 1 < len(starts) else len(text)
         notes.append(Note(n, text[at:end].strip()))
     return notes
+
+
+NOTEREF = 0xF0000  # a note's mark in the text: one character of plane 15's private use area, NOTEREF + its index in
+                   # the book's notes (marks a caller puts in the text, an annotation's spans, are in the BMP's area)
+_REF_DIGITS = re.compile(r"(?<![-–—ـ0-9۰-۹٠-٩])[0-9۰-۹٠-٩]{1,2}(?![-–—ـ0-9۰-۹٠-٩])")
+_WORD_CHAR = re.compile(r"[\u0600-\u06FF\u200c]")
+HEAD_WORDS = 6  # a page's top line this short may be its running head, with its page number
+
+
+@dataclass
+class BookNote:
+    page: int
+    number: int | None
+    text: str
+    referenced: bool = False  # its mark was found in the text
+
+
+def is_ref(ch: str) -> bool:
+    return NOTEREF <= ord(ch) < NOTEREF + 0x10000
+
+
+def mark_refs(pages: list[Page]) -> list[BookNote]:
+    """The book's notes (each page's notes block split), and their marks in the text: a small raised number stuck to
+    a word, read as digits after it, before the next word, or on their own. Digits are a note's mark only when their
+    page has a note with that number, each mark once, in rising order (a page's marks come in its notes' order); a
+    number by a dash is never one (a page number in a running head). The digits become one character, NOTEREF + the
+    note's index in the list returned, joined to the end of the word before (or, at a line's start, the next)."""
+    book: list[BookNote] = []
+    for page in pages:
+        index = {}
+        for note in split_notes(page.notes) if page.notes else []:
+            if note.number is not None and note.number not in index:
+                index[note.number] = len(book)
+            book.append(BookNote(page.number, note.number, note.text))
+        top = min(page.lines, key=lambda l: l.bbox[1], default=None)
+        cands = [(k, m, int(m.group().translate(_FA))) for k, ln in enumerate(page.lines)
+                 if not (ln is top and len(ln.text.split()) <= HEAD_WORDS)  # a running head's page number
+                 for m in _REF_DIGITS.finditer(ln.text)]
+        cands = _rising([c for c in cands if c[2] in index])
+        for k in sorted({c[0] for c in cands}):
+            ln, out, at = page.lines[k], [], 0
+            for _, m, n in (c for c in cands if c[0] == k):
+                book[index[n]].referenced = True
+                before = ln.text[at:m.start()]
+                mark = chr(NOTEREF + index[n])
+                if _WORD_CHAR.search(before):  # after the word before, wherever OCR put the digits
+                    out.append(before.rstrip() + mark + (" " if ln.text[m.end():m.end() + 1] not in ("", " ") else ""))
+                else:  # at the line's start: joined to its first word
+                    out.append(before + mark)
+                at = m.end()
+                if at < len(ln.text) and ln.text[at] == " " and (out[-1].endswith(" ") or not _WORD_CHAR.search(before)):
+                    at += 1
+            page.lines[k] = replace(ln, text="".join(out) + ln.text[at:])
+    return book
+
+
+def _rising(cands: list[tuple]) -> list[tuple]:
+    """The longest run of candidates (in reading order) whose numbers rise: one misread number (a page number taken
+    for a mark) doesn't stop the marks after it."""
+    best: list[list[tuple]] = []  # best[i]: the longest rising run ending at cands[i]
+    for i, c in enumerate(cands):
+        prev = max((best[j] for j in range(i) if cands[j][2] < c[2]), key=len, default=[])
+        best.append(prev + [c])
+    return max(best, key=len, default=[])

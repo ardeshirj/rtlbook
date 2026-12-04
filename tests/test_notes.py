@@ -65,3 +65,21 @@ def test_a_block_split_into_its_notes():
     assert [n for n, _ in split("۱ کلمه . ۲ - دیگر . ۲ - سوم . ۴ - چهارم . ه - پنجم . ۶ ۰ ششم .")] == [1, 2, 3, 4, 5, 6]
     # the end of a note from the page before, before the first number
     assert split("ادامه از پیش . ۱ - کلمه .") == [(None, "ادامه از پیش ."), (1, "کلمه .")]
+
+
+def test_note_marks_in_the_text():
+    from rtlbook.notes import NOTEREF, mark_refs
+
+    head = Line("- ۲۸ - باب اول ۳", (300, 100, 700, 140), 80.0)  # a running head with its page number
+    lines = [head, _text(200, "بهر یک از سایر بندگان ۱حواشی خدمتی متعین۲ است"),
+             _text(270, "که در سال ۹ آمد و هندوستان ۳ در فضایل"), _text(340, "۴ آغاز سطر")]
+    notes = [Line("۱ - بندگان و . ۲ - معین . ۳ - هند . ۴ - آغاز .", (300, 1120, 900, 1160), 80.0)]
+    page = _page(1, lines, rules=[(300, 1100, 900, 1104)])
+    page.notes = notes
+    book = mark_refs([page])
+    ref = lambda n: chr(NOTEREF + n - 1)
+    assert [b.number for b in book] == [1, 2, 3, 4] and all(b.referenced for b in book)
+    assert page.lines[0] is head  # its ۳ is no mark
+    assert page.lines[1].text == f"بهر یک از سایر بندگان{ref(1)} حواشی خدمتی متعین{ref(2)} است"
+    assert page.lines[2].text == f"که در سال ۹ آمد و هندوستان{ref(3)} در فضایل"  # no note ۹: a real number
+    assert page.lines[3].text == f"{ref(4)}آغاز سطر"
