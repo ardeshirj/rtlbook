@@ -65,6 +65,8 @@ def test_a_block_split_into_its_notes():
     assert [n for n, _ in split("۱ کلمه . ۲ - دیگر . ۲ - سوم . ۴ - چهارم . ه - پنجم . ۶ ۰ ششم .")] == [1, 2, 3, 4, 5, 6]
     # the end of a note from the page before, before the first number
     assert split("ادامه از پیش . ۱ - کلمه .") == [(None, "ادامه از پیش ."), (1, "کلمه .")]
+    # a number printed (or read) twice, with a gap before it: the first is the missing one
+    assert [n for n, _ in split("۱ - یک . ۲ - دو . ۴ - چهار . ۴ - پنج . ۶ - شش . ۸ - هشت .")] == [1, 2, 3, 4, 6, 8]
 
 
 def test_note_marks_in_the_text():

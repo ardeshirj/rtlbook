@@ -23,6 +23,9 @@ notes. How versions are numbered and released is at the end, under "Versions and
   wasn't found stays with its page's chapter, without links. Thorium and other Readium-based readers show a note on
   its mark. Golestan 1937: 1,078 notes, 864 linked both ways, epubcheck valid; books from checked lines (`--lines`)
   too. `report.json` counts them (`notes`, `notes_with_a_mark`).
+- **The scorecard measures footnotes:** five Golestan pages with their notes and marks marked by hand
+  (`tests/data/golestan`); `rtlbook bench` scores notes found and marks after the right word (`--notes`): 28 of 29
+  notes, 25 of 30 marks, nothing extra. A note number read twice with a gap before it fills the gap (۶، ۸، ۸).
 - **The lines under a page's foot rule are found again on their own:** Tesseract took the rule and the line under it
   for a picture and lost the line (the first line of a page's notes); the strip under the rule is laid out alone, and
   the widest reading of it kept. Golestan: 5% more letters read there, the text above unchanged. Pages read before

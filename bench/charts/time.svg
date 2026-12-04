@@ -5,8 +5,8 @@
 <rect x="230" y="37" width="312.1" height="18" rx="2" fill="#9a9a9a"/>
 <text x="548.1" y="46.0" dy="0.35em">522 ms</text>
 <text class="label" x="220" y="74.0" dy="0.35em" text-anchor="end">parisaocr fa-0.1 onnx</text>
-<rect x="230" y="65" width="107.0" height="18" rx="2" fill="#9a9a9a"/>
-<text x="343.0" y="74.0" dy="0.35em">179 ms</text>
+<rect x="230" y="65" width="120.2" height="18" rx="2" fill="#9a9a9a"/>
+<text x="356.2" y="74.0" dy="0.35em">201 ms</text>
 <text class="label" x="220" y="102.0" dy="0.35em" text-anchor="end">tesseract 5.3.0 fas</text>
 <rect x="230" y="93" width="19.1" height="18" rx="2" fill="#2f6fb0"/>
 <text x="255.1" y="102.0" dy="0.35em">32 ms</text>

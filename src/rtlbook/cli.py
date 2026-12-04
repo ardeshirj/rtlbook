@@ -375,6 +375,7 @@ def bench(
     page_texts: Annotated[Path, typer.Option(help="Checked whole pages, p<N>.txt, used without --set (the set's pages follow its spacing rules; these may not)")] = Path("tests/data/three-drops"),
     exported: Annotated[Path, typer.Option(help="An exported PDF")] = Path("input/public-domain/tomorrow-2006.pdf"),
     exported_text: Annotated[Path, typer.Option(help="Its reference text")] = Path("tests/data/tomorrow/reference.txt"),
+    notes_truth: Annotated[Path, typer.Option("--notes", help="Footnotes marked by hand on a scan's pages (notes.json: the PDF, each page's notes and marks)")] = Path("tests/data/golestan/notes.json"),
     save: Annotated[Optional[Path], typer.Option(help="Add the results to this file (JSON lines), compare with its last entry for this reader, and write README.md beside it")] = None,
     image_mb: Annotated[Optional[int], typer.Option(help="The image's size, measured outside it")] = None,
     commit: Annotated[Optional[str], typer.Option(help="The source's commit, recorded with the results")] = None,
@@ -402,7 +403,14 @@ def bench(
         exported_score = scorecard.score_exported(exported, exported_text, jobs)
     else:
         skipped.append(f"exported ({exported} missing)")
-    rec = scorecard.record(r, commit=commit, lines=lines_score, pages=pages_score, exported=exported_score,
+    notes_score = None
+    truth = json.loads(notes_truth.read_text(encoding="utf-8")) if notes_truth.exists() else None
+    if truth and Path(truth["pdf"]).exists():
+        console.print(f"Footnotes on pages {', '.join(sorted(truth['pages'], key=int))} of {Path(truth['pdf']).name}…")
+        notes_score = scorecard.score_notes(Path(truth["pdf"]), truth["pages"], jobs)
+    else:
+        skipped.append(f"notes ({truth['pdf'] if truth else notes_truth} missing)")
+    rec = scorecard.record(r, commit=commit, lines=lines_score, pages=pages_score, exported=exported_score, notes=notes_score,
                            memory_mb=scorecard.peak_memory_mb(), image_mb=image_mb)
 
     entries = []
@@ -431,6 +439,11 @@ def bench(
         ("exported", "spacing_wrong", "Exported PDF: word gaps wrong", pct),
         ("exported", "joined_split", "Exported PDF: joined words split", str),
         ("exported", "seconds_a_page", "Exported PDF: seconds a page", str),
+        ("notes", "notes_found", "Footnotes: notes found (of notes)", str),
+        ("notes", "notes_extra", "Footnotes: notes that aren't", str),
+        ("notes", "marks_right", "Footnotes: marks found after the right word (of marks)", str),
+        ("notes", "marks_wrong_word", "Footnotes: marks after another word", str),
+        ("notes", "marks_extra", "Footnotes: marks that aren't", str),
         (None, "memory_mb", "Peak memory, MB", str),
         (None, "image_mb", "Image size, MB", str),
     ]

@@ -114,8 +114,10 @@ def split_notes(lines: list[Line]) -> list[Note]:
     numbers = [n for n, _, _ in starts]
     if starts and len(starts) == max(numbers):  # every note found, some numbers misread: they are 1, 2, 3...
         numbers = list(range(1, len(starts) + 1))
-    else:  # a number read again is the next one misread
-        for k in range(1, len(numbers)):
+    else:  # a number read again: the first fills a gap just before it (۶، ۸، ۸: a misprint or misread ۷), or the
+        for k in range(1, len(numbers)):  # second is the next one misread
+            if numbers[k] == numbers[k - 1] and numbers[k - 1] - (numbers[k - 2] if k > 1 else 0) > 1:
+                numbers[k - 1] -= 1
             numbers[k] = max(numbers[k], numbers[k - 1] + 1)
     starts = [(n, a, b) for n, (_, a, b) in zip(numbers, starts)]
     notes = []

@@ -6,6 +6,7 @@ per engine version so that a change shows what it gained or lost.
   not its half-spaces, which follow today's spelling rather than the print the checked text keeps)
   against checked text; the book's words for the splitter come from the scored pages only, not the whole book;
 - exported: an exported PDF through everything after OCR (paragraphs) against its reference text;
+- notes: a scan's footnotes on pages marked by hand, through `convert`'s own reading (notes found, their marks);
 - speed: seconds a line and a page, peak memory.
 
 Letters wrong ignore spaces and half-spaces (evaluate.compare); spacing is counted on its own (spacing()). Pages and
@@ -180,6 +181,50 @@ def score_exported(pdf_path: Path, reference: Path, jobs: int) -> dict:
             "seconds_a_page": round(sum(p.seconds for p in pages) / max(1, len(pages)), 2)}
 
 
+def score_notes(pdf_path: Path, truth: dict, jobs: int) -> dict:
+    """Footnotes on pages marked by hand (tests/data/golestan): the pages through `convert`'s own reading, notes
+    found and split, marks found in the text. A mark is right when it is the note's and follows the word marked (its
+    letters, allowing for a misread one); a note with two marks counts both."""
+    from rtlbook.notes import NOTEREF, find_notes, is_ref, mark_refs
+
+    pages, reader = _ocr(pdf_path, sorted(int(n) for n in truth), jobs)
+    for page in pages:
+        page.lines = reading_order(page.lines)
+    _split_joined(pdf_path, pages)
+    find_notes(pages)
+    book = mark_refs(pages)
+    found = {}  # page: [(note number, the word before its mark)]
+    for page in pages:
+        for ln in page.lines:
+            words = ln.text.split(" ")
+            for i, w in enumerate(words):
+                for at, ch in enumerate(w):
+                    if is_ref(ch):
+                        before = w[:at] or (words[i - 1] if i else "")
+                        found.setdefault(page.number, []).append((book[ord(ch) - NOTEREF].number, before))
+    letters = lambda w: "".join(evaluate.words(w))
+    same = lambda a, b: letters(a).endswith(letters(b)) or \
+        difflib.SequenceMatcher(None, letters(a)[-len(letters(b)) - 2:], letters(b)).ratio() >= 0.75
+    score = dict.fromkeys(("notes", "notes_found", "notes_extra", "marks", "marks_right", "marks_wrong_word",
+                           "marks_extra"), 0)
+    for n, want in truth.items():
+        n = int(n)
+        numbers = {b.number for b in book if b.page == n and b.number is not None}
+        score["notes"] += len(want["notes"])
+        score["notes_found"] += len(numbers & set(want["notes"]))
+        score["notes_extra"] += len(numbers - set(want["notes"]))
+        left = list(found.get(n, []))
+        score["marks"] += len(want["marks"])
+        for number, word in want["marks"]:
+            hit = next((f for f in left if f[0] == number and same(f[1], word)), None) or \
+                next((f for f in left if f[0] == number), None)
+            if hit:
+                left.remove(hit)
+                score["marks_right" if same(hit[1], word) else "marks_wrong_word"] += 1
+        score["marks_extra"] += len(left)
+    return {"pdf": pdf_path.name, "pages": sorted(int(n) for n in truth), "reader": reader, **score}
+
+
 def peak_memory_mb() -> int:
     """The largest resident size of this process or any page worker it waited for (Linux reports kB)."""
     kb = max(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
@@ -278,6 +323,19 @@ def report(entries: list[dict]) -> dict[str, str]:
             out.append(f"| Exported PDF, `{ex['pdf']}` ({ex['pages']} pages) | {via(ex)} | {ex['letters_wrong']:.2%} | {gaps(ex)} | "
                        f"{split(ex)} | {ex['seconds_a_page']} |")
         out += ["", f"From the run of {e['date'][:10]} (`{e.get('commit', '')}`, rtlbook {e['engine']}).", ""]
+    with_notes = [e for e in entries if e.get("notes")]
+    if with_notes:
+        e = with_notes[-1]
+        nt = e["notes"]
+        out += ["## Footnotes in a scan, through `convert`", "",
+                f"Pages {', '.join(map(str, nt['pages']))} of `{nt['pdf']}`, their notes and note marks marked by hand "
+                "(`tests/data/golestan`): notes found and split at their numbers, and the marks in the text, each "
+                "right when it is its note's and follows the word marked.", "",
+                "| Notes found | Notes that aren't | Marks right | Marks after another word | Marks that aren't |",
+                "|---|---|---|---|---|",
+                f"| {nt['notes_found']} of {nt['notes']} | {nt['notes_extra']} | {nt['marks_right']} of {nt['marks']} | "
+                f"{nt['marks_wrong_word']} | {nt['marks_extra']} |", "",
+                f"From the run of {e['date'][:10]} (`{e.get('commit', '')}`, rtlbook {e['engine']}).", ""]
     out += ["## Every run", "", "Newest first. Lines and pages compare only between runs on the same data.", "",
             "| Date | Commit | rtlbook | Reader | Lines (data) | Letters wrong | Word gaps wrong | Pages, letters wrong "
             "| Exported, letters wrong |", "|---|---|---|---|---|---|---|---|---|"]

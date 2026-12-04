@@ -333,6 +333,9 @@ linking to the note, an `<aside epub:type="footnote" role="doc-footnote">` among
 end, which links back (`doc-backlink`); reading systems built on Readium show the note on the mark. A note whose mark
 wasn't found stays with the chapter its page starts in, without a link. Golestan (1937): 1,078 notes, 864 linked
 both ways; epubcheck valid. A book from checked lines (`--lines`) gets them the same way.
+The scorecard measures footnotes (`bench.score_notes`) on five Golestan pages whose notes and marks were marked by
+hand (`tests/data/golestan`, chosen for their differences): 28 of 29 notes found, none that aren't; 25 of 30 marks
+after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
 
 ### 4.10 Validation — built
 - **epubcheck** on every build; any error fails `convert`.
