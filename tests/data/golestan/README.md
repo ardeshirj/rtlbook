@@ -15,6 +15,7 @@ other test uses made-up sentences; these few words are the exception because the
 
 For each page: `notes`, the numbers of its notes (as meant: page 140's misprinted ۸ is 7), and `marks`, each mark in
 the text as `[note, word]`, the word the raised number follows, in reading order. Read from the scan by eye
-(2026-12-03, Claude); to be checked by a person.
+(2026-12-03, Claude), then checked against the scan by a person, all five pages (2026-12-03): every note list and
+every mark right, nothing missed.
 
 Baseline (2026-12-03, rtlbook 0.14.0, ParisaOCR): see `bench/README.md` once `make bench` has run.
