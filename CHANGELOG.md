@@ -4,6 +4,11 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
+## 0.14.1 (not released yet)
+- **No cover page:** the cover is the package's cover image (`cover-image`, `<meta name="cover">`), and the book
+  opens on its title page. The SVG cover page showed blank in some readers, and reading apps take the cover from
+  `cover-image` anyway; the navigation never pointed at it.
+
 ## 0.14.0 (2026-12-03)
 - **Running heads that change by section are removed:** a book that heads its pages with the chapter's name (and its
   subject on the facing page), a new head for every chapter, had them left in the text: no one head was on enough of

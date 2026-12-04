@@ -375,9 +375,10 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   line starts a paragraph only after a sentence's end or a colon, so a turn opened mid-sentence at a line break stays
   in it. Unsure lines' text goes into the book (their print, where a crop held two lines or cut one).
 - **Covers:** a cover is the page's largest image, or, when that covers less than most of the area all its images
-  cover (a scan stored in strips), that whole area cut from the page rendered in colour; the cover page holds it in
-  an SVG box the page's height, so it's scaled to fit whatever space a reading system gives it (an `<img>` alone
-  showed at full width, cut off below). `--no-cover` leaves cover and cover page out.
+  cover (a scan stored in strips), that whole area cut from the page rendered in colour. It is the package's cover
+  image (`cover-image`, and `<meta name="cover">` for older systems), with no cover page in the spine: the book opens
+  on its title page (2026-12-03: an SVG cover page showed blank in some readers, and they take the cover from
+  `cover-image` anyway). `--no-cover` leaves the cover out.
 
 ## 5. CLI
 

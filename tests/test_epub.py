@@ -59,3 +59,22 @@ def test_footnotes_at_the_chapter_end_linked_both_ways(tmp_path):
             '<a href="#ref1" role="doc-backlink">۱</a> - نسخه دیگر .</p></aside>') in one
     assert 'id="note2"' in one and 'href="#ref2"' not in one  # no mark found: on its page's chapter, no link back
     assert 'id="note3"' in two and 'id="note3"' not in one
+
+
+def test_the_cover_is_the_cover_image_with_no_cover_page(tmp_path):
+    import io
+
+    from PIL import Image
+
+    jpg = io.BytesIO()
+    Image.new("RGB", (60, 90), "blue").save(jpg, "JPEG")
+    sections = [Section("فصل یک", [Paragraph(["من به خانه رفتم."])])]
+    write_epub(tmp_path / "a.epub", BookMeta("کتاب", "نویسنده", cover=(jpg.getvalue(), "image/jpeg")), sections)
+    with zipfile.ZipFile(tmp_path / "a.epub") as z:
+        names, text = z.namelist(), opf(tmp_path / "a.epub")
+        nav, ncx = z.read("OEBPS/nav.xhtml").decode(), z.read("OEBPS/toc.ncx").decode()
+    assert "OEBPS/images/cover.jpg" in names and "OEBPS/cover.xhtml" not in names
+    assert 'properties="cover-image"' in text and '<meta name="cover" content="cover-image"/>' in text
+    spine = text[text.index("<spine"):]
+    assert "cover" not in spine and spine.index('idref="titlepage"') < spine.index('idref="sec001"')
+    assert "cover" not in nav and "cover" not in ncx
