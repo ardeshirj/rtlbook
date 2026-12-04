@@ -4,7 +4,7 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
-## 0.14.0 (not released yet)
+## 0.14.0 (2026-12-03)
 - **Running heads that change by section are removed:** a book that heads its pages with the chapter's name (and its
   subject on the facing page), a new head for every chapter, had them left in the text: no one head was on enough of
   the book's pages, and on deep-margined scans they sat below the top 15%. A short line at a page's top or bottom that
