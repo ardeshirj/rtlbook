@@ -10,6 +10,15 @@ notes. How versions are numbered and released is at the end, under "Versions and
   the book's pages, and on deep-margined scans they sat below the top 15%. A short line at a page's top or bottom that
   repeats, read with OCR's variants, on 3 pages or more within a stretch (each within 4 pages of the one before) is
   a head; a chapter's title in big type stays. Golestan 1937: 67 heads left before, 3 now.
+- **Footnotes are found and taken out of the text:** a page's foot is its notes when two of three signs agree: a
+  printed rule above it, smaller type, and a note's start ("۳ - ..."). The page model has the page's rules and its
+  notes (`rules`, `notes`); `pages.txt` shows a page's notes under its text. Golestan 1937: notes found on all 202
+  of its 207 text pages that have them; lines starting like a note left in the text, 277 before, 3 now (running heads,
+  removed later). The notes are not yet in the EPUB.
+- **The lines under a page's foot rule are found again on their own:** Tesseract took the rule and the line under it
+  for a picture and lost the line (the first line of a page's notes); the strip under the rule is laid out alone, and
+  the widest reading of it kept. Golestan: 5% more letters read there, the text above unchanged. Pages read before
+  are read again once (the OCR cache key changed).
 
 ## 0.13.0 (2026-12-02)
 - **One form of the ezafe after heh:** a book's text always has heh + hamza above (U+0647 U+0654), never U+06C0.

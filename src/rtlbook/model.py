@@ -23,6 +23,8 @@ class Page:
     lines: list[Line] = field(default_factory=list)
     settings: dict = field(default_factory=dict)  # what produced this result (cache key)
     seconds: float = 0.0
+    rules: list[tuple[int, int, int, int]] = field(default_factory=list)  # printed horizontal rules, boxes as bbox's
+    notes: list[Line] = field(default_factory=list)  # the footnote block's lines, taken out of `lines` (notes.py)
 
     @property
     def mean_conf(self) -> float | None:
@@ -34,8 +36,9 @@ class Page:
 
     @classmethod
     def from_dict(cls, d: dict) -> Page:
-        lines = [Line(ln["text"], tuple(ln["bbox"]), ln["conf"], ln.get("heading", False)) for ln in d["lines"]]
-        return cls(**{**d, "lines": lines})
+        line = lambda ln: Line(ln["text"], tuple(ln["bbox"]), ln["conf"], ln.get("heading", False))
+        return cls(**{**d, "lines": [line(ln) for ln in d["lines"]], "notes": [line(ln) for ln in d.get("notes", [])],
+                      "rules": [tuple(r) for r in d.get("rules", [])]})
 
 
 @dataclass

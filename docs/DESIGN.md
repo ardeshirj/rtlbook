@@ -124,6 +124,22 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   more, or 2 when it is the chapter's own title; a heading is never removed, and a line that only mentions a header
   among words of its own (a story's title in its text) is kept. In one collection of stories, 32 such headers had been
   left in the text, in the middle of paragraphs.
+- **Printed rules** (2026-12-03) are found on each page image, as long, thin, solid runs of dark pixels in a band of a
+  few rows (a rule set askew is in each row in part), clear of text above and below, and kept in the page (`rules`).
+  Under the lowest rule in the page's lower half (the one above the notes, if any), the lines are found again on that
+  strip cut out alone, the rule taken out, as a column of lines and as one block (psm 4 and 6): the page's own lines
+  there and each of those compete, the widest in all winning. Tesseract's layout took the rule and the line under it
+  for a picture and lost the line (on Golestan, the first line of several pages' notes); taking every rule out of the
+  page instead changed how Tesseract laid out whole pages and lost lines of text, and psm 4 alone on the strip found
+  nothing on some pages. Golestan: 5% more letters read under the rule, the text above it unchanged on every page;
+  no rule found through a line of text on six other books. Pages read before are read again (the cache key changed).
+- **Footnotes** (2026-12-03, `notes.py`): a page's foot is its footnote block when two of three signs agree: a rule
+  above it (below the top quarter: a page whose text ends early has its notes above the middle), type smaller than
+  the text's (its lines' height, or the distance between them, at most 0.88 of the book's), and a note's start (a
+  number and a dash, at a line's start or after another note). Without a rule, the block starts at the topmost
+  numbered line of the run of small lines at the foot. Its lines leave the page's text for its notes. Golestan: notes
+  found on 202 of 207 pages (the other 5 have none), lines that start like a note left in the text from 277 to 3 (all
+  running heads, removed later); a typed novel: none found (a site banner under a rule has no note's start).
 - **Running heads that change by section** (2026-12-03): Golestan (1937) heads its pages with the chapter's name on
   one side and its subject on the other, a new pair every chapter, so no head is on many pages; some are misread or
   missing, and on many pages the head sits just below the 15% zone. Among each page's top and bottom lines (whatever
@@ -194,7 +210,7 @@ pipeline for scans; the Kraken model and AI vision in this table were only measu
 
 ### 4.6 Document model — built
 ```
-Page:      number, width, height, settings (OCR cache key), lines[]
+Page:      number, width, height, settings (OCR cache key), lines[], rules[] (printed rules), notes[] (footnote lines)
 Line:      text, bbox (pixels on the rendered page), confidence
 Paragraph: segments (text, plus markers where a printed page starts), heading flag
 Section:   title, paragraphs[]  → one XHTML file in the EPUB

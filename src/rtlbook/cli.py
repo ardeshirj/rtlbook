@@ -136,7 +136,7 @@ def convert(
     half_spaces: Annotated[bool, typer.Option(help="Make the space before an ending (the plural -ha, -tar) or after a prefix (mi-, bi-) a half-space, as Farsi is spelled today")] = True,
 ) -> None:
     """Convert a PDF into an RTL EPUB 3."""
-    from rtlbook import epub, fromset, frontmatter, halfspace, joined, layout, readers, text
+    from rtlbook import epub, fromset, frontmatter, halfspace, joined, layout, notes, readers, text
     from rtlbook.pipeline import OcrSettings, extract_pages, reader_for, split_sections
     from rtlbook.validate import epubcheck
 
@@ -193,6 +193,7 @@ def convert(
     timings["extract"] = time.perf_counter() - t0
     for p in page_results:  # side-by-side lines (two-column verse) read row by row, right to left
         p.lines = layout.reading_order(p.lines)
+    note_pages = notes.find_notes(page_results)  # each page's footnote block, out of its text
 
     # Raw per-page text, handy for reviewing OCR output
     with open(work / "pages.txt", "w", encoding="utf-8") as f:
@@ -200,6 +201,8 @@ def convert(
             conf = f" conf={p.mean_conf:.1f}" if p.mean_conf is not None else ""
             f.write(f"\n===== page {p.number} [{p.route}{conf}, {p.seconds}s] =====\n")
             f.write("\n".join(ln.text for ln in p.lines) + "\n")
+            if p.notes:
+                f.write("----- notes -----\n" + "\n".join(ln.text for ln in p.notes) + "\n")
 
     t0 = time.perf_counter()
     scan = document_type(kinds).kind == "scan"  # an exported PDF's gaps are the ones typed
@@ -273,6 +276,7 @@ def convert(
         "mean_confidence": round(sum(confs) / len(confs), 1) if confs else None,
         "low_confidence_pages": low,
         "joined_words_split": split,
+        "pages_with_notes": note_pages,
         "half_spaces_made": halves,
         "lines_from_set": dict(from_set) if lines else None,
         "script": {"expected": scripts.expected, "found": scripts.found, "pages": scripts.seen} if check_script else None,

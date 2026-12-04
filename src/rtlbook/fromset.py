@@ -4,7 +4,8 @@ independent readings agreed on (`<id>.agreed.txt`, in a frozen version), else an
 marked skip (not printed text) is left out, and a line nobody decided keeps what OCR read. A frozen version's manifest
 (`manifest.json` beside lines.json, docs/TRAINING-DATA.md "Frozen versions") has the last word on each line's status:
 it also holds what was decided at freeze, such as a line skipped by agreement. Everything after reading
-(reading order, page numbers and running titles, paragraphs, chapters) then runs as for OCR (DESIGN.md §4.11).
+(reading order, page numbers and running titles, footnotes, paragraphs, chapters) then runs as for OCR (DESIGN.md §4.11):
+the page's printed rules, which the footnotes need, are found on the PDF's page.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from rtlbook import pdf
+from rtlbook import pdf, preprocess
 from rtlbook.model import Line, Page
 
 CHECKED_CONF = 100.0  # a line's confidence: the text is a person's, or two readings that agree
@@ -82,5 +83,16 @@ def pages(folder: Path, pdf_path: Path, numbers: list[int], dpi: int = 300,
     for n in numbers:
         w, h = doc[n - 1].get_size()
         out.append(Page(n, "ocr", round(w * dpi / 72), round(h * dpi / 72), by_page[n],
-                        {"route": "set", "set": folder.name, "dpi": dpi}))
+                        {"route": "set", "set": folder.name, "dpi": dpi}, rules=page_rules(doc, n, dpi)))
     return out, sources
+
+
+RULES_DPI = 150  # enough to find a printed rule, in half the time of the set's 300
+
+
+def page_rules(doc, number: int, dpi: int) -> list[tuple[int, int, int, int]]:
+    """The page's printed rules (the one above its notes), in pixels of the page rendered at `dpi`, as OCR finds
+    them (pipeline): a set keeps its lines, not the page's rules."""
+    img = preprocess.binarize(pdf.render(doc, number - 1, RULES_DPI))
+    k = dpi / RULES_DPI
+    return [tuple(round(v * k) for v in r) for r in preprocess.horizontal_rules(img, RULES_DPI)]

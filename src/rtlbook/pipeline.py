@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import time
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
@@ -16,6 +16,8 @@ _DOC = None  # the PDF, opened once per worker process
 _READERS: dict = {}  # line readers, made once per worker process
 PAGE = "page"  # the reader setting for whole pages read in Tesseract's one call
 LINE_PAD = (8, 12)  # pixels above and below, and at each end, around a cut line at 300 dpi (DESIGN.md §4.5)
+RULES = "found"  # printed rules found and kept in the page, the notes under the lowest read without it (0.14.0): pages
+                 # read before are read again
 MIN_LINE_H, MAX_LINE_H = 12, 400  # pixels at 300 dpi: a shorter "line" is a speck, a taller one a picture
 
 
@@ -40,15 +42,46 @@ def _process_page(number: int, settings: dict) -> dict:
     gray = preprocess.crop_margins(pdf.render(_DOC, number - 1, settings["dpi"]), settings["crop"])
     img = preprocess.binarize(gray) if settings["binarize"] else gray
     page.width, page.height = img.size
+    page.rules = preprocess.horizontal_rules(img if settings["binarize"] else preprocess.binarize(gray), settings["dpi"])
+    rule = foot_rule(page.rules, page.height)
     if settings.get("reader", PAGE) == PAGE:
-        page.lines = ocr.ocr_lines(img, settings["lang"], settings["psm"])
+        page.lines = _with_foot(lambda im, psm: ocr.ocr_lines(im, settings["lang"], psm or settings["psm"]), img, rule,
+                                lambda ln: ln.bbox,
+                                lambda ln, dy: replace(ln, bbox=(ln.bbox[0], ln.bbox[1] + dy, ln.bbox[2], ln.bbox[3] + dy)))
     else:
-        page.lines = read_lines(gray, img, settings)
+        page.lines = read_lines(gray, img, settings, rule)
     page.seconds = round(time.perf_counter() - start, 2)
     return page.to_dict()
 
 
-def read_lines(gray, img, settings: dict) -> list[Line]:
+def foot_rule(rules: list[tuple[int, int, int, int]], height: int) -> tuple[int, int, int, int] | None:
+    """The lowest printed rule in the page's lower half: the one above its notes, if it has any."""
+    low = [r for r in rules if r[1] > height / 2]
+    return max(low, key=lambda r: r[1]) if low else None
+
+
+FOOT_PSMS = (4, 6)  # the strip under the foot rule, cut out alone, read as a column of lines and as one block of text
+
+
+def _with_foot(find, img, rule, box, shift):
+    """What `find(image, psm)` finds on the page (its lines), those under the foot rule found again on the strip below
+    it, cut out alone with the rule taken out (`shift` moves one back to its place on the page): Tesseract's layout can
+    take a rule and the line just under it together for a picture and lose the line (Golestan, 1937: the first line
+    of a page's notes). On so little text neither of its modes finds every line on every page, so the page's own
+    lines there and each mode's compete: the widest in all wins (`box`: a line's box). Only there: taking the page's
+    other rules out too (the one under a running head) changes how it lays out the whole page, and loses lines of
+    text."""
+    found = find(img, None)
+    if rule is None:
+        return found
+    middle = lambda f: (box(f)[1] + box(f)[3]) / 2
+    strip = preprocess.erase(img, [rule], pad=4).crop((0, rule[1], img.width, img.height))
+    tries = [[f for f in found if middle(f) >= rule[3]]] + [[shift(f, rule[1]) for f in find(strip, psm)] for psm in FOOT_PSMS]
+    best = max(tries, key=lambda fs: sum(box(f)[2] - box(f)[0] for f in fs))
+    return [f for f in found if middle(f) < rule[3]] + best
+
+
+def read_lines(gray, img, settings: dict, rule: tuple[int, int, int, int] | None = None) -> list[Line]:
     """Tesseract's layout analysis finds the lines (and column gaps) on the page without reading them; each line is cut
     from the unbinarized page with a little padding and read alone by the line reader. Specks, pictures and lines read
     as nothing are dropped (Tesseract reading the page drops them too: it finds no letters there)."""
@@ -59,7 +92,11 @@ def read_lines(gray, img, settings: dict) -> list[Line]:
     scale = settings["dpi"] / 300
     py, px = (round(p * scale) for p in LINE_PAD)
     lines = []
-    for words in ocr.split_columns(ocr.layout_words(img, settings["lang"], settings["psm"])):
+    found = _with_foot(lambda im, psm: ocr.split_columns(ocr.layout_words(im, settings["lang"], psm or settings["psm"])),
+                       img, rule, lambda words: (min(w.x0 for w in words), min(w.y0 for w in words), max(w.x1 for w in words),
+                                        max(w.y1 for w in words)),
+                       lambda words, dy: [replace(w, y0=w.y0 + dy, y1=w.y1 + dy) for w in words])
+    for words in found:
         x0, x1 = min(w.x0 for w in words), max(w.x1 for w in words)
         y0, y1 = min(w.y0 for w in words), max(w.y1 for w in words)
         if not MIN_LINE_H * scale <= y1 - y0 <= MAX_LINE_H * scale:
@@ -94,7 +131,7 @@ def extract_pages(
     results: dict[int, Page] = {}
     todo: list[int] = []
     s = {"route": "ocr", "dpi": settings.dpi, "lang": settings.lang, "psm": settings.psm,
-         "binarize": settings.binarize, "crop": settings.crop}
+         "binarize": settings.binarize, "crop": settings.crop, "rules": RULES}
     if settings.reader != PAGE:  # pages cached before the slot existed stay valid for PAGE
         s["reader"] = settings.reader
 
