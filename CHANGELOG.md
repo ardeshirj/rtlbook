@@ -4,7 +4,7 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
-## 0.15.0 (not released yet)
+## 0.15.0 (2026-12-11)
 - **Couplets set in two columns are laid out as couplets:** a book of verse printed two half-lines to a line (a
   couplet's right half, a gap, its left half) came out as prose, every couplet run into paragraphs of 40 to 70
   lines. Two lines side by side, each between a sixth and half of the text column wide, about as wide as each other,
