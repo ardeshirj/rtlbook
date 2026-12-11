@@ -8,6 +8,7 @@ import statistics
 from dataclasses import dataclass, replace
 
 from rtlbook.headings import match_heading, numbered_title
+from rtlbook.layout import rows
 from rtlbook.model import Line, Page, Paragraph
 
 _LETTER_MAP = str.maketrans({
@@ -126,7 +127,7 @@ def close_marks_across_lines(p: Paragraph) -> None:
     """The same where a line break falls in the gap: a line that starts with a closing mark, or a line that ends with
     «, loses the space (or kept verse break) that joins it to its neighbour (page markers between them stay)."""
     for i, seg in enumerate(p.segments):
-        if seg not in (" ", "\n"):
+        if seg not in (" ", "\n") or p.poem:  # a poem's breaks part its couplets
             continue
         before = next((x for x in reversed(p.segments[:i]) if isinstance(x, str) and x.strip()), "")
         after = next((x for x in p.segments[i + 1:] if isinstance(x, str) and x.strip()), "")
@@ -450,6 +451,68 @@ def _set_apart(ln: Line, edges: tuple[float, float] | None) -> bool:
     return ln.bbox[0] - left > VERSE_SHORT * width and right - ln.bbox[2] > VERSE_INSET * width
 
 
+COUPLET_HALF = (0.15, 0.5)  # each half-line of a couplet is this share of the text column's width
+COUPLET_EVEN = 2.0  # the wider half at most this many times the other...
+COUPLET_EVEN_ALONE = 1.5  # ...and for a couplet with none next to it, this, both halves read with this confidence:
+COUPLET_CONF = 60
+COUPLET_MIDDLE = 0.12  # the gap between the halves: its middle this near the column's middle (a share of its width)
+TITLE_WIDTH = 0.35  # a title over couplets: narrower than this share of the column...
+TITLE_CENTRE = 0.05  # ...its middle this near the column's middle...
+TITLE_CHARS = 40  # ...and short
+_NUMBER_ONLY = re.compile(r"^[\s0-9۰-۹/.\-–—ـ()]*$")  # a page or couplet number
+
+
+def couplet_roles(page: Page, edges: tuple[float, float] | None) -> dict[int, str]:
+    """The page's couplets, set as two half-lines side by side: for each of their lines (by id), "m1" (the right
+    half-line, read first) or "m2". Two lines side by side make one when each is between a sixth and half of the text
+    column wide, they are about as wide as each other and the gap between them is in the column's middle; one with no
+    other couplet next to it, more alike, read with confidence (a prose line Tesseract cut in two is none). With three
+    couplets or more on the page their columns are known, and a line alone in one of them, next to a couplet, is a
+    half-line too (the other half lost); a short line centred over them is a "title" (a حکایت)."""
+    if not edges:  # too few lines to measure the column by: their own extent
+        if len(page.lines) < 2:
+            return {}
+        edges = min(ln.bbox[0] for ln in page.lines), max(ln.bbox[2] for ln in page.lines)
+    left, right = edges
+    width = right - left
+    middle = (left + right) / 2
+    wide = lambda ln: ln.bbox[2] - ln.bbox[0]
+    narrow = lambda ln: (COUPLET_HALF[0] * width < wide(ln) < COUPLET_HALF[1] * width
+                         and not _NUMBER_ONLY.match(ln.text) and len(LETTERS.findall(ln.text)) >= 2)
+
+    def couplet(r: list[Line], ratio: float) -> bool:
+        return (len(r) == 2 and narrow(r[0]) and narrow(r[1])
+                and max(wide(r[0]), wide(r[1])) <= ratio * min(wide(r[0]), wide(r[1]))
+                and abs((r[0].bbox[0] + r[1].bbox[2]) / 2 - middle) < COUPLET_MIDDLE * width)
+
+    rs = rows([ln for ln in page.lines if len(LETTERS.findall(ln.text)) >= 2])  # specks don't part neighbours
+    loose = [couplet(r, COUPLET_EVEN) for r in rs]
+    sure = lambda r: couplet(r, COUPLET_EVEN_ALONE) and all(ln.conf is None or ln.conf >= COUPLET_CONF for ln in r)
+    pairs = [r for i, r in enumerate(rs) if loose[i] and (
+        (i > 0 and loose[i - 1]) or (i + 1 < len(rs) and loose[i + 1]) or sure(r))]
+    roles = {id(ln): m for r in pairs for ln, m in zip(r, ("m1", "m2"))}
+    if len(pairs) < 3:
+        return roles
+    med = statistics.median
+    r0, r1 = med(r[0].bbox[0] for r in pairs), med(r[0].bbox[2] for r in pairs)
+    l0, l1 = med(r[1].bbox[0] for r in pairs), med(r[1].bbox[2] for r in pairs)
+    gutter, half = (l1 + r0) / 2, (r1 - l0) / 2
+    for i, r in enumerate(rs):
+        if len(r) != 1:
+            continue
+        ln = r[0]
+        x0, x1 = ln.bbox[0], ln.bbox[2]
+        by_couplet = any(0 <= j < len(rs) and id(rs[j][0]) in roles for j in (i - 1, i + 1))
+        if by_couplet and narrow(ln) and x0 >= gutter - 0.1 * half and x1 <= r1 + 0.15 * half:
+            roles[id(ln)] = "m1"
+        elif by_couplet and narrow(ln) and x1 <= gutter + 0.1 * half and x0 >= l0 - 0.15 * half:
+            roles[id(ln)] = "m2"
+        elif (x1 - x0 < TITLE_WIDTH * width and abs((x0 + x1) / 2 - (left + right) / 2) < TITLE_CENTRE * width
+              and len(ln.text.strip()) < TITLE_CHARS and LETTERS.search(ln.text)):
+            roles[id(ln)] = "title"
+    return roles
+
+
 def _same_row(a: tuple, b: tuple) -> bool:
     """Side by side (the two halves of a couplet set in two columns): they overlap by half a line's height."""
     return min(a[3], b[3]) - max(a[1], b[1]) > 0.5 * min(a[3] - a[1], b[3] - b[1])
@@ -496,11 +559,13 @@ def build_paragraphs(
     pending_pages: list[int] = []
     prev_apart = False  # the line before was set apart (on its own page)
     prev_box = None  # ...and its box, while on this page
+    prev_role = None  # the line before was a couplet's "m1" or "m2"
 
     for page in pages:
         pending_pages.append(page.number)
         prev_top = prev_bottom = None
         edges = _page_edges(page)
+        roles = couplet_roles(page, edges)
         outer = _outermost(page)
         prev_box = None
         page_sparse = page.number in sparse
@@ -516,9 +581,11 @@ def build_paragraphs(
                 and _is_running_header(_margin_key(ln.text), heads)  # a chapter's title in big type stays
             ):
                 continue
+            role = roles.get(id(ln))
+            in_poem = role in ("m1", "m2")
             gap = ln.bbox[1] - prev_bottom if prev_bottom is not None else None
             after_break = cur is None or cur.heading or prev_sparse and first_on_page or _ends_sentence(prev_text)
-            heading = (text if ln.heading else None) or match_heading(text) or (
+            heading = (text if ln.heading or role == "title" else None) or match_heading(text) or (
                 None if page_sparse else _layout_heading(ln, text, gap, line_h, page, margins, after_break))
             is_heading = heading is not None
             if heading:
@@ -526,8 +593,9 @@ def build_paragraphs(
             continues_heading = (
                 is_heading and cur is not None and cur.heading and gap is not None and gap < 1.5 * line_h
             )
-            starts_new = not continues_heading and (
+            starts_new = not continues_heading and not (in_poem and cur is not None and cur.poem and not is_heading) and (
                 cur is None
+                or cur.poem != in_poem  # a poem starts or ends
                 or page_sparse
                 or (first_on_page and prev_sparse)
                 or cur.heading
@@ -537,8 +605,15 @@ def build_paragraphs(
                 or (pitch and prev_top is not None and ln.bbox[1] - prev_top > 2.2 * pitch)
             )
             if starts_new:
-                cur = Paragraph(heading=is_heading, sparse=page_sparse, id=ln.id or f"p{page.number:03d}-{number:02d}")
+                cur = Paragraph(heading=is_heading, sparse=page_sparse, poem=in_poem and not is_heading,
+                                id=ln.id or f"p{page.number:03d}-{number:02d}")
                 paras.append(cur)
+                if cur.poem and role == "m2":  # a couplet's first half lost
+                    cur.segments.append("\t")
+            elif cur.poem:
+                cur.segments.append("\t" if role == "m2" and prev_role == "m1" else "\n")
+                if role == "m2" and prev_role != "m1":
+                    cur.segments.append("\t")
             elif cur.segments:
                 last = max(i for i, s in enumerate(cur.segments) if isinstance(s, str))  # the previous line's text
                 if m := BROKEN_PREFIX.search(cur.segments[last]):
@@ -554,6 +629,7 @@ def build_paragraphs(
                 cur.confs.append(ln.conf)
 
             prev_text = text
+            prev_role = role
             first_on_page = False
             prev_top, prev_bottom = ln.bbox[1], ln.bbox[3]
             prev_box, prev_apart = ln.bbox, _set_apart(ln, edges)
@@ -572,7 +648,7 @@ def build_paragraphs(
             fix_unopened_guillemets(p)
         close_marks_across_lines(p)
         lines = sum(1 for seg in p.segments if isinstance(seg, str) and seg.strip())
-        p.verse = 0 < p.segments.count("\n") == lines - 1
+        p.verse = not p.poem and 0 < p.segments.count("\n") == lines - 1
     apply_contents(paras)
     return paras
 

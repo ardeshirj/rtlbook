@@ -188,9 +188,20 @@ flowchart LR
   bucket (push and pull, [TRAINING-DATA.md](TRAINING-DATA.md)).
 
 ### Verse layout (phase 3)
-- A wide word gap inside one verse line is sometimes split as a column gap; the split should only fire on real
-  two-column verse.
-- Couplets laid out as verse in the EPUB.
+- Couplets set in two columns are laid out as couplets since 0.15.0 (DESIGN.md §4.7, §4.9), tried on Saadi's Bustan.
+  Still to do, the clearest first:
+- **Couplets stacked and stepped in prose** (Golestan: the first half from the right, the second shifted left, on
+  lines of their own): kept as verse lines today, not paired. A prototype paired them on the 2004 Kolliyat's Golestan
+  and the 1937 scan, but missed a couplet on a framed page.
+- **A couplet's number in the margin** (a Masnavi edition, every couplet numbered): read into its right half-line,
+  which then spans the gutter, so the couplet is no couplet and the poem breaks there. Once a page's columns are
+  known, cut lines at the column's edge.
+- **Two book pages on one PDF page** (Divan of Parvin 2002): four columns, read row by row across both pages. Needs
+  spreads split first (phase 3, preprocessing).
+- **Chapter titles on a page of their own** (Bustan's باب): stand alone as lines, not headings; Tesseract also finds
+  one title line twice there.
+- A wide word gap inside one verse line is sometimes split as a column gap; the pieces are no couplet (too uneven),
+  but stay two lines.
 
 ### Ragged lines end paragraphs (open, 2026-11-14)
 - **Problem:** paragraphs are rebuilt partly from whether a line reaches the left margin. In a typed PDF whose
@@ -245,7 +256,7 @@ flowchart LR
   following space OCRs as `ا` and merges words, fixable with corpus word statistics.
 - **AI correction (opt-in):** correct low-confidence lines with a vision model, compared back to the OCR output;
   large edits are flagged, not accepted. Off by default.
-- **Structure:** couplets laid out as verse.
+- **Structure:** couplets stacked in prose, numbered couplets (Verse layout above).
 - **Review page:** reviewing disagreements between two OCR engines; proofreading a whole book.
 - **Readers:** check the EPUBs in Thorium Reader (Readium) and fix what renders wrong there: page direction, the
   embedded font, the page list, the TOC.

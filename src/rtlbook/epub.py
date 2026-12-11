@@ -39,6 +39,20 @@ body {{
 }}
 p {{ margin: 0 0 0.5em 0; text-indent: 0; }}
 p.verse {{ text-align: start; margin-inline-start: 2em; hyphens: none; }}
+/* couplets: one to a line, two columns as wide as the poem's longest half-line, each half filling its column as
+   printed; on a narrow screen stacked, the halves together and a gap between couplets */
+div.poem {{ display: grid; grid-template-columns: fit-content(48%) fit-content(48%); column-gap: 3em;
+  justify-content: center; margin: 1em 0; }}
+div.poem p.b {{ display: contents; }}
+div.poem .m1, div.poem .m2 {{ display: block; margin: 0 0 0.3em 0; text-align: justify; text-align-last: justify;
+  hyphens: none; }}
+div.poem .m1 {{ grid-column: 1; }}
+div.poem .m2 {{ grid-column: 2; }}
+@media (max-width: 36em) {{
+  div.poem {{ display: block; }}
+  div.poem p.b {{ display: block; margin: 0 0 0.9em 0; }}
+  div.poem .m1, div.poem .m2 {{ margin: 0; text-align: start; text-align-last: auto; }}
+}}
 h1, h2 {{ text-align: center; font-weight: bold; margin: 1.5em 0 1em 0; }}
 h1 {{ font-size: 1.5em; }}
 h2 {{ font-size: 1.25em; }}
@@ -102,11 +116,31 @@ def _section_notes(sec: Section, notes: list[BookNote]) -> list[int]:
     return [k for k, n in enumerate(notes) if k in marked or not n.referenced and n.page in pages]
 
 
+def _pagebreak(n: int) -> str:
+    return f'<span epub:type="pagebreak" role="doc-pagebreak" id="page{n}" aria-label="{n}"></span>'
+
+
+def _poem_html(p: Paragraph, notes: list[BookNote] = ()) -> str:
+    """A poem: each couplet a <p class="b">, its half-lines <span class="m1"> and <span class="m2"> (a space between
+    them, so a reader without the CSS shows the couplet on one line)."""
+    ident = f' id="{p.id}"' if p.id else ""
+    out = []
+    for m1, m2 in p.couplets():
+        halves = [f'<span class="{cls}">' + "".join(_pagebreak(s) if isinstance(s, int) else _text_html(s, notes)
+                                                     for s in segs) + "</span>"
+                  for cls, segs in (("m1", m1), ("m2", m2)) if segs]
+        if halves:
+            out.append('<p class="b">' + " ".join(halves) + "</p>")
+    return f'<div{ident} class="poem">' + "\n".join(out) + "</div>"
+
+
 def _para_html(p: Paragraph, notes: list[BookNote] = ()) -> str:
+    if p.poem and not p.heading:
+        return _poem_html(p, notes)
     out = []
     for seg in p.segments:
         if isinstance(seg, int):
-            out.append(f'<span epub:type="pagebreak" role="doc-pagebreak" id="page{seg}" aria-label="{seg}"></span>')
+            out.append(_pagebreak(seg))
         else:
             out.append("<br/>" if seg == "\n" else _text_html(seg, notes))  # "\n": a verse line's end
     tag = "h2" if p.heading else "p"

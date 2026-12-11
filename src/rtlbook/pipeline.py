@@ -18,6 +18,8 @@ PAGE = "page"  # the reader setting for whole pages read in Tesseract's one call
 LINE_PAD = (8, 12)  # pixels above and below, and at each end, around a cut line at 300 dpi (DESIGN.md §4.5)
 RULES = "found"  # printed rules found and kept in the page, the notes under the lowest read without it (0.14.0): pages
                  # read before are read again
+COLUMNS = "line-height"  # a column gap counts by the line's height when the line has few gaps (0.15.0): pages read
+                         # before are read again
 MIN_LINE_H, MAX_LINE_H = 12, 400  # pixels at 300 dpi: a shorter "line" is a speck, a taller one a picture
 
 
@@ -131,7 +133,7 @@ def extract_pages(
     results: dict[int, Page] = {}
     todo: list[int] = []
     s = {"route": "ocr", "dpi": settings.dpi, "lang": settings.lang, "psm": settings.psm,
-         "binarize": settings.binarize, "crop": settings.crop, "rules": RULES}
+         "binarize": settings.binarize, "crop": settings.crop, "rules": RULES, "columns": COLUMNS}
     if settings.reader != PAGE:  # pages cached before the slot existed stay valid for PAGE
         s["reader"] = settings.reader
 

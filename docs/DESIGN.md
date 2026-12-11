@@ -115,7 +115,17 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
 - Tesseract runs in **single-column mode (`--psm 4`)**. Its automatic layout (`--psm 3`) silently dropped lines set
   in larger type.
 - In that mode two-column verse comes back as one line. Lines are **split at wide word gaps that line up across
-  the page** (wide spaces in prose fall at random places, so prose is left alone).
+  the page** (wide spaces in prose fall at random places, so prose is left alone). A gap is wide when it is 2.5 times
+  the line's usual word gap, or wider than the line is high (2026-12-11): Tesseract's layout often gives a whole
+  half-line of verse as one word, so a line has one or two gaps and no usual spacing, and printed gutters are 1.2–1.5
+  line heights (the rule had been twice the height). Masnavi, 8 pages: 59 lines split before, 164 now; Bustan 112, now
+  164; three prose scans and two typed books, about 3,000 lines: no split before or after. The footnote scorecard is
+  unchanged but for one more mark after its word (26 of 30), whole pages and the exported PDF the same.
+- **Slivers and specks** (2026-12-11, `layout.drop_slivers`): a "line" under 40% of the book's usual line height
+  (the tails of a line's letters, found as a line of their own) or narrower than that height (a piece of an
+  ornamental frame, a smudge), read with confidence under 30, is dropped, unless it has digits: a page number is
+  short (digits have no tails) and often read with confidence 0, and the scorecard's pages keep theirs. Bustan: 4 on
+  41 pages; a Golestan in a framed page: 125 on 16 pages; typed novels: 2–33 a book, each 0–2 letters.
 - Lines that sit **side by side are read as one row**, rows top to bottom, each row right to left, so a couplet's
   two half-lines stay together.
 - **Running headers, footers and watermarks** repeated in the top/bottom 15% of many pages are removed, including
@@ -228,7 +238,8 @@ pipeline for scans; the Kraken model and AI vision in this table were only measu
 ```
 Page:      number, width, height, settings (OCR cache key), lines[], rules[] (printed rules), notes[] (footnote lines)
 Line:      text, bbox (pixels on the rendered page), confidence
-Paragraph: segments (text, plus markers where a printed page starts), heading flag
+Paragraph: segments (text, plus markers where a printed page starts), heading flag, verse and poem flags;
+           a poem's segments: "\t" between a couplet's halves, "\n" between couplets (Paragraph.couplets())
 Section:   title, paragraphs[]  → one XHTML file in the EPUB
 ```
 
@@ -298,6 +309,22 @@ Section:   title, paragraphs[]  → one XHTML file in the EPUB
   pages sit apart; every line looked short). Three Drops 1962: 32 paragraphs keep 52 breaks, 28 of them verse;
   27 verse passages, the rest short lines the print also sets apart (a call, a story's title); typed novels 0 of
   about 37,000 paragraphs but one with a poem-filled diary (17, about 11 verse); the ground-truth books 0.
+- **Couplets** (2026-12-11, `couplet_roles`, OCR and checked text): a couplet set in two columns, its right half, a
+  gutter, its left half, comes out of reading order as two lines side by side in one row. Such a row is a couplet
+  when each line is between 15% and 50% of the page's text column wide, the wider at most twice the other, the gap
+  between them in the column's middle (within 12% of its width), and has letters, not only a number; a row with no
+  couplet next to it must be more even (1.5 times) and both halves read with confidence 60 or more, so that a prose
+  line Tesseract cut in two isn't one. Couplets in a row make a poem paragraph (`poem`), across pages and page
+  breaks; prose or a heading ends it. With three couplets or more on a page, the verse columns are known (the
+  couplets' median edges): a line alone in one of them, next to a couplet, is a half-line whose other half wasn't
+  found (kept in its column), and a short line (under 35% of the column, 40 characters) centred within 5% is a title:
+  verse has no sentence ends, so a heading over it, which must come after one, was never found (Bustan's حکایت).
+  Specks are passed over when looking for a couplet's neighbours. A page with too few lines to measure its column
+  by uses its lines' extent. Bustan (a 2004 typesetting, 41 pages): 695 couplets in 34 poems, 31 titles, 1 half-line
+  alone (its other half not found by Tesseract). Typed novels, about 37,000 paragraphs: 1 couplet, a prose line cut in
+  two; a 1932 prose scan (an old cache): 3, one a quatrain. Tried first: any two narrow lines side by side (dozens in
+  the novels, a short word and the rest of its line). Not yet: couplets stacked and stepped in prose (Golestan), a
+  couplet's number in the margin (read into its half-line), two book pages on one PDF page (four columns).
 - Private-use characters (a caller's marks, such as an annotation copy's spans) at a line's edges are passed over
   when looking for a sentence's end, a dialogue dash or a repeated «.
 - Text is stored in logical order; the reader's bidi algorithm handles display. No RLM/LRM sprinkling.
@@ -333,6 +360,16 @@ linking to the note, an `<aside epub:type="footnote" role="doc-footnote">` among
 end, which links back (`doc-backlink`); reading systems built on Readium show the note on the mark. A note whose mark
 wasn't found stays with the chapter its page starts in, without a link. Golestan (1937): 1,078 notes, 864 linked
 both ways; epubcheck valid. A book from checked lines (`--lines`) gets them the same way.
+Couplets (2026-12-11): a poem is `<div class="poem">` (the paragraph's id), each couplet `<p class="b">` with its
+half-lines `<span class="m1">` and `<span class="m2">`, Ganjoor's names, a space between them. On a wide screen a CSS
+grid sets one couplet to a line: two columns as wide as the poem's longest half-line (`fit-content(48%)`), 3em apart,
+centred, each half justified to fill its column as printed (`text-align-last: justify`); browsers can only widen the
+spaces, not lengthen letters with kashida as print does, and a kashida added to the text would change its words
+(search, copying, read-aloud), so a half much shorter than the longest gets wider gaps. Below 36em the halves are
+stacked, without the indent some editions give the second (its intent isn't clear to many readers), a wider gap
+between couplets. A reader without grid shows each couplet on one line. Chosen from a preview of both: halves from
+the right of their columns, natural spacing, left the edges ragged; stretched over half the screen each, the gaps
+were too wide.
 The scorecard measures footnotes (`bench.score_notes`) on five Golestan pages whose notes and marks were marked by
 hand (`tests/data/golestan`, chosen for their differences): 28 of 29 notes found, none that aren't; 25 of 30 marks
 after the right word, none after another or that aren't (2026-12-03, ParisaOCR).

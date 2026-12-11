@@ -73,14 +73,17 @@ MIN_GUTTER_SHARE = 0.2  # ...and on this share of the page's lines
 
 def _wide_gaps(line: list[Word]) -> list[tuple[int, int, int]]:
     """(gap x0, gap x1, split index in reading order) for gaps much wider than the line's usual
-    word spacing. Words are in reading order (right to left), so a gap lies between word i-1 (right)
-    and word i (left)."""
+    word spacing, or wider than the line is high. Words are in reading order (right to left), so a gap
+    lies between word i-1 (right) and word i (left). Tesseract's layout often gives a whole half-line of
+    verse as one word, so a line may have only one or two gaps: then there is no usual spacing, and a
+    gutter (1.2-1.5 line heights in printed couplets) counts by the line's height."""
     gaps = [(b.x1, a.x0, i) for i, (a, b) in enumerate(zip(line, line[1:]), start=1) if a.x0 > b.x1]
-    if len(gaps) < 2:
-        return gaps if gaps and gaps[0][1] - gaps[0][0] > 2 * (line[0].y1 - line[0].y0) else []
+    if not gaps:
+        return []
+    height = max(w.y1 for w in line) - min(w.y0 for w in line)
     widths = sorted(x1 - x0 for x0, x1, _ in gaps)
-    typical = widths[len(widths) // 2]
-    return [g for g in gaps if g[1] - g[0] > max(2.5 * typical, 20)]
+    typical = widths[len(widths) // 2] if len(gaps) >= 3 else float("inf")
+    return [g for g in gaps if g[1] - g[0] > min(max(2.5 * typical, 20), height)]
 
 
 def split_columns(lines: list[list[Word]]) -> list[list[Word]]:

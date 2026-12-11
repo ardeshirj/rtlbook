@@ -4,6 +4,31 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
+## 0.15.0 (not released yet)
+- **Couplets set in two columns are laid out as couplets:** a book of verse printed two half-lines to a line (a
+  couplet's right half, a gap, its left half) came out as prose, every couplet run into paragraphs of 40 to 70
+  lines. Two lines side by side, each between a sixth and half of the text column wide, about as wide as each other,
+  the gap between them in the column's middle, are a couplet; one with no couplet next to it must be more alike and
+  read with confidence, so a prose line cut in two isn't one. Couplets in a row make a poem, across pages; a line
+  alone in one of a page's verse columns, next to a couplet, is a half-line whose other half wasn't found; a short
+  line centred over the couplets is a title (a حکایت): verse has no sentence ends, so titles over it were never
+  found. Saadi's Bustan (a 2004 typesetting, 41 pages): 695 couplets in 34 poems, 31 titles; typed novels, about
+  37,000 paragraphs: 1 couplet (a prose line cut in two).
+- **Couplets in the EPUB:** a poem is `<div class="poem">`, each couplet `<p class="b">` with its half-lines
+  `<span class="m1">` and `<span class="m2">` (Ganjoor's names). On a wide screen one couplet to a line, two columns
+  as wide as the poem's longest half-line, centred, each half filling its column as printed; on a narrow one the
+  halves stacked, no indent, a gap between couplets. A reader without the CSS shows each couplet on one line.
+  `report.json` counts `poems` and `couplets`.
+- **Couplets' gaps are found:** Tesseract's layout often gives a whole half-line as one word, so a line has one or
+  two gaps and no usual word spacing to compare with; such a gap needed to be twice the line's height to split the
+  line, and printed gutters are 1.2–1.5 times. Now a gap wider than the line is high counts (the lines' gaps must still
+  line up down the page). Masnavi, 8 pages: 59 lines split before, 164 now; Bustan 112, now 164; prose books
+  unchanged. Pages read before are read again (the cache key changed).
+- **Slivers and specks are dropped:** a "line" under 40% of the book's usual line height (the tails of the letters
+  above) or narrower than that height (a piece of an ornamental frame, a smudge), read with confidence under 30 and
+  without digits (a page number is short too), was read as a word. Bustan: 4 on 41 pages; a framed Golestan: 125 on
+  16; typed novels: 2 to 33 a book, each of 0–2 letters. `report.json`: `slivers_dropped`.
+
 ## 0.14.1 (2026-12-07)
 - **No cover page:** the cover is the package's cover image (`cover-image`, `<meta name="cover">`), and the book
   opens on its title page. The SVG cover page showed blank in some readers, and reading apps take the cover from

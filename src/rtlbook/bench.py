@@ -30,7 +30,7 @@ from PIL import Image
 
 from rtlbook import __version__, evaluate, joined, pdf, pipeline
 from rtlbook.doctype import document_type, page_kind
-from rtlbook.layout import reading_order
+from rtlbook.layout import drop_slivers, reading_order
 from rtlbook.readers import Reader
 
 ZWNJ = "\u200c"
@@ -131,7 +131,9 @@ def _ocr(pdf_path: Path, numbers: list[int], jobs: int) -> tuple[list, str]:
     """The pages as `convert` reads them (its reader chosen by document type), and that reader."""
     reader = pipeline.reader_for("auto", _document(pdf_path, numbers))
     with tempfile.TemporaryDirectory() as cache:
-        return pipeline.extract_pages(pdf_path, numbers, Path(cache), pipeline.OcrSettings(reader=reader), jobs), reader
+        pages = pipeline.extract_pages(pdf_path, numbers, Path(cache), pipeline.OcrSettings(reader=reader), jobs)
+    drop_slivers(pages)
+    return pages, reader
 
 
 def _split_joined(pdf_path: Path, pages: list) -> int | None:

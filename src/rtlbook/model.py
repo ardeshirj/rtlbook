@@ -49,11 +49,27 @@ class Paragraph:
     confs: list[float] = field(default_factory=list)  # OCR confidence of its lines
     sparse: bool = False  # from a title/credits/contents page
     verse: bool = False  # every line kept on its own (verse): the EPUB sets it apart
+    poem: bool = False  # couplets: "\n" between couplets, "\t" between a couplet's two half-lines
     id: str = ""  # its first line's: a set's line id, else page and line on it (p057-03); the EPUB's id for it
 
     @property
     def conf(self) -> float | None:
         return sum(self.confs) / len(self.confs) if self.confs else None
+
+    def couplets(self) -> list[tuple[list[str | int], list[str | int]]]:
+        """A poem's couplets, each its two half-lines' segments (text, and where pages start); a half-line found
+        alone leaves the other empty."""
+        out: list[tuple[list, list]] = [([], [])]
+        half = 0
+        for seg in self.segments:
+            if seg == "\n":
+                out.append(([], []))
+                half = 0
+            elif seg == "\t":
+                half = 1
+            else:
+                out[-1][half].append(seg)
+        return out
 
     @property
     def text(self) -> str:

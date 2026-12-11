@@ -10,7 +10,10 @@ Not handled: two-column prose (newspaper style), where text flows down each colu
 
 from __future__ import annotations
 
-from rtlbook.model import Line
+import re
+import statistics
+
+from rtlbook.model import Line, Page
 
 MIN_V_OVERLAP = 0.5  # side by side: vertical overlap of at least half the shorter line's height
 
@@ -39,6 +42,30 @@ def rows(lines: list[Line]) -> list[list[Line]]:
         row.sort(key=lambda l: -l.bbox[2])
     out.sort(key=lambda r: min(l.bbox[1] for l in r))
     return out
+
+
+SLIVER_H = 0.4  # a "line" under this share of the book's usual line height (a sliver: letters' tails cut from the
+                # line above) or narrower than that height (a speck: a bit of an ornamental frame, a smudge)...
+SLIVER_CONF = 30  # ...read with less confidence than this is no line...
+_DIGIT = re.compile(r"\d")  # ...unless it has digits: a page number is short (digits have no tails) and often read badly
+
+
+def drop_slivers(pages: list[Page]) -> int:
+    """Take slivers and specks out of the pages' lines; how many. Tesseract's layout sometimes finds the tails of a
+    line's letters, the pieces of a page's ornamental frame or a smudge as lines of their own, and the reader makes
+    words of them."""
+    heights = [ln.bbox[3] - ln.bbox[1] for p in pages for ln in p.lines]
+    if not heights:
+        return 0
+    usual = statistics.median(heights)
+    dropped = 0
+    for p in pages:
+        kept = [ln for ln in p.lines if not (
+            (ln.bbox[3] - ln.bbox[1] < SLIVER_H * usual or ln.bbox[2] - ln.bbox[0] < usual)
+            and ln.conf is not None and ln.conf < SLIVER_CONF and not _DIGIT.search(ln.text))]
+        dropped += len(p.lines) - len(kept)
+        p.lines = kept
+    return dropped
 
 
 def reading_order(lines: list[Line]) -> list[Line]:

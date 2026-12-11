@@ -191,6 +191,7 @@ def convert(
                 pdf_path, numbers, work / "pages", OcrSettings(dpi, lang, psm, binarize, crop, read_with), max(1, jobs),
                 done)
     timings["extract"] = time.perf_counter() - t0
+    slivers = layout.drop_slivers(page_results)  # letters' tails or a frame found as a line
     for p in page_results:  # side-by-side lines (two-column verse) read row by row, right to left
         p.lines = layout.reading_order(p.lines)
     note_pages = notes.find_notes(page_results)  # each page's footnote block, out of its text
@@ -283,6 +284,7 @@ def convert(
         "mean_confidence": round(sum(confs) / len(confs), 1) if confs else None,
         "low_confidence_pages": low,
         "joined_words_split": split,
+        "slivers_dropped": slivers,
         "pages_with_notes": note_pages,
         "notes": len(book_notes),
         "notes_with_a_mark": sum(n.referenced for n in book_notes),
@@ -292,6 +294,8 @@ def convert(
         "warning": confidence_message(round(sum(confs) / len(confs), 1) if confs else None),
         "paragraphs": len(paras),
         "headings": sum(p.heading for p in paras),
+        "poems": sum(p.poem for p in paras),
+        "couplets": sum(len(p.couplets()) for p in paras if p.poem),
         "sections": len(sections),
         "epub": str(output),
         "epub_bytes": output.stat().st_size,

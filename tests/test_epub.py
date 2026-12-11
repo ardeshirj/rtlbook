@@ -45,6 +45,21 @@ def test_verse_keeps_its_lines(tmp_path):
     assert "p.verse" in css
 
 
+def test_a_poem_is_couplets(tmp_path):
+    poem = Paragraph(["باد آمد", "\t", "باران زد", "\n", "شب شد", "\t", 13, "ما رفتیم", "\n", "\t", "گل رویید"],
+                     poem=True, id="p012-03")
+    write_epub(tmp_path / "a.epub", BookMeta("کتاب", "نویسنده"), [Section("فصل یک", [poem])])
+    with zipfile.ZipFile(tmp_path / "a.epub") as z:
+        text = next(z.read(n).decode() for n in z.namelist() if "p012-03" in z.read(n).decode())
+        css = z.read("OEBPS/css/book.css").decode()
+    assert ('<div id="p012-03" class="poem"><p class="b"><span class="m1">باد آمد</span> '
+            '<span class="m2">باران زد</span></p>') in text
+    assert '<span class="m2"><span epub:type="pagebreak" role="doc-pagebreak" id="page13" aria-label="13"></span>' \
+           "ما رفتیم</span>" in text
+    assert '<p class="b"><span class="m2">گل رویید</span></p></div>' in text  # a second half alone keeps its column
+    assert "div.poem" in css and "grid-column: 2" in css and "@media (max-width: 36em)" in css
+
+
 def test_footnotes_at_the_chapter_end_linked_both_ways(tmp_path):
     from rtlbook.notes import NOTEREF, BookNote
 

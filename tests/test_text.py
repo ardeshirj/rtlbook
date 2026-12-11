@@ -158,10 +158,64 @@ def test_verse_across_a_page_and_not_side_by_side():
                                                      Line("باد آمد،", (400, 610, 800, 640), 90.0)])
     # the halves of a couplet side by side (one row) stay joined: right half first, as reading order puts them
     b = Page(2, "ocr", width=W, height=1400, lines=[
-        Line("باران زد،", (400, 250, 800, 280), 90.0), Line("شب شد،", (420, 290, 800, 320), 90.0),
-        Line("نیمه دوم", (100, 290, 380, 320), 90.0), *body(400)])
-    text = "".join(p.text for p in build_paragraphs([a, b], ocr_fixes=False))
-    assert "باد آمد،\nباران زد،\nشب شد، نیمه دوم" in text
+        Line("باران زد،", (400, 250, 800, 280), 90.0), Line("شب شد،", (540, 290, 860, 320), 90.0),
+        Line("نیمه دوم", (140, 290, 460, 320), 90.0), *body(400)])
+    paras = build_paragraphs([a, b], ocr_fixes=False)
+    assert any(p.text == "باد آمد،\nباران زد،" and p.verse for p in paras)
+    # the halves of a couplet side by side (one row) are a couplet: right half first, as reading order puts them
+    assert any(p.text == "شب شد،\tنیمه دوم" and p.poem and not p.verse for p in paras)
+
+
+def _couplet_page(n, top, couplets, title=None, body=0):
+    """A page of couplets in two columns: right half-lines 560-900, left 100-440 (a gutter of 120), 40 apart."""
+    lines = [Line(f"سطر پر نثر {i} ادامه دارد", (100, 100 + 40 * i, 900, 130 + 40 * i), 90.0) for i in range(body)]
+    y = top
+    if title:
+        lines.append(Line(title, (440, y, 560, y + 30), 90.0))
+        y += 60
+    for right, left in couplets:
+        if right:
+            lines.append(Line(right, (560, y, 900, y + 30), 90.0))
+        if left:
+            lines.append(Line(left, (100, y, 440, y + 30), 90.0))
+        y += 40
+    return Page(n, "ocr", width=W, height=1400, lines=lines)
+
+
+def test_couplets_make_a_poem_across_pages():
+    from rtlbook.layout import reading_order
+    a = _couplet_page(1, 200, [("باد آمد", "باران زد"), ("شب شد", "ما رفتیم"), ("گل رویید", "بهار آمد")])
+    b = _couplet_page(2, 200, [("دل خوش شد", "جان خندید"), ("سخن گفتیم", None), ("آب روان", "سبزه دمید"),
+                               ("ماه آمد", "شب رفت")])
+    b.lines.append(Line(".", (100, 262, 104, 270), 88.0))  # a speck between a couplet and the half-line alone
+    for pg in (a, b):
+        pg.lines = reading_order(pg.lines)
+    [poem] = build_paragraphs([a, b], ocr_fixes=False)
+    assert poem.poem and not poem.verse and not poem.heading
+    assert poem.text == ("باد آمد\tباران زد\nشب شد\tما رفتیم\nگل رویید\tبهار آمد\n"
+                         "دل خوش شد\tجان خندید\nسخن گفتیم\nآب روان\tسبزه دمید\nماه آمد\tشب رفت")  # a half-line alone stays one
+    assert [len(c[0]) and len(c[1]) for c in poem.couplets()].count(0) == 1
+    assert 2 in poem.couplets()[3][0]  # the second page starts in the fourth couplet
+
+
+def test_a_title_over_couplets_and_prose_after():
+    from rtlbook.layout import reading_order
+    pg = _couplet_page(1, 200, [("باد آمد", "باران زد"), ("شب شد", "ما رفتیم"), ("گل رویید", "بهار آمد")],
+                       title="حکایت")
+    pg.lines += [Line("و ما همه به خانه رفتیم و نشستیم و چای", (100, 400, 900, 430), 90.0),
+                 Line("سطر پر دیگری ادامه دارد", (100, 440, 900, 470), 90.0)]
+    pg.lines = reading_order(pg.lines)
+    paras = build_paragraphs([pg], ocr_fixes=False)
+    assert [(p.heading, p.poem) for p in paras] == [(True, False), (False, True), (False, False)]
+    assert paras[0].text == "حکایت"
+
+
+def test_prose_with_a_wide_gap_is_no_couplet():
+    # one line of prose read in two pieces (each wider than half the column) stays prose
+    lines = [Line(f"سطر پر نثر {i} ادامه دارد", (100, 100 + 40 * i, 900, 130 + 40 * i), 90.0) for i in range(8)]
+    lines[3:4] = [Line("نیمی از سطری بلند و پر", (420, 220, 900, 250), 90.0),
+                  Line("نیم دیگر", (100, 220, 390, 250), 90.0)]
+    assert not any(p.poem for p in build_paragraphs([page(1, *lines)], ocr_fixes=False))
 
 
 def test_private_use_marks_dont_hide_a_sentence_end():
