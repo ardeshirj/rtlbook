@@ -120,6 +120,45 @@ def reader_for(choice: str, document: str, scan_reader: str = "parisaocr") -> st
     return scan_reader if document == "scan" else PAGE
 
 
+def cache_key(settings: OcrSettings) -> dict:
+    """What a page's OCR result depends on, kept in it: a page read with other settings is read again."""
+    s = {"route": "ocr", "dpi": settings.dpi, "lang": settings.lang, "psm": settings.psm,
+         "binarize": settings.binarize, "crop": settings.crop, "rules": RULES, "columns": COLUMNS}
+    if settings.reader != PAGE:  # pages cached before the slot existed stay valid for PAGE
+        s["reader"] = settings.reader
+    return s
+
+
+SOURCE = "source.json"  # in a folder of saved pages: what the PDF would tell (saved_source)
+
+
+def saved_source(folder: Path) -> dict | None:
+    """A folder of saved pages stands in for its PDF (`rtlbook regress` in CI, where there are no PDFs): its
+    source.json gives the PDF's page count, each page's kind (scan or exported) and digest; its pages/ the OCR
+    results. None when the folder isn't one."""
+    f = folder / SOURCE
+    return json.loads(f.read_text(encoding="utf-8")) if folder.is_dir() and f.exists() else None
+
+
+def saved_pages(folder: Path, numbers: list[int], settings: OcrSettings,
+                on_done: Callable[[Page, bool], None] | None = None) -> list[Page]:
+    """The saved OCR results of these pages; an error when one is missing or was read with other settings (the
+    engine's OCR changed since: the pages are saved again from the PDF, `make regress-pages`)."""
+    s, out = cache_key(settings), []
+    for n in numbers:
+        f = folder / "pages" / f"{n:04d}.json"
+        if not f.exists():
+            raise ValueError(f"page {n} isn't saved in {folder}")
+        page = Page.from_dict(json.loads(f.read_text(encoding="utf-8")))
+        if page.settings != s:
+            raise ValueError(f"page {n} in {folder} was read with other OCR settings ({page.settings}, now {s}): "
+                             "save the pages again from the PDF (make regress-pages)")
+        out.append(page)
+        if on_done:
+            on_done(page, True)
+    return out
+
+
 def extract_pages(
     pdf_path: Path,
     numbers: list[int],
@@ -132,10 +171,7 @@ def extract_pages(
     cache_dir.mkdir(parents=True, exist_ok=True)
     results: dict[int, Page] = {}
     todo: list[int] = []
-    s = {"route": "ocr", "dpi": settings.dpi, "lang": settings.lang, "psm": settings.psm,
-         "binarize": settings.binarize, "crop": settings.crop, "rules": RULES, "columns": COLUMNS}
-    if settings.reader != PAGE:  # pages cached before the slot existed stay valid for PAGE
-        s["reader"] = settings.reader
+    s = cache_key(settings)
 
     for number in numbers:
         f = cache_dir / f"{number:04d}.json"

@@ -107,7 +107,8 @@ def inspect(
 
 @app.command()
 def convert(
-    pdf_path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help=INPUT_HELP)],
+    pdf_path: Annotated[Path, typer.Argument(exists=True, help=INPUT_HELP + ", or a folder of its saved pages "
+                                             "(rtlbook regress: source.json and pages/, no OCR)")],
     output: Annotated[Optional[Path], typer.Option("-o", "--output", help="Output .epub (default: output/<pdf name>.epub)")] = None,
     title: Annotated[Optional[str], typer.Option(help="Book title (default: from the title page, else the file name)")] = None,
     author: Annotated[Optional[str], typer.Option(help="Author (default: from the title page)")] = None,
@@ -137,7 +138,7 @@ def convert(
 ) -> None:
     """Convert a PDF into an RTL EPUB 3."""
     from rtlbook import epub, fromset, frontmatter, halfspace, joined, layout, notes, readers, text
-    from rtlbook.pipeline import OcrSettings, extract_pages, reader_for, split_sections
+    from rtlbook.pipeline import OcrSettings, extract_pages, reader_for, saved_pages, saved_source, split_sections
     from rtlbook.validate import epubcheck
 
     timings: dict[str, float] = {}
@@ -149,10 +150,20 @@ def convert(
         if progress == "json":
             print(json.dumps(event, ensure_ascii=False), file=sys.stderr, flush=True)
 
-    numbers = parse_pages(pages, len(pdf.open_book(pdf_path)))
-    kinds = page_kinds(pdf_path, numbers)
+    saved = saved_source(pdf_path) if pdf_path.is_dir() else None  # its saved pages, in place of the PDF
+    if pdf_path.is_dir() and (not saved or lines):
+        console.print(f"[red]{pdf_path} is a folder: a PDF, or a folder of saved pages (with source.json) without "
+                      "--lines[/]")
+        raise typer.Exit(2)
+    numbers = parse_pages(pages, saved["page_count"] if saved else len(pdf.open_book(pdf_path)))
+    if saved:
+        by_number = {k["number"]: PageKind(**k) for k in saved["kinds"]}
+        numbers = [n for n in numbers if n in by_number] if not pages else numbers
+        kinds = [by_number[n] for n in numbers if n in by_number]
+    else:
+        kinds = page_kinds(pdf_path, numbers)
     print_doctype(kinds)
-    check_script = check_script and not lines  # a set's text has been read already
+    check_script = check_script and not lines and not saved  # a set's text, or saved pages, have been read already
     t0 = time.perf_counter()
     scripts = check_script_of(pdf_path, numbers, lang) if check_script else script.ScriptCheck(None)
     timings["script"] = time.perf_counter() - t0
@@ -186,6 +197,13 @@ def convert(
                 done(p, False)
             console.print("Lines from the set " + lines.name + ": " +
                           ", ".join(f"{n} {k}" for k, n in from_set.most_common()) + " (no OCR)")
+        elif saved:
+            try:
+                page_results = saved_pages(pdf_path, numbers, OcrSettings(dpi, lang, psm, binarize, crop, read_with),
+                                           done)
+            except ValueError as e:
+                console.print(f"[red]{e}[/]")
+                raise typer.Exit(2)
         else:
             page_results = extract_pages(
                 pdf_path, numbers, work / "pages", OcrSettings(dpi, lang, psm, binarize, crop, read_with), max(1, jobs),
@@ -241,12 +259,12 @@ def convert(
     cover_img = None
     if cover:
         cover_img = (cover.read_bytes(), "image/png" if cover.suffix.lower() == ".png" else "image/jpeg")
-    elif not no_cover:
+    elif not no_cover and not saved:
         cover_img = pdf.largest_image(pdf.open_book(pdf_path), 0)
 
     found = {"lines_found_by": f"set {lines.name}", "read_by": f"set {lines.name}"} if lines else readers.describe(read_with, lang)
     engine = {"rtlbook": __version__, "document": document_type(kinds).kind, **found}
-    digest = pdf.digest(pdf_path)
+    digest = saved["digest"] if saved else pdf.digest(pdf_path)
     fonts_dir = Path(os.environ.get("RTLBOOK_FONTS", "/opt/fonts"))
     meta = epub.BookMeta(
         title=title,
@@ -486,6 +504,7 @@ def bench(
 @app.command()
 def regress(
     save: Annotated[bool, typer.Option("--save", help="Make this run the books' baselines (after checking what changed)")] = False,
+    save_pages: Annotated[bool, typer.Option("--save-pages", help="Save the public-domain books' pages, as read from their PDFs, into regress-data/ (what CI converts from)")] = False,
     only: Annotated[Optional[list[str]], typer.Option("--book", help="Only this book (its name; can repeat)")] = None,
     jobs: Annotated[int, typer.Option("-j", "--jobs", help="Parallel pages")] = 4,
 ) -> None:
@@ -497,14 +516,26 @@ def regress(
     if not found:
         console.print(f"No books: list them in {rg.BOOKS} or {rg.LOCAL_BOOKS}")
         raise typer.Exit(2)
-    results = []
+    results, failed = [], False
     for book in found:
-        if not book.pdf.exists():
-            results.append(rg.Result(book, {}, 0, [], missing="its PDF isn't here"))
-            console.print(f"{book.name}: skipped, {book.pdf} isn't here")
+        source = book.source()
+        if save_pages and not (book.public and book.pdf.exists()):
+            continue  # only public-domain books' pages are saved, from their PDFs
+        if source is None:
+            results.append(rg.Result(book, {}, 0, [], missing="its PDF isn't here, nor its saved pages"))
+            console.print(f"{book.name}: skipped, neither {book.pdf} nor {book.saved} is here")
             continue
-        console.print(f"{book.name}: converting {book.pdf} {book.pages or ''}…")
-        counts, paras = rg.convert(book, jobs)
+        console.print(f"{book.name}: converting {source} {book.pages or ''}…")
+        try:
+            counts, paras = rg.convert(book, jobs)
+        except RuntimeError as e:
+            results.append(rg.Result(book, {}, 0, [], missing=str(e)))
+            console.print(f"  [red]{e}[/]")
+            failed = True
+            continue
+        if save_pages:
+            console.print(f"  {rg.save_pages(book)} pages saved in {book.saved}")
+            continue
         if save:
             rg.save(book, counts, paras)
             console.print(f"  baseline saved: {len(paras)} paragraphs, {book.baseline}")
@@ -530,11 +561,13 @@ def regress(
                           + (f"{was['cer']:.2%} → " if was else "") + f"{now['cer']:.2%} ({now['char_errors']} of "
                           f"{now['ref_chars']}), words wrong " + (f"{was['wer']:.1%} → " if was else "")
                           + f"{now['wer']:.1%}")
+    if save_pages or save:
+        raise typer.Exit(1 if failed else 0)
     if not save:
         page = rg.WORK / "report.html"
         rg.write_page(results, page)
         console.print(f"What changed, old and new side by side: {page}")
-        if any(not r.same and not r.missing for r in results):
+        if failed or any(not r.same and not r.missing for r in results):
             raise typer.Exit(1)
 
 

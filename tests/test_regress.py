@@ -50,3 +50,37 @@ def test_a_book_against_its_checked_text(tmp_path, monkeypatch):
     was, now = r.score
     assert was["char_errors"] == 0 and now["char_errors"] == 1 and r.worse
     assert "باد" not in rg.json.dumps(rg.json.loads(book.baseline.read_text("utf-8")), ensure_ascii=False)
+
+
+def _saved_book(folder, settings):
+    """Two made-up pages saved as rtlbook-regress keeps them: source.json and pages/."""
+    from rtlbook.model import Line, Page
+
+    words = ["باد آمد و باران زد و ما در خانه ماندیم تا شب شد و", "همه خوابیدند و کسی چیزی نگفت."]
+    (folder / "pages").mkdir(parents=True)
+    for n in (1, 2):
+        page = Page(n, "ocr", 2000, 3000, [Line(w, (300, 400 + 80 * i, 1700, 460 + 80 * i), 95.0)
+                                           for i, w in enumerate(words)], settings=settings)
+        (folder / "pages" / f"{n:04d}.json").write_text(rg._page_json(page.to_dict()), "utf-8")
+    (folder / "source.json").write_text(json.dumps({
+        "name": "b", "pdf": "b.pdf", "pages": None, "page_count": 2, "digest": "0" * 64,
+        "kinds": [{"number": n, "kind": "exported", "dpi": None} for n in (1, 2)]}), "utf-8")
+
+
+def test_a_book_converted_from_its_saved_pages(tmp_path):
+    from typer.testing import CliRunner
+
+    from rtlbook.cli import app
+    from rtlbook.pipeline import OcrSettings, cache_key
+
+    _saved_book(tmp_path / "b", cache_key(OcrSettings()))
+    saved = (tmp_path / "b" / "pages" / "0001.json").read_text("utf-8")
+    assert saved.count("\n") > 10 and '"seconds": 0' in saved  # a text line to a line, for diffs
+    out = tmp_path / "out"
+    r = CliRunner().invoke(app, ["convert", str(tmp_path / "b"), "-o", str(out / "b.epub"), "--work", str(out / "w")])
+    assert r.exit_code == 0, r.output
+    assert "ما در خانه ماندیم" in (out / "w" / "paragraphs.txt").read_text("utf-8") and (out / "b.epub").exists()
+
+    _saved_book(tmp_path / "c", {**cache_key(OcrSettings()), "columns": "an older rule"})  # the OCR changed since
+    r = CliRunner().invoke(app, ["convert", str(tmp_path / "c"), "-o", str(out / "c.epub"), "--work", str(out / "c")])
+    assert r.exit_code == 2 and "other OCR settings" in r.output

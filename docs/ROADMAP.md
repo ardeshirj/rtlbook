@@ -263,7 +263,10 @@ flowchart LR
 
 ## 5. Later
 - Typewritten books (none found yet).
-- Arabic, Urdu and Hebrew, as configuration where possible.
+- Arabic, Urdu and Hebrew, as configuration where possible. Each adds public-domain books to the regression check
+  (their saved pages in the rtlbook-regress repository, about 0.5 MB of text a book). Move that data to other storage
+  (Git LFS, or a release asset CI downloads) once the repository passes ~100 MB or the check needs page images;
+  until then plain git keeps a refresh's diff readable line by line.
 - Side outputs: searchable PDF, Markdown/HTML/DOCX, hOCR/ALTO; fixed-layout EPUB as a fallback where reflow fails.
 - Narrated EPUBs (EPUB 3 media overlays): audio synced to the text, sentence by sentence, so the book reads aloud
   with the text highlighted even where the device has no Farsi voice (Thorium plays them). The audio comes from a

@@ -6,6 +6,8 @@ __pycache__/
 # input/ holds PDFs to convert, output/ holds EPUB results and OCR caches.
 input/
 output/
+# A clone of rtlbook-regress (the public-domain books' saved pages, make regress-pages), checked out by CI too.
+regress-data/
 *.epub
 # Local working plan, kept out of git on purpose.
 /PLAN.md

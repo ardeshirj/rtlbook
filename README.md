@@ -225,6 +225,9 @@ Before a change to how text or layout is read, and after it: `make regress` conv
 `bench/regress-books.json` (and `input/regress-books.json`, for books that aren't public domain), compares each with
 its last saved output paragraph by paragraph, and writes `output/regress/report.html`, the old and new text of every
 changed paragraph side by side. `make regress SAVE=1` saves the run as the new baseline once the changes are right.
+CI runs the same check on the public-domain books from their saved pages (the
+[rtlbook-regress](https://github.com/ardeshirj/rtlbook-regress) repository, pinned in `bench/regress-data.txt`); after
+a change to the OCR, `make regress-pages` saves them again (push rtlbook-regress, then commit the new pin).
 
 ## Versions
 

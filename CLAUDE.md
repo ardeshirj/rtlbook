@@ -21,7 +21,8 @@ Where things are: `README.md` (usage), `docs/DESIGN.md` (the engine as built, da
   first), never scans or PDFs.
 - **Measure OCR or text changes** with `rtlbook eval` and `tests/test_ground_truth.py`; keep or beat the baselines in
   `tests/data/*/README.md`. Run `make regress` before and after: every changed paragraph is looked at
-  (`output/regress/report.html`) before `make regress SAVE=1`.
+  (`output/regress/report.html`) before `make regress SAVE=1`. CI runs it from the saved pages in rtlbook-regress: after
+  an OCR change, `make regress-pages` too, and push that repository before this one.
 - Experiments go in `output/poc/<NN>-<name>/` (git-ignored); keep outcomes, with numbers, in `DESIGN.md` or
   `LESSONS.md`, never citing those folders.
 - `DESIGN.md` holds only the built (or dropped) engine; plans go in `ROADMAP.md` and move to `DESIGN.md` when shipped.

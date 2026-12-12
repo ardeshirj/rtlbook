@@ -11,6 +11,12 @@ The books: public-domain ones in bench/regress-books.json, their baselines in be
 The text of each baseline is kept beside it in output/regress/baseline/ (git-ignored), for the report page that shows
 what changed, old and new side by side.
 
+Where there are no PDFs (CI), a public-domain book is converted from its saved pages instead: the OCR results of its
+pages, with what the PDF would tell (page count, page kinds, digest), in a clone of the rtlbook-regress repository
+at regress-data/ (git-ignored), checked out at the commit bench/regress-data.txt names. Everything after the OCR is
+then checked on every push; a change to the OCR itself only by `make regress` here, from the PDFs, after which the
+pages are saved again (`make regress-pages`). Pages read with other OCR settings than the engine's are refused.
+
 A book whose text a person has checked names it as its `reference`: an EPUB's address (a FarsiEPUB library book at
 level `checked`, fetched once into output/regress/references/) or a local path. Its output is then also scored against
 it, letters and words wrong, so a change is seen to make the text more or less right, not only different. Only the
@@ -23,6 +29,7 @@ import difflib
 import hashlib
 import html
 import json
+import os
 import re
 import subprocess
 import urllib.request
@@ -34,6 +41,8 @@ BOOKS = Path("bench/regress-books.json")  # public-domain books (committed)
 LOCAL_BOOKS = Path("input/regress-books.json")  # the rest (git-ignored)
 SAVED = Path("bench/regress")  # public-domain books' baselines (committed)
 WORK = Path("output/regress")  # work folders, local baselines, their texts, the report page
+DATA = Path("regress-data")  # the rtlbook-regress repository: public-domain books' saved pages (git-ignored here)
+PIN = Path("bench/regress-data.txt")  # the commit of rtlbook-regress these baselines were made with
 COUNTS = ("pages", "paragraphs", "headings", "sections", "poems", "couplets", "notes", "notes_with_a_mark",
           "half_spaces_made", "joined_words_split", "slivers_dropped", "epubcheck_ok")
 
@@ -57,6 +66,18 @@ class Book:
     def baseline_text(self) -> Path:
         return WORK / "baseline" / f"{self.name}.txt"
 
+    @property
+    def saved(self) -> Path:
+        return DATA / self.name
+
+    def source(self) -> Path | None:
+        """What to convert: the PDF, else its saved pages; None when neither is here."""
+        from rtlbook.pipeline import saved_source
+
+        if self.pdf.exists():
+            return self.pdf
+        return self.saved if self.public and saved_source(self.saved) else None
+
 
 def books(only: list[str] | None = None) -> list[Book]:
     found = []
@@ -73,14 +94,49 @@ def fingerprint(text: str) -> str:
 def convert(book: Book, jobs: int) -> tuple[dict, list[str]]:
     """The book through `convert`, in its own work folder: the report's counts and the paragraphs' texts."""
     work = WORK / f"{book.name}.rtlbook"
-    cmd = [sys.executable, "-c", "from rtlbook.cli import app; app()", "convert", str(book.pdf), "--work", str(work),
-           "-o", str(WORK / f"{book.name}.epub"), "-j", str(jobs), "--progress", "plain"]
+    cmd = [sys.executable, "-c", "from rtlbook.cli import app; app()", "convert", str(book.source()), "--work",
+           str(work), "-o", str(WORK / f"{book.name}.epub"), "-j", str(jobs), "--progress", "plain"]
     if book.pages:
         cmd += ["--pages", book.pages]
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    run = subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, "COLUMNS": "200"})
+    if run.returncode:
+        raise RuntimeError("convert failed: " + " ".join((run.stdout + run.stderr).split()[-60:]))
     report = json.loads((work / "report.json").read_text("utf-8"))
     paras = (work / "paragraphs.txt").read_text("utf-8").split("\n\n")
     return {k: report.get(k) for k in COUNTS}, [p for p in paras if p]
+
+
+def _page_json(d: dict) -> str:
+    """A saved page, one text line to a line, so a diff of two savings reads line by line."""
+    d = {**d, "seconds": 0}  # the time it took: different every reading
+    head = ",\n".join(f" {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in d.items()
+                      if k not in ("lines", "notes"))
+    rows = lambda ls: "[" + ",".join("\n  " + json.dumps(ln, ensure_ascii=False) for ln in ls) + ("\n ]" if ls else "]")
+    return "{\n" + head + f',\n "lines": {rows(d["lines"])},\n "notes": {rows(d.get("notes", []))}\n}}\n'
+
+
+def save_pages(book: Book) -> int:
+    """The book's pages, as last read from its PDF (its work folder's cache), into regress-data/<name>/ with what
+    the PDF tells: what CI converts from. Returns the number of pages saved."""
+    from dataclasses import asdict
+
+    from rtlbook import __version__, pdf
+    from rtlbook.cli import page_kinds, parse_pages
+
+    numbers = parse_pages(book.pages, len(pdf.open_book(book.pdf)))
+    cache = WORK / f"{book.name}.rtlbook" / "pages"
+    folder = book.saved / "pages"
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob("*.json"):
+        old.unlink()
+    for n in numbers:
+        page = json.loads((cache / f"{n:04d}.json").read_text("utf-8"))
+        (folder / f"{n:04d}.json").write_text(_page_json(page), "utf-8")
+    (book.saved / "source.json").write_text(json.dumps({
+        "name": book.name, "pdf": book.pdf.name, "pages": book.pages, "page_count": len(pdf.open_book(book.pdf)),
+        "digest": pdf.digest(book.pdf), "saved_by": __version__,
+        "kinds": [asdict(k) for k in page_kinds(book.pdf, numbers)]}, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    return len(numbers)
 
 
 def epub_text(data: bytes) -> str:
