@@ -403,7 +403,13 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   text is kept in `output/regress/baseline/`, never in git), and the command fails while anything differs.
   `make regress SAVE=1` makes the run the new baseline. Books: public-domain ones in `bench/regress-books.json`, their
   baselines in `bench/regress/` (committed, fingerprints and counts only); modern ones in
-  `input/regress-books.json`, their baselines local. A book whose PDF isn't here is skipped. Its first run, against
+  `input/regress-books.json`, their baselines local. A book whose PDF isn't here is skipped. A book a person has
+  checked names its checked text as `reference` (a FarsiEPUB library book at level `checked`, its EPUB fetched once
+  from farsiepub.org into `output/regress/references/`): its output is also scored, letters and words wrong (`eval`'s
+  measure), only the numbers kept in the baseline, and the check fails if either gets worse; it's scored only when
+  its paragraphs changed (about two minutes a book). The first, *Buried Alive* 1963 pp. 9–126 (1,399 lines checked
+  by a person): 0.44% of letters and 8.8% of words wrong (mostly spacing and the edition's own titles), the same in
+  0.14.1 and 0.16.0, whose paragraphs are identical. Its first run, against
   0.14.1's output, found the couplet work's differences on all seven books (two typed and exported books unchanged,
   a junk rule that had joined two paragraphs, a list of works read as a couplet), which led to 0.16.0's fixes.
 

@@ -508,6 +508,10 @@ def regress(
         if save:
             rg.save(book, counts, paras)
             console.print(f"  baseline saved: {len(paras)} paragraphs, {book.baseline}")
+            s = json.loads(book.baseline.read_text("utf-8")).get("score")
+            if s:
+                console.print(f"  against its checked text: letters wrong {s['cer']:.2%} ({s['char_errors']} of "
+                              f"{s['ref_chars']}), words wrong {s['wer']:.1%}")
             continue
         r = rg.compare(book, counts, paras)
         results.append(r)
@@ -519,6 +523,13 @@ def regress(
             changed = sum(max(len(c.old), len(c.new)) for c in r.changes)
             console.print(f"  [yellow]changed:[/] {changed} paragraphs in {len(r.changes)} places"
                           + "".join(f"; {k} {a} → {b}" for k, (a, b) in r.counts.items()))
+        if r.score and r.score[1]:
+            was, now = r.score
+            colour = "red" if r.worse else "green"
+            console.print(f"  [{colour}]against its checked text:[/] letters wrong "
+                          + (f"{was['cer']:.2%} → " if was else "") + f"{now['cer']:.2%} ({now['char_errors']} of "
+                          f"{now['ref_chars']}), words wrong " + (f"{was['wer']:.1%} → " if was else "")
+                          + f"{now['wer']:.1%}")
     if not save:
         page = rg.WORK / "report.html"
         rg.write_page(results, page)

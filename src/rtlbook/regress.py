@@ -10,6 +10,11 @@ The books: public-domain ones in bench/regress-books.json, their baselines in be
 (modern, copyrighted) in input/regress-books.json, their baselines in output/regress/baseline/ (both git-ignored).
 The text of each baseline is kept beside it in output/regress/baseline/ (git-ignored), for the report page that shows
 what changed, old and new side by side.
+
+A book whose text a person has checked names it as its `reference`: an EPUB's address (a FarsiEPUB library book at
+level `checked`, fetched once into output/regress/references/) or a local path. Its output is then also scored against
+it, letters and words wrong, so a change is seen to make the text more or less right, not only different. Only the
+scores are kept in the baseline, never the text.
 """
 
 from __future__ import annotations
@@ -18,7 +23,9 @@ import difflib
 import hashlib
 import html
 import json
+import re
 import subprocess
+import urllib.request
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -36,6 +43,7 @@ class Book:
     name: str
     pdf: Path
     pages: str | None = None  # e.g. "1-60"; all when None
+    reference: str | None = None  # a checked text of the same pages: an EPUB's URL or a local path
 
     @property
     def public(self) -> bool:
@@ -54,7 +62,7 @@ def books(only: list[str] | None = None) -> list[Book]:
     found = []
     for path in (BOOKS, LOCAL_BOOKS):
         if path.exists():
-            found += [Book(b["name"], Path(b["pdf"]), b.get("pages")) for b in json.loads(path.read_text("utf-8"))]
+            found += [Book(b["name"], Path(b["pdf"]), b.get("pages"), b.get("reference")) for b in json.loads(path.read_text("utf-8"))]
     return [b for b in found if not only or b.name in only]
 
 
@@ -75,13 +83,66 @@ def convert(book: Book, jobs: int) -> tuple[dict, list[str]]:
     return {k: report.get(k) for k in COUNTS}, [p for p in paras if p]
 
 
+def epub_text(data: bytes) -> str:
+    """An EPUB's paragraphs and headings, in reading order, as plain text (page-break markers left out)."""
+    import io
+    import zipfile
+
+    z = zipfile.ZipFile(io.BytesIO(data))
+    opf_path = re.search(r'full-path="([^"]+)"', z.read("META-INF/container.xml").decode()).group(1)
+    opf = z.read(opf_path).decode()
+    base = opf_path.rsplit("/", 1)[0] + "/" if "/" in opf_path else ""
+    items = {i: h for i, h in re.findall(r'<item\b[^>]*\bid="([^"]+)"[^>]*\bhref="([^"]+)"', opf)}
+    items |= {i: h for h, i in re.findall(r'<item\b[^>]*\bhref="([^"]+)"[^>]*\bid="([^"]+)"', opf)}
+    out = []
+    for ref in re.findall(r'<itemref\b[^>]*\bidref="([^"]+)"', opf):
+        body = re.search(r"<body.*?</body>", z.read(base + items[ref]).decode("utf-8"), re.S)
+        if not body:
+            continue
+        t = re.sub(r'<span[^>]*epub:type="pagebreak"[^>]*?(/>|>.*?</span>)', "", body.group(0), flags=re.S)
+        for p in re.findall(r"<(?:p|h[1-6])\b[^>]*>(.*?)</(?:p|h[1-6])>", t, re.S):
+            s = html.unescape(re.sub(r"<[^>]+>", "", p)).strip()
+            if s:
+                out.append(s)
+    return "\n\n".join(out)
+
+
+def reference_text(book: Book) -> str | None:
+    """The book's checked text, fetched once into output/regress/references/ when it's an address."""
+    if not book.reference:
+        return None
+    if not book.reference.startswith(("http://", "https://")):
+        path = Path(book.reference)
+        return epub_text(path.read_bytes()) if path.suffix == ".epub" else path.read_text("utf-8")
+    kept = WORK / "references" / f"{book.name}.epub"
+    if not kept.exists():
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        req = urllib.request.Request(book.reference, headers={"User-Agent": "rtlbook-regress"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            kept.write_bytes(r.read())
+    return epub_text(kept.read_bytes())
+
+
+def score(book: Book, paras: list[str]) -> dict | None:
+    """Letters and words wrong against the book's checked text (rtlbook eval's measure); None without one."""
+    from rtlbook import evaluate
+
+    ref = reference_text(book)
+    if ref is None:
+        return None
+    r = evaluate.compare(ref, evaluate.read_text("\n\n".join(paras)))
+    return {"cer": round(r.cer, 4), "char_errors": r.char_errors, "ref_chars": r.ref_chars,
+            "wer": round(r.wer, 4), "word_errors": r.word_errors, "ref_words": r.ref_words}
+
+
 def save(book: Book, counts: dict, paras: list[str]) -> None:
     from rtlbook import __version__
 
     book.baseline.parent.mkdir(parents=True, exist_ok=True)
     book.baseline.write_text(json.dumps({
         "pdf": str(book.pdf), "pages": book.pages, "version": __version__, "counts": counts,
-        "paragraphs": [fingerprint(p) for p in paras]}, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        "score": score(book, paras), "paragraphs": [fingerprint(p) for p in paras]},
+        ensure_ascii=False, indent=1) + "\n", "utf-8")
     book.baseline_text.parent.mkdir(parents=True, exist_ok=True)
     book.baseline_text.write_text("\n\n".join(paras), "utf-8")
 
@@ -102,10 +163,19 @@ class Result:
     changes: list[Change]
     baseline_version: str | None = None
     missing: str | None = None  # why it wasn't compared
+    score: tuple[dict, dict] | None = None  # (baseline's, now) against the checked text, when the output changed
 
     @property
     def same(self) -> bool:
         return not self.missing and not self.counts and not self.changes
+
+    @property
+    def worse(self) -> bool:
+        """Further from the checked text: more letters or more words wrong."""
+        if not self.score or not self.score[0]:
+            return False
+        was, now = self.score
+        return now["char_errors"] > was["char_errors"] or now["word_errors"] > was["word_errors"]
 
 
 def compare(book: Book, counts: dict, paras: list[str]) -> Result:
@@ -125,7 +195,10 @@ def compare(book: Book, counts: dict, paras: list[str]) -> Result:
     was = base["counts"]
     diff = {k: (was.get(k), v) for k, v in counts.items()
             if was.get(k) != v and not (was.get(k) is None and not v)}  # a count the baseline's version hadn't, 0
-    return Result(book, diff, len(paras), changes, base.get("version"))
+    r = Result(book, diff, len(paras), changes, base.get("version"))
+    if book.reference and (changes or not base.get("score")):  # unchanged text scores the same: skip the minutes
+        r.score = (base.get("score"), score(book, paras))
+    return r
 
 
 def write_page(results: list[Result], path: Path) -> None:
@@ -138,6 +211,11 @@ def write_page(results: list[Result], path: Path) -> None:
             out.append(head + f" — {e(r.missing)}</p>")
             continue
         head += f" · {r.paragraphs} paragraphs · baseline from {e(r.baseline_version or '?')}</p>"
+        if r.score:
+            was, now = r.score
+            f = lambda s: f"{s['cer']:.2%} letters, {s['wer']:.1%} words wrong" if s else "not scored"
+            head += (f"<p class={'worse' if r.worse else 'meta'}>Against its checked text: {e(f(was))} → "
+                     f"{e(f(now))}</p>")
         if r.same:
             out.append(head + "<p class=same>The same as its baseline.</p>")
             continue
@@ -151,7 +229,7 @@ def write_page(results: list[Result], path: Path) -> None:
     css = ("body{font-family:system-ui;margin:1.5em;background:#f6f5f2} .meta{color:#666} .same{color:#2a7a2a}"
            " table{border-collapse:collapse;margin:.6em 0;background:#fff} td,th{border:1px solid #ddd;padding:6px 10px;"
            "vertical-align:top} .diff td[dir=rtl]{font-family:'Vazirmatn','Noto Naskh Arabic','Geeza Pro',serif;"
-           "font-size:16px;line-height:1.8;width:45%} .diff p{margin:0 0 .5em} .n{white-space:nowrap;color:#666}"
+           "font-size:16px;line-height:1.8;width:45%} .diff p{margin:0 0 .5em} .n{white-space:nowrap;color:#666} .worse{color:#b00;font-weight:600}"
            " .tab{color:#bbb}")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f"<!doctype html><meta charset=utf-8><title>Regression: the engine against its baseline</title>"

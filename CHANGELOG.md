@@ -12,6 +12,10 @@ notes. How versions are numbered and released is at the end, under "Versions and
   differs. `make regress SAVE=1` saves the run as the baseline. Against 0.14.1, seven books: an exported book and a
   typed one unchanged; the couplet books' changes as meant (Golestan 1937, 31 pages: 10 paragraphs before, one of
   12,824 letters, now 105, with its 12 حکایت titles; Bustan: 696 couplets); and what led to the fix below.
+- **A book a person has checked is scored too:** its checked text named as `reference` (FarsiEPUB's published
+  *Buried Alive*, fetched from farsiepub.org, never kept in git), `make regress` reports letters and words wrong
+  against it and fails if either gets worse. *Buried Alive* 1963, pp. 9–126: 0.44% of letters wrong, the same in
+  0.14.1 and 0.16.0 (identical paragraphs).
 - **Slivers and specks: words of a line are never dropped.** 0.15.0 dropped any small line read with confidence
   under 30; checked against 0.14.1 on four whole books, two cases went wrong. A paragraph's one-word last line whose
   box Tesseract's layout cut short (read as nonsense, but ending the paragraph) went, and the paragraph ran into the

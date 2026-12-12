@@ -2,5 +2,6 @@
  {"name": "tomorrow-2006", "pdf": "input/public-domain/tomorrow-2006.pdf"},
  {"name": "three-drops-1962", "pdf": "input/public-domain/three-drops-1962.pdf"},
  {"name": "blind-owl-1936", "pdf": "input/public-domain/blind-owl-1936.pdf", "pages": "1-40"},
- {"name": "golestan-1937", "pdf": "input/public-domain/golestan-1937.pdf", "pages": "30-60"}
+ {"name": "golestan-1937", "pdf": "input/public-domain/golestan-1937.pdf", "pages": "30-60"},
+ {"name": "buried-alive-1963", "pdf": "input/public-domain/buried-alive-1963.pdf", "pages": "9-126", "reference": "https://farsiepub.org/books/buried-alive.epub"}
 ]
