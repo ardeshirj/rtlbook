@@ -24,15 +24,24 @@ def test_slivers_are_dropped():
     from rtlbook.layout import drop_slivers
     from rtlbook.model import Line, Page
 
+    # lines of text 100-900 wide, 60 high, 100 apart; the column's lines start at its right edge (900)
     body = [Line("سطر", (100, 100 * i, 900, 100 * i + 60), 90.0) for i in range(10)]
-    sliver = Line("نسب", (100, 1070, 300, 1085), 0.0)  # letters' tails under a line, read as a word
-    small = Line("۱ - یادداشت", (100, 1100, 900, 1120), 85.0)  # small type, read with confidence: kept
+    tails = Line("نسب", (300, 1065, 450, 1080), 0.0)  # letters' tails under a line, between the rows
+    twice = Line("خبلی", (400, 315, 450, 345), 0.0)  # within a line's box: letters that line has, found twice
+    frame = Line("ا", (960, 300, 990, 360), 0.0)  # a piece of an ornamental frame beside the column
+    small = Line("۱ - یادداشت", (100, 1100, 900, 1120), 85.0)  # small type, read with confidence
     number = Line("- ۷۴ -", (400, 1130, 600, 1150), 0.0)  # a page number: digits are short, and often read badly
-    frame = Line("ا", (960, 300, 990, 360), 0.0)  # a piece of an ornamental frame beside the text
-    word = Line("او", (500, 1200, 540, 1260), 80.0)  # one short word, read with confidence: kept
-    pg = Page(1, "ocr", lines=[*body, sliver, small, number, frame, word])
-    assert drop_slivers([pg]) == 2 and sliver not in pg.lines and frame not in pg.lines
-    assert small in pg.lines and number in pg.lines and word in pg.lines
+    last = Line("نشست", (750, 1185, 900, 1200), 0.0)  # a paragraph's last word, its box cut short: where lines start
+    pg = Page(1, "ocr", lines=[*body, tails, twice, frame, small, number, last])
+    assert drop_slivers([pg]) == 3
+    assert not {id(tails), id(twice), id(frame)} & {id(ln) for ln in pg.lines}
+    assert all(ln in pg.lines for ln in (small, number, last))
+
+    # a word of handwriting cut from its line, read with no confidence, beside the rest of the row: stays
+    row = [Line("پاره دیگر", (100, 2000, 500, 2060), 10.0), Line("گهر", (520, 2005, 560, 2055), 0.0),
+           Line("پاره اول", (580, 2000, 900, 2060), 10.0)]
+    pg = Page(2, "ocr", lines=[*body, *row])
+    assert drop_slivers([pg]) == 0
 
 
 def test_document_type_follows_most_pages():

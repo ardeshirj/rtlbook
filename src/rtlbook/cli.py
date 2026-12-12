@@ -484,6 +484,50 @@ def bench(
 
 
 @app.command()
+def regress(
+    save: Annotated[bool, typer.Option("--save", help="Make this run the books' baselines (after checking what changed)")] = False,
+    only: Annotated[Optional[list[str]], typer.Option("--book", help="Only this book (its name; can repeat)")] = None,
+    jobs: Annotated[int, typer.Option("-j", "--jobs", help="Parallel pages")] = 4,
+) -> None:
+    """The engine against its own last output on a fixed set of books: what a change does to each, paragraph by
+    paragraph (bench/regress-books.json, and input/regress-books.json for books not public domain)."""
+    from rtlbook import regress as rg
+
+    found = rg.books(only)
+    if not found:
+        console.print(f"No books: list them in {rg.BOOKS} or {rg.LOCAL_BOOKS}")
+        raise typer.Exit(2)
+    results = []
+    for book in found:
+        if not book.pdf.exists():
+            results.append(rg.Result(book, {}, 0, [], missing="its PDF isn't here"))
+            console.print(f"{book.name}: skipped, {book.pdf} isn't here")
+            continue
+        console.print(f"{book.name}: converting {book.pdf} {book.pages or ''}…")
+        counts, paras = rg.convert(book, jobs)
+        if save:
+            rg.save(book, counts, paras)
+            console.print(f"  baseline saved: {len(paras)} paragraphs, {book.baseline}")
+            continue
+        r = rg.compare(book, counts, paras)
+        results.append(r)
+        if r.missing:
+            console.print(f"  {r.missing}")
+        elif r.same:
+            console.print(f"  the same as its baseline ({r.paragraphs} paragraphs)")
+        else:
+            changed = sum(max(len(c.old), len(c.new)) for c in r.changes)
+            console.print(f"  [yellow]changed:[/] {changed} paragraphs in {len(r.changes)} places"
+                          + "".join(f"; {k} {a} → {b}" for k, (a, b) in r.counts.items()))
+    if not save:
+        page = rg.WORK / "report.html"
+        rg.write_page(results, page)
+        console.print(f"What changed, old and new side by side: {page}")
+        if any(not r.same and not r.missing for r in results):
+            raise typer.Exit(1)
+
+
+@app.command()
 def lines(
     pdf_path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help=INPUT_HELP)],
     pages: Annotated[str, typer.Option(help="Pages to cut into lines, e.g. 12,20-24")],

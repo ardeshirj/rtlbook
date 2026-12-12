@@ -1,7 +1,7 @@
 # Common commands. `make` alone lists them. Everything runs in Docker (nothing to install).
 
 .DEFAULT_GOAL := help
-.PHONY: help build core core-amd64 test readers bench bump tag github-release
+.PHONY: help build core core-amd64 test regress readers bench bump tag github-release
 
 help: ## List the commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z0-9-]+:.*## / {printf "  make %-11s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -17,6 +17,10 @@ core-amd64: ## The image for linux/amd64 hosts, rtlbook:core-amd64 (emulated, so
 
 test: ## Run the tests in rtlbook:dev (tests that need PDFs in input/ run when they are there)
 	docker run --rm -v "$$PWD":/app -w /app --entrypoint python rtlbook:dev -m pytest -q -p no:cacheprovider tests
+
+regress: ## Each book of bench/regress-books.json (and input/'s) against its last output: make regress [SAVE=1] [BOOK=name]
+	docker run --rm -v "$$PWD":/app -w /app --user "$$(id -u):$$(id -g)" --entrypoint rtlbook rtlbook:dev regress \
+		$(if $(SAVE),--save) $(if $(BOOK),--book $(BOOK))
 
 readers: ## The scorecard's other readers (Hezar, WeightedAI): rtlbook:readers, on rtlbook:dev
 	docker build -f docker/Dockerfile.readers -t rtlbook:readers .

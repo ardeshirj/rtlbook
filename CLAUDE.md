@@ -20,7 +20,8 @@ Where things are: `README.md` (usage), `docs/DESIGN.md` (the engine as built, da
   sentences. The only real text is public-domain ground truth in `tests/data/` (author dead 70+ years, checked
   first), never scans or PDFs.
 - **Measure OCR or text changes** with `rtlbook eval` and `tests/test_ground_truth.py`; keep or beat the baselines in
-  `tests/data/*/README.md`.
+  `tests/data/*/README.md`. Run `make regress` before and after: every changed paragraph is looked at
+  (`output/regress/report.html`) before `make regress SAVE=1`.
 - Experiments go in `output/poc/<NN>-<name>/` (git-ignored); keep outcomes, with numbers, in `DESIGN.md` or
   `LESSONS.md`, never citing those folders.
 - `DESIGN.md` holds only the built (or dropped) engine; plans go in `ROADMAP.md` and move to `DESIGN.md` when shipped.

@@ -1,0 +1,158 @@
+"""The engine against its own last output on a fixed set of books (`make regress`, docs/DESIGN.md §4.12).
+
+The scorecard (bench.py) measures accuracy on a few checked pages; this catches what a change does to whole books,
+paragraph by paragraph: a feature for one kind of book (couplets, say) must leave the others as they were, or its
+differences are seen and accepted. Each book is converted as `convert` does, in its own work folder under
+output/regress/ (the OCR cache stays there, so a change after OCR reruns in seconds), and compared with its baseline:
+the report's counts, and each paragraph's fingerprint (a hash of its text, never the text: no book text in git).
+
+The books: public-domain ones in bench/regress-books.json, their baselines in bench/regress/ (committed); the rest
+(modern, copyrighted) in input/regress-books.json, their baselines in output/regress/baseline/ (both git-ignored).
+The text of each baseline is kept beside it in output/regress/baseline/ (git-ignored), for the report page that shows
+what changed, old and new side by side.
+"""
+
+from __future__ import annotations
+
+import difflib
+import hashlib
+import html
+import json
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+BOOKS = Path("bench/regress-books.json")  # public-domain books (committed)
+LOCAL_BOOKS = Path("input/regress-books.json")  # the rest (git-ignored)
+SAVED = Path("bench/regress")  # public-domain books' baselines (committed)
+WORK = Path("output/regress")  # work folders, local baselines, their texts, the report page
+COUNTS = ("pages", "paragraphs", "headings", "sections", "poems", "couplets", "notes", "notes_with_a_mark",
+          "half_spaces_made", "joined_words_split", "slivers_dropped", "epubcheck_ok")
+
+
+@dataclass
+class Book:
+    name: str
+    pdf: Path
+    pages: str | None = None  # e.g. "1-60"; all when None
+
+    @property
+    def public(self) -> bool:
+        return self.pdf.parts[:2] == ("input", "public-domain")
+
+    @property
+    def baseline(self) -> Path:
+        return (SAVED if self.public else WORK / "baseline") / f"{self.name}.json"
+
+    @property
+    def baseline_text(self) -> Path:
+        return WORK / "baseline" / f"{self.name}.txt"
+
+
+def books(only: list[str] | None = None) -> list[Book]:
+    found = []
+    for path in (BOOKS, LOCAL_BOOKS):
+        if path.exists():
+            found += [Book(b["name"], Path(b["pdf"]), b.get("pages")) for b in json.loads(path.read_text("utf-8"))]
+    return [b for b in found if not only or b.name in only]
+
+
+def fingerprint(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+def convert(book: Book, jobs: int) -> tuple[dict, list[str]]:
+    """The book through `convert`, in its own work folder: the report's counts and the paragraphs' texts."""
+    work = WORK / f"{book.name}.rtlbook"
+    cmd = [sys.executable, "-c", "from rtlbook.cli import app; app()", "convert", str(book.pdf), "--work", str(work),
+           "-o", str(WORK / f"{book.name}.epub"), "-j", str(jobs), "--progress", "plain"]
+    if book.pages:
+        cmd += ["--pages", book.pages]
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    report = json.loads((work / "report.json").read_text("utf-8"))
+    paras = (work / "paragraphs.txt").read_text("utf-8").split("\n\n")
+    return {k: report.get(k) for k in COUNTS}, [p for p in paras if p]
+
+
+def save(book: Book, counts: dict, paras: list[str]) -> None:
+    from rtlbook import __version__
+
+    book.baseline.parent.mkdir(parents=True, exist_ok=True)
+    book.baseline.write_text(json.dumps({
+        "pdf": str(book.pdf), "pages": book.pages, "version": __version__, "counts": counts,
+        "paragraphs": [fingerprint(p) for p in paras]}, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    book.baseline_text.parent.mkdir(parents=True, exist_ok=True)
+    book.baseline_text.write_text("\n\n".join(paras), "utf-8")
+
+
+@dataclass
+class Change:
+    kind: str  # replace, insert, delete
+    at: int  # the first paragraph's number in the new output (1-based)
+    old: list[str]  # old texts, when the baseline's text is kept here; else their fingerprints
+    new: list[str]
+
+
+@dataclass
+class Result:
+    book: Book
+    counts: dict[str, tuple]  # count: (baseline, now), where they differ
+    paragraphs: int
+    changes: list[Change]
+    baseline_version: str | None = None
+    missing: str | None = None  # why it wasn't compared
+
+    @property
+    def same(self) -> bool:
+        return not self.missing and not self.counts and not self.changes
+
+
+def compare(book: Book, counts: dict, paras: list[str]) -> Result:
+    if not book.baseline.exists():
+        return Result(book, {}, len(paras), [], missing="no baseline (make regress SAVE=1)")
+    base = json.loads(book.baseline.read_text("utf-8"))
+    old_texts = book.baseline_text.read_text("utf-8").split("\n\n") if book.baseline_text.exists() else None
+    if old_texts is not None and [fingerprint(p) for p in old_texts] != base["paragraphs"]:
+        old_texts = None  # the text kept here is from another baseline
+    new_prints = [fingerprint(p) for p in paras]
+    changes = []
+    sm = difflib.SequenceMatcher(None, base["paragraphs"], new_prints, autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag != "equal":
+            changes.append(Change(tag, j1 + 1, old_texts[i1:i2] if old_texts else base["paragraphs"][i1:i2],
+                                  paras[j1:j2]))
+    was = base["counts"]
+    diff = {k: (was.get(k), v) for k, v in counts.items()
+            if was.get(k) != v and not (was.get(k) is None and not v)}  # a count the baseline's version hadn't, 0
+    return Result(book, diff, len(paras), changes, base.get("version"))
+
+
+def write_page(results: list[Result], path: Path) -> None:
+    """The changes, old and new side by side (Persian shows right only in a browser)."""
+    e = lambda t: html.escape(t).replace("\n", "<br/>").replace("\t", " <span class=tab>⇥</span> ")
+    out = []
+    for r in results:
+        head = f"<h2>{e(r.book.name)}</h2><p class=meta>{e(str(r.book.pdf))} {e(r.book.pages or 'all pages')}"
+        if r.missing:
+            out.append(head + f" — {e(r.missing)}</p>")
+            continue
+        head += f" · {r.paragraphs} paragraphs · baseline from {e(r.baseline_version or '?')}</p>"
+        if r.same:
+            out.append(head + "<p class=same>The same as its baseline.</p>")
+            continue
+        counts = "".join(f"<tr><td>{e(k)}</td><td>{e(str(a))}</td><td>{e(str(b))}</td></tr>" for k, (a, b) in r.counts.items())
+        rows = "".join(
+            f"<tr><td class=n>{c.kind} at ¶{c.at}</td><td dir=rtl>{''.join(f'<p>{e(t)}</p>' for t in c.old)}</td>"
+            f"<td dir=rtl>{''.join(f'<p>{e(t)}</p>' for t in c.new)}</td></tr>" for c in r.changes)
+        out.append(head + (f"<table class=counts><tr><th>count</th><th>baseline</th><th>now</th></tr>{counts}</table>"
+                           if counts else "")
+                   + (f"<table class=diff><tr><th></th><th>baseline</th><th>now</th></tr>{rows}</table>" if rows else ""))
+    css = ("body{font-family:system-ui;margin:1.5em;background:#f6f5f2} .meta{color:#666} .same{color:#2a7a2a}"
+           " table{border-collapse:collapse;margin:.6em 0;background:#fff} td,th{border:1px solid #ddd;padding:6px 10px;"
+           "vertical-align:top} .diff td[dir=rtl]{font-family:'Vazirmatn','Noto Naskh Arabic','Geeza Pro',serif;"
+           "font-size:16px;line-height:1.8;width:45%} .diff p{margin:0 0 .5em} .n{white-space:nowrap;color:#666}"
+           " .tab{color:#bbb}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"<!doctype html><meta charset=utf-8><title>Regression: the engine against its baseline</title>"
+                    f"<style>{css}</style><h1>The engine against its baseline</h1>" + "".join(out), "utf-8")

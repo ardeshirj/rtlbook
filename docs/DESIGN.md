@@ -123,9 +123,16 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   unchanged but for one more mark after its word (26 of 30), whole pages and the exported PDF the same.
 - **Slivers and specks** (2026-12-11, `layout.drop_slivers`): a "line" under 40% of the book's usual line height
   (the tails of a line's letters, found as a line of their own) or narrower than that height (a piece of an
-  ornamental frame, a smudge), read with confidence under 30, is dropped, unless it has digits: a page number is
-  short (digits have no tails) and often read with confidence 0, and the scorecard's pages keep theirs. Bustan: 4 on
-  41 pages; a Golestan in a framed page: 125 on 16 pages; typed novels: 2–33 a book, each 0–2 letters.
+  ornamental frame, a smudge), read with confidence under 30, is dropped where it lies between the rows of text (no
+  line beside it with its middle within 30% of that line's height), outside the text column, or within another line's
+  box (that line's own letters found twice). It stays when it has digits (a page number is short, digits having no
+  tails, and often read with confidence 0), when it starts at the column's right edge, where lines start (a
+  paragraph's one-word last line whose box Tesseract cut short ends the paragraph even read as nonsense), and when it
+  sits in a row of text (a word of handwriting cut from its line). The first rule (0.15.0) had none of these
+  conditions but the digits: compared with 0.14.1 on four whole books, a paragraph ran into the next (Three Drops 1962,
+  p. 142). Bustan: 4 on 41 pages; a framed Golestan: 83 on 16; Blind Owl 1936, handwritten: 32 on 40, all nonsense or
+  duplicated letters; typed novels: 0–9 a book, each inside a line's box.
+
 - Lines that sit **side by side are read as one row**, rows top to bottom, each row right to left, so a couplet's
   two half-lines stay together.
 - **Running headers, footers and watermarks** repeated in the top/bottom 15% of many pages are removed, including
@@ -386,6 +393,19 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   the readers side by side, with bar charts it draws itself as SVG (`bench/charts/`: Mermaid's bars start before
   their axis's zero). Tesseract and ParisaOCR are in rtlbook's image; the other readers run in their own
   (`make readers`).
+- **Regression check** (2026-12-11): `rtlbook regress` (`make regress`) converts a fixed set of books, each in its own
+  work folder under `output/regress/` (OCR cached there, so a change after OCR reruns in under a minute), and
+  compares each with its baseline: `report.json`'s counts (paragraphs, headings, poems, couplets, notes, slivers…) and
+  each paragraph's fingerprint, a hash of its text, matched in order so a change shows where it is. The scorecard
+  measures accuracy on a few checked pages; this shows what a change does to whole books of every kind, so a feature
+  for one (couplets) is seen to leave the others as they were, or its differences are looked at and accepted:
+  `output/regress/report.html` shows each changed paragraph, the baseline's and the new side by side (the baseline's
+  text is kept in `output/regress/baseline/`, never in git), and the command fails while anything differs.
+  `make regress SAVE=1` makes the run the new baseline. Books: public-domain ones in `bench/regress-books.json`, their
+  baselines in `bench/regress/` (committed, fingerprints and counts only); modern ones in
+  `input/regress-books.json`, their baselines local. A book whose PDF isn't here is skipped. Its first run, against
+  0.14.1's output, found the couplet work's differences on all seven books (two typed and exported books unchanged,
+  a junk rule that had joined two paragraphs, a list of works read as a couplet), which led to 0.16.0's fixes.
 
 ---
 
@@ -425,6 +445,7 @@ Runs in Docker through the `./rtlbook` wrapper, which only shares the repository
 ./rtlbook inspect input/book.pdf                       # exported PDF or scan? right script?
 ./rtlbook convert input/book.pdf --title "…" --author "…"   # → output/book.epub
 ./rtlbook eval output/book.rtlbook ref.txt --pages 24  # accuracy against a checked text
+./rtlbook regress                                      # the engine against its last output on a set of books
 ./rtlbook lines input/book.pdf --pages 12-40 --split train --out lines/book --common words.txt  # training lines (docs/TRAINING-DATA.md)
 ```
 

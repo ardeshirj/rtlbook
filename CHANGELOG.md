@@ -4,6 +4,26 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
+## 0.16.0 (not released yet)
+- **`rtlbook regress` (`make regress`): the engine against its own last output.** Converts a fixed set of books
+  (public-domain ones in `bench/regress-books.json`, others in `input/regress-books.json`), compares each with its
+  baseline, its counts and each paragraph's fingerprint (a hash: no book text in git), and writes
+  `output/regress/report.html`, every changed paragraph's old and new text side by side; it fails while anything
+  differs. `make regress SAVE=1` saves the run as the baseline. Against 0.14.1, seven books: an exported book and a
+  typed one unchanged; the couplet books' changes as meant (Golestan 1937, 31 pages: 10 paragraphs before, one of
+  12,824 letters, now 105, with its 12 حکایت titles; Bustan: 696 couplets); and what led to the fix below.
+- **Slivers and specks: words of a line are never dropped.** 0.15.0 dropped any small line read with confidence
+  under 30; checked against 0.14.1 on four whole books, two cases went wrong. A paragraph's one-word last line whose
+  box Tesseract's layout cut short (read as nonsense, but ending the paragraph) went, and the paragraph ran into the
+  next (Three Drops 1962, p. 142). And on a handwritten page a word Tesseract cut from its line, beside the rest of the
+  row, would go. Now such a line is dropped only where it lies between the rows of text, outside the text column (a
+  frame), or within another line's box (that line's own letters, found twice: all of 0.15.0's drops on a handwritten
+  book were these, or nonsense); one in a row of text, or starting at the column's right edge where lines start,
+  stays. Against 0.14.1: Darya (60 pages) and Tomorrow (11) the same paragraph for paragraph; Blind Owl 1936 (40
+  pages) 32 nonsense or duplicated fragments gone, a sentence no longer cut at a page turn; Three Drops 1962 (177)
+  the same but for its list of the author's works, where a work's title and its place and year are now two lines (one
+  read as a couplet, one as a heading; three words found that were missing).
+
 ## 0.15.0 (2026-12-11)
 - **Couplets set in two columns are laid out as couplets:** a book of verse printed two half-lines to a line (a
   couplet's right half, a gap, its left half) came out as prose, every couplet run into paragraphs of 40 to 70

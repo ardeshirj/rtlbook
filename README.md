@@ -221,6 +221,11 @@ docker run --rm -v "$PWD/src":/app/src:ro -v "$PWD/tests":/app/tests:ro -w /app 
 GitHub Actions (`.github/workflows/ci.yml`) runs them on every push and pull request, in the image built for
 linux/amd64, and fails if a PDF, EPUB, scan or anything in `input/`/`output/` has been committed.
 
+Before a change to how text or layout is read, and after it: `make regress` converts the books listed in
+`bench/regress-books.json` (and `input/regress-books.json`, for books that aren't public domain), compares each with
+its last saved output paragraph by paragraph, and writes `output/regress/report.html`, the old and new text of every
+changed paragraph side by side. `make regress SAVE=1` saves the run as the new baseline once the changes are right.
+
 ## Versions
 
 `rtlbook version` prints the version; releases are git tags named `vX.Y.Z`. When the version changes, how to
