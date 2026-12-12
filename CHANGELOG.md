@@ -4,7 +4,7 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
-## 0.16.0 (not released yet)
+## 0.16.0 (2026-12-11)
 - **`rtlbook regress` (`make regress`): the engine against its own last output.** Converts a fixed set of books
   (public-domain ones in `bench/regress-books.json`, others in `input/regress-books.json`), compares each with its
   baseline, its counts and each paragraph's fingerprint (a hash: no book text in git), and writes
