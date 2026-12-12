@@ -53,7 +53,7 @@ def test_a_book_against_its_checked_text(tmp_path, monkeypatch):
 
 
 def _saved_book(folder, settings):
-    """Two made-up pages saved as rtlbook-regress keeps them: source.json and pages/."""
+    """Two made-up pages saved as bench/regress/pages keeps them: source.json and pages/."""
     from rtlbook.model import Line, Page
 
     words = ["باد آمد و باران زد و ما در خانه ماندیم تا شب شد و", "همه خوابیدند و کسی چیزی نگفت."]

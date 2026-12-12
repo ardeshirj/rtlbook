@@ -1,0 +1,14 @@
+{
+ "number": 3,
+ "route": "ocr",
+ "width": 2480,
+ "height": 3507,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [],
+ "lines": [
+  {"text": "ممیتا", "bbox": [837, 396, 1001, 468], "conf": 0.0, "heading": false, "id": null},
+  {"text": "بوق لور", "bbox": [733, 450, 1081, 551], "conf": 28.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

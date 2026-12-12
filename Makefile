@@ -22,13 +22,9 @@ regress: ## Each book of bench/regress-books.json (and input/'s) against its las
 	docker run --rm -v "$$PWD":/app -w /app --user "$$(id -u):$$(id -g)" --entrypoint rtlbook rtlbook:dev regress \
 		$(if $(SAVE),--save) $(if $(BOOK),--book $(BOOK))
 
-regress-pages: ## The public-domain books' pages, read from their PDFs, into regress-data/ (rtlbook-regress), committed there and pinned
-	@test -d regress-data/.git || git clone git@github.com:ardeshirj/rtlbook-regress.git regress-data
+regress-pages: ## The public-domain books' pages, read from their PDFs, into bench/regress/pages/ (what CI converts from; public domain only, CLAUDE.md)
 	docker run --rm -v "$$PWD":/app -w /app --user "$$(id -u):$$(id -g)" --entrypoint rtlbook rtlbook:dev regress \
 		--save-pages $(if $(BOOK),--book $(BOOK))
-	v=$$(sed -n 's/^version = "\(.*\)"$$/\1/p' pyproject.toml); cd regress-data && git add -A && \
-		(git diff --cached --quiet || git commit -q -m "Pages saved by rtlbook $$v") && git rev-parse HEAD > ../bench/regress-data.txt
-	@echo "regress-data at $$(cat bench/regress-data.txt): push it (cd regress-data && git push), then commit bench/regress-data.txt"
 
 readers: ## The scorecard's other readers (Hezar, WeightedAI): rtlbook:readers, on rtlbook:dev
 	docker build -f docker/Dockerfile.readers -t rtlbook:readers .

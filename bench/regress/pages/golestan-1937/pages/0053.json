@@ -1,0 +1,11 @@
+{
+ "number": 53,
+ "route": "ocr",
+ "width": 2080,
+ "height": 2955,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [[468, 319, 1567, 327]],
+ "lines": [],
+ "notes": []
+}

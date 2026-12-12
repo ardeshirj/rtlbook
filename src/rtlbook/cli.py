@@ -504,7 +504,7 @@ def bench(
 @app.command()
 def regress(
     save: Annotated[bool, typer.Option("--save", help="Make this run the books' baselines (after checking what changed)")] = False,
-    save_pages: Annotated[bool, typer.Option("--save-pages", help="Save the public-domain books' pages, as read from their PDFs, into regress-data/ (what CI converts from)")] = False,
+    save_pages: Annotated[bool, typer.Option("--save-pages", help="Save the public-domain books' pages, as read from their PDFs, into bench/regress/pages/ (what CI converts from)")] = False,
     only: Annotated[Optional[list[str]], typer.Option("--book", help="Only this book (its name; can repeat)")] = None,
     jobs: Annotated[int, typer.Option("-j", "--jobs", help="Parallel pages")] = 4,
 ) -> None:

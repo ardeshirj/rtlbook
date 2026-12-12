@@ -1,0 +1,13 @@
+{
+ "number": 97,
+ "route": "ocr",
+ "width": 2197,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [],
+ "lines": [
+  {"text": "آب زندگی", "bbox": [650, 1423, 1546, 1726], "conf": 100.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

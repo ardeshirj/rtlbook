@@ -1,0 +1,18 @@
+{
+ "number": 5,
+ "route": "ocr",
+ "width": 2480,
+ "height": 3507,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [],
+ "lines": [
+  {"text": "۵", "bbox": [1325, 1959, 1352, 1988], "conf": 0.0, "heading": false, "id": null},
+  {"text": "رم ..", "bbox": [1203, 2293, 1435, 2390], "conf": 0.0, "heading": false, "id": null},
+  {"text": "در زندگی زحمها ی‌هت که متل، آورنرو؟", "bbox": [248, 2331, 1595, 2477], "conf": 0.0, "heading": false, "id": null},
+  {"text": "- !ن دردِ ها 7ا", "bbox": [284, 2505, 766, 2613], "conf": 0.0, "heading": false, "id": null},
+  {"text": "نیخود بکی اظها رکرد ، چرک کموا عادست دارند که ان", "bbox": [260, 2589, 2012, 2760], "conf": 0.0, "heading": false, "id": null},
+  {"text": "دردهای باورتردیی با جرز و انفاواتوپی اه های", "bbox": [255, 2757, 2002, 2885], "conf": 0.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

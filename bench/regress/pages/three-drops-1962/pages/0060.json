@@ -1,0 +1,13 @@
+{
+ "number": 60,
+ "route": "ocr",
+ "width": 2161,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [],
+ "lines": [
+  {"text": "آینهٔ شکسته", "bbox": [887, 1328, 1275, 1414], "conf": 100.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

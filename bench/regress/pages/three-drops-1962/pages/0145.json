@@ -1,0 +1,16 @@
+{
+ "number": 145,
+ "route": "ocr",
+ "width": 2161,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [[291, 351, 1869, 357], [291, 448, 1870, 454]],
+ "lines": [
+  {"text": "مردی که نفسش را کشت ۱۴۹", "bbox": [365, 373, 1326, 429], "conf": 76.0, "heading": false, "id": null},
+  {"text": "دو روز گذشت و میرزا حسینعلی‌سرکارش بمدرسه نرفت. روزسوم", "bbox": [341, 502, 1675, 586], "conf": 96.0, "heading": false, "id": null},
+  {"text": "در روزنامه نوشتند :", "bbox": [1412, 636, 1824, 697], "conf": 99.0, "heading": false, "id": null},
+  {"text": "انتحار کرده است .»", "bbox": [1399, 864, 1823, 938], "conf": 99.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

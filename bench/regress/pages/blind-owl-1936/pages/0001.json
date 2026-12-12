@@ -1,0 +1,13 @@
+{
+ "number": 1,
+ "route": "ocr",
+ "width": 2480,
+ "height": 3507,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [],
+ "lines": [
+  {"text": "بمبی - ۱۳۱۵", "bbox": [1083, 2522, 1667, 2679], "conf": 5.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

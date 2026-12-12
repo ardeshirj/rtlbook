@@ -1,0 +1,13 @@
+{
+ "number": 1,
+ "route": "ocr",
+ "width": 2161,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [],
+ "lines": [
+  {"text": "صادو هدا یت", "bbox": [719, 237, 1500, 385], "conf": 92.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

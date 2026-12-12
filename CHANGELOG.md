@@ -16,10 +16,10 @@ notes. How versions are numbered and released is at the end, under "Versions and
   *Buried Alive*, fetched from farsiepub.org, never kept in git), `make regress` reports letters and words wrong
   against it and fails if either gets worse. *Buried Alive* 1963, pp. 9–126: 0.44% of letters wrong, the same in
   0.14.1 and 0.16.0 (identical paragraphs).
-- **The regression check runs in CI**, from the public-domain books' saved pages (the
-  [rtlbook-regress](https://github.com/ardeshirj/rtlbook-regress) repository, at the commit `bench/regress-data.txt`
-  pins): any change to their output fails the build. `convert` takes a folder of saved pages (`source.json` and
-  `pages/`) in place of the PDF; `make regress-pages` saves them again after an OCR change.
+- **The regression check runs in CI**, from the public-domain books' saved pages (`bench/regress/pages/`: 377
+  pages of five books, their OCR results as JSON, public domain only): any change to their output fails the build.
+  `convert` takes a folder of saved pages (`source.json` and `pages/`) in place of the PDF; `make regress-pages`
+  saves them again after an OCR change.
 - **Slivers and specks: words of a line are never dropped.** 0.15.0 dropped any small line read with confidence
   under 30; checked against 0.14.1 on four whole books, two cases went wrong. A paragraph's one-word last line whose
   box Tesseract's layout cut short (read as nonsense, but ending the paragraph) went, and the paragraph ran into the

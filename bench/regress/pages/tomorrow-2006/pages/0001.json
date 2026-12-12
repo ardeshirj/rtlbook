@@ -1,0 +1,16 @@
+{
+ "number": 1,
+ "route": "ocr",
+ "width": 2480,
+ "height": 3509,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height"},
+ "seconds": 0,
+ "rules": [],
+ "lines": [
+  {"text": "الک ونیک:وب لاگ صادق هدایت", "bbox": [655, 2249, 1679, 2386], "conf": 68.5, "heading": false, "id": null},
+  {"text": "شش و اهتمام:محمد علی شیخ علیا لواسانی", "bbox": [521, 2486, 1787, 2600], "conf": 83.9, "heading": false, "id": null},
+  {"text": "ط0ع .102 قطن اجه 9 یه 3", "bbox": [963, 3310, 1594, 3348], "conf": 28.0, "heading": false, "id": null},
+  {"text": "۱", "bbox": [1273, 3360, 1282, 3387], "conf": 92.4, "heading": false, "id": null}
+ ],
+ "notes": []
+}

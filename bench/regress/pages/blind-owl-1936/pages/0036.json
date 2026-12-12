@@ -1,0 +1,33 @@
+{
+ "number": 36,
+ "route": "ocr",
+ "width": 2480,
+ "height": 3507,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [],
+ "lines": [
+  {"text": "ر۳۶", "bbox": [1319, 264, 2125, 390], "conf": 0.0, "heading": false, "id": null},
+  {"text": "ککی دورر درس دقت کردم از پیشد هرای مه الود پیم", "bbox": [245, 337, 2171, 501], "conf": 0.0, "heading": false, "id": null},
+  {"text": "مردی را دیرام که قوز گرده وز یر یک دوفقت درولشها", "bbox": [321, 447, 2102, 647], "conf": 0.0, "heading": false, "id": null},
+  {"text": "بود ، هدو زگی را که باسش الی گردن پهای بروییر ه بود دیره", "bbox": [302, 568, 2100, 791], "conf": 0.0, "heading": false, "id": null},
+  {"text": "نیته - آهگر نر دیگکی او ر نتم هنو رچن ی نل فور بود م", "bbox": [296, 736, 2098, 1005], "conf": 0.0, "heading": false, "id": null},
+  {"text": "پیسر رد خنده دور گه خنگ و زنهه ایکرد دطور له وای", "bbox": [276, 868, 2114, 1047], "conf": 0.0, "heading": false, "id": null},
+  {"text": "نم راند ک", "bbox": [1528, 1070, 2152, 1203], "conf": 0.0, "heading": false, "id": null},
+  {"text": "ر اله جu مجوای من ودم حاهر من", "bbox": [274, 1183, 1851, 1307], "conf": 0.0, "heading": false, "id": null},
+  {"text": "- یه لانکه بنخش کش هم دارم- من همردورز مرده هارو مز)", "bbox": [284, 1293, 2096, 1485], "conf": 0.0, "heading": false, "id": null},
+  {"text": "نا عبدالحطیم بنحاک مییرم۴ ، م تابو هم", "bbox": [303, 1447, 2093, 1605], "conf": 0.0, "heading": false, "id": null},
+  {"text": "هازم ، باندازه همکی تا بو دارم بطور نلد مریزرنه", "bbox": [267, 1554, 2095, 1728], "conf": 0.0, "heading": false, "id": null},
+  {"text": "من خودم حاعرم ، ههاین الان !", "bbox": [990, 1725, 2095, 1869], "conf": 13.0, "heading": false, "id": null},
+  {"text": "قرسوه خره ند بطو ر بله شاههاش میلرزید.", "bbox": [266, 1842, 1691, 2004], "conf": 0.0, "heading": false, "id": null},
+  {"text": "من بادات ات ره اب مت خانه ام کردم ولی او فرصت", "bbox": [280, 1984, 2190, 2169], "conf": 0.0, "heading": false, "id": null},
+  {"text": "گرف ردل ب راد وا", "bbox": [1337, 2175, 2099, 2265], "conf": 0.0, "heading": false, "id": null},
+  {"text": "«- لازم نی ، من خونه بو روبلدم ، هین", "bbox": [266, 2260, 1696, 2409], "conf": 0.0, "heading": false, "id": null},
+  {"text": "آلا حهان،", "bbox": [1572, 2427, 2091, 2516], "conf": 0.0, "heading": false, "id": null},
+  {"text": "از هس رجایتا بالندرت ور من بطاف غانه گمنجتم", "bbox": [252, 2446, 1685, 2685], "conf": 0.0, "heading": false, "id": null},
+  {"text": "ماهمح درایطل هم و گهدران هرده را بر خات دبحادرم د آردم دیرام", "bbox": [278, 2679, 2176, 2915], "conf": 0.0, "heading": false, "id": null},
+  {"text": "کَه نخشی کش آرهدر و (سقاط دم در است زه به آد", "bbox": [327, 2797, 1888, 2976], "conf": 0.0, "heading": false, "id": null},
+  {"text": "دو ۱اب لیاه لاحو شنلتریج بکهخو۰ ،پیرم دقوز", "bbox": [285, 2950, 2098, 3126], "conf": 0.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

@@ -1,0 +1,20 @@
+{
+ "number": 63,
+ "route": "ocr",
+ "width": 2197,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [[289, 360, 1908, 367], [289, 462, 1908, 469]],
+ "lines": [
+  {"text": "مادلن۶۵", "bbox": [355, 381, 1159, 440], "conf": 83.0, "heading": false, "id": null},
+  {"text": "رفت ورقه‌های نت موسیقی را که روی میز ریخته بود بهم زد،", "bbox": [345, 513, 1859, 603], "conf": 99.0, "heading": false, "id": null},
+  {"text": "یکی از آنها را جدا کرده برد گذاشت روبروی مادرش و آمد", "bbox": [338, 626, 1857, 717], "conf": 100.0, "heading": false, "id": null},
+  {"text": "نزدیک من با لبخند ایستاد . مادرش شروع کرد به پیانو زدن مادلن", "bbox": [336, 746, 1851, 838], "conf": 100.0, "heading": false, "id": null},
+  {"text": "هم آهسته میخواند ، این همان آهنگ رقص بود که در (ویلرویل)", "bbox": [338, 852, 1858, 951], "conf": 100.0, "heading": false, "id": null},
+  {"text": "شنیده بودم - همان میسی سیپی است ..", "bbox": [1012, 982, 1856, 1053], "conf": 99.0, "heading": false, "id": null},
+  {"text": "پاریس ۱۵ دیماه ۱۳۰۸", "bbox": [429, 1075, 902, 1139], "conf": 100.0, "heading": false, "id": null},
+  {"text": "شهی", "bbox": [1015, 1567, 1176, 1730], "conf": 0.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

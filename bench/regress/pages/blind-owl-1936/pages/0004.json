@@ -1,0 +1,33 @@
+{
+ "number": 4,
+ "route": "ocr",
+ "width": 2480,
+ "height": 3507,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [],
+ "lines": [
+  {"text": "انرتالنخام صادو هراست.", "bbox": [1136, 276, 2009, 373], "conf": 0.0, "heading": false, "id": null},
+  {"text": "ر", "bbox": [1721, 395, 1930, 407], "conf": 0.0, "heading": false, "id": null},
+  {"text": "یتمحت تصت ت بتا،تهتت متاه", "bbox": [935, 370, 2036, 413], "conf": 0.0, "heading": false, "id": null},
+  {"text": "۹۸دعطرهوک", "bbox": [1609, 456, 2025, 539], "conf": 0.0, "heading": false, "id": null},
+  {"text": "ارتنه ومعیللار", "bbox": [1763, 590, 2031, 675], "conf": 0.0, "heading": false, "id": null},
+  {"text": "ایه مخول (ا سران)", "bbox": [1403, 700, 2026, 815], "conf": 49.0, "heading": false, "id": null},
+  {"text": "علویه خانم", "bbox": [1742, 834, 2040, 953], "conf": 0.0, "heading": false, "id": null},
+  {"text": "مکن کاس", "bbox": [1632, 988, 2087, 1085], "conf": 0.0, "heading": false, "id": null},
+  {"text": "ایه روشن", "bbox": [1619, 1098, 2031, 1219], "conf": 8.0, "heading": false, "id": null},
+  {"text": "اتانه آفریظ", "bbox": [1557, 1227, 2093, 1343], "conf": 0.0, "heading": false, "id": null},
+  {"text": "هردیلنا)", "bbox": [1825, 1403, 2044, 1475], "conf": 0.0, "heading": false, "id": null},
+  {"text": "مازار (با م هنوی)", "bbox": [1462, 1494, 2033, 1599], "conf": 0.0, "heading": false, "id": null},
+  {"text": "او ازه", "bbox": [1805, 1636, 2042, 1725], "conf": 64.0, "heading": false, "id": null},
+  {"text": "نیزرگتناک", "bbox": [1748, 1740, 2044, 1871], "conf": 0.0, "heading": false, "id": null},
+  {"text": "فوایدر گلیه هیرواری", "bbox": [1587, 1890, 2023, 2030], "conf": 0.0, "heading": false, "id": null},
+  {"text": "اصپا ل نصف۶ان", "bbox": [1446, 2047, 2035, 2154], "conf": 0.0, "heading": false, "id": null},
+  {"text": "اان وتنواکا", "bbox": [1586, 2187, 2040, 2286], "conf": 0.0, "heading": false, "id": null},
+  {"text": "الدة اااسیه", "bbox": [1526, 2275, 2040, 2414], "conf": 0.0, "heading": false, "id": null},
+  {"text": "وق وع سامانب (با م هرراد)", "bbox": [1164, 2445, 2044, 2565], "conf": 36.0, "heading": false, "id": null},
+  {"text": "رازه مای خسدم", "bbox": [1565, 2575, 2097, 2690], "conf": 0.0, "heading": false, "id": null},
+  {"text": "جهاید بانتیکه", "bbox": [1570, 2686, 2039, 2819], "conf": 0.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

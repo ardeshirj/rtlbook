@@ -1,0 +1,17 @@
+{
+ "number": 59,
+ "route": "ocr",
+ "width": 2161,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [[303, 352, 1849, 360], [321, 453, 1858, 461]],
+ "lines": [
+  {"text": "۶۲سه قطره خون", "bbox": [942, 386, 1783, 434], "conf": 82.0, "heading": false, "id": null},
+  {"text": "طوطی خیره شده بود . ناگاه طوطی بالحن داشی - بالحن خراشیده‌ای", "bbox": [328, 495, 1813, 576], "conf": 95.0, "heading": false, "id": null},
+  {"text": "گفت :", "bbox": [1667, 613, 1813, 675], "conf": 98.0, "heading": false, "id": null},
+  {"text": "«مرجان . .. مرجان . .. تو مرا کشتی . .. به که بگویم .. .", "bbox": [334, 724, 1664, 820], "conf": 97.0, "heading": false, "id": null},
+  {"text": "مرجان . . . عشق تو . . . مرا کشت .»", "bbox": [1010, 843, 1815, 920], "conf": 98.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

@@ -1,0 +1,13 @@
+{
+ "number": 85,
+ "route": "ocr",
+ "width": 2161,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [],
+ "lines": [
+  {"text": "لله", "bbox": [1021, 1472, 1141, 1549], "conf": 84.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

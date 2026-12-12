@@ -1,0 +1,24 @@
+{
+ "number": 68,
+ "route": "ocr",
+ "width": 2161,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [[303, 348, 1851, 354], [302, 443, 1858, 450]],
+ "lines": [
+  {"text": "آینهٔ شکسته ۷۱", "bbox": [370, 368, 1147, 424], "conf": 61.0, "heading": false, "id": null},
+  {"text": "او چنین کاری را نمیکند ولی خواهی دید که من دروغ نمیگویم .", "bbox": [356, 486, 1675, 583], "conf": 99.0, "heading": false, "id": null},
+  {"text": "بوسه های مرا از دوربپذیر", "bbox": [351, 613, 885, 676], "conf": 97.0, "heading": false, "id": null},
+  {"text": "اودت لاسور .»", "bbox": [482, 717, 770, 781], "conf": 98.0, "heading": false, "id": null},
+  {"text": "دو کاغذ در جواب اودت نوشتم ، ولی یکی از آنها بدون جواب", "bbox": [349, 822, 1678, 909], "conf": 100.0, "heading": false, "id": null},
+  {"text": "ماند و دومی به آدرس خودم برگشت که رویش مهر زده بودند", "bbox": [349, 941, 1827, 1022], "conf": 100.0, "heading": false, "id": null},
+  {"text": "«بر کشت بفرستنده .»", "bbox": [1376, 1085, 1826, 1139], "conf": 99.0, "heading": false, "id": null},
+  {"text": "سال بعد که به پاریس برگشتم با شتاب هرچه تمامتر به کوچهٔ", "bbox": [349, 1170, 1678, 1258], "conf": 99.0, "heading": false, "id": null},
+  {"text": "سن ژاک رفتم ، همانجا که منزل قدیمیم بود . از اطاق من یک محصل", "bbox": [349, 1300, 1827, 1386], "conf": 100.0, "heading": false, "id": null},
+  {"text": "چینی والس گریزری را بسوت میزد . ولی پنجره اطاق اودت بسته بود", "bbox": [350, 1418, 1827, 1497], "conf": 100.0, "heading": false, "id": null},
+  {"text": "و بدرخانه‌اش ورقه‌ای آویزان کرده بودند که روی آن نوشته بود ،", "bbox": [352, 1532, 1828, 1609], "conf": 99.0, "heading": false, "id": null},
+  {"text": "« خانهٔ اجاره‌ای »", "bbox": [351, 1646, 708, 1709], "conf": 97.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

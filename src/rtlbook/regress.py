@@ -12,8 +12,8 @@ The text of each baseline is kept beside it in output/regress/baseline/ (git-ign
 what changed, old and new side by side.
 
 Where there are no PDFs (CI), a public-domain book is converted from its saved pages instead: the OCR results of its
-pages, with what the PDF would tell (page count, page kinds, digest), in a clone of the rtlbook-regress repository
-at regress-data/ (git-ignored), checked out at the commit bench/regress-data.txt names. Everything after the OCR is
+pages, with what the PDF would tell (page count, page kinds, digest), in bench/regress/pages/ (committed: public
+domain only, checked first, CLAUDE.md). Everything after the OCR is
 then checked on every push; a change to the OCR itself only by `make regress` here, from the PDFs, after which the
 pages are saved again (`make regress-pages`). Pages read with other OCR settings than the engine's are refused.
 
@@ -41,8 +41,7 @@ BOOKS = Path("bench/regress-books.json")  # public-domain books (committed)
 LOCAL_BOOKS = Path("input/regress-books.json")  # the rest (git-ignored)
 SAVED = Path("bench/regress")  # public-domain books' baselines (committed)
 WORK = Path("output/regress")  # work folders, local baselines, their texts, the report page
-DATA = Path("regress-data")  # the rtlbook-regress repository: public-domain books' saved pages (git-ignored here)
-PIN = Path("bench/regress-data.txt")  # the commit of rtlbook-regress these baselines were made with
+DATA = SAVED / "pages"  # public-domain books' saved pages, what CI converts from (committed)
 COUNTS = ("pages", "paragraphs", "headings", "sections", "poems", "couplets", "notes", "notes_with_a_mark",
           "half_spaces_made", "joined_words_split", "slivers_dropped", "epubcheck_ok")
 
@@ -116,7 +115,7 @@ def _page_json(d: dict) -> str:
 
 
 def save_pages(book: Book) -> int:
-    """The book's pages, as last read from its PDF (its work folder's cache), into regress-data/<name>/ with what
+    """The book's pages, as last read from its PDF (its work folder's cache), into bench/regress/pages/<name>/ with what
     the PDF tells: what CI converts from. Returns the number of pages saved."""
     from dataclasses import asdict
 
@@ -173,7 +172,7 @@ def reference_text(book: Book) -> str | None:
     kept = WORK / "references" / f"{book.name}.epub"
     if not kept.exists():
         kept.parent.mkdir(parents=True, exist_ok=True)
-        req = urllib.request.Request(book.reference, headers={"User-Agent": "rtlbook-regress"})
+        req = urllib.request.Request(book.reference, headers={"User-Agent": "rtlbook regress"})
         with urllib.request.urlopen(req, timeout=60) as r:
             kept.write_bytes(r.read())
     return epub_text(kept.read_bytes())

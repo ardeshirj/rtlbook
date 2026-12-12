@@ -3,8 +3,8 @@
 # the GitHub Release, its notes the version's entry in CHANGELOG.md and the image's digest.
 # The tests use only what's in the repository (tests/data: public-domain pages and their OCR results); tests that
 # need real books in input/ skip themselves here. Then the regression check: the public-domain books converted from
-# their saved pages (the rtlbook-regress repository, at the commit bench/regress-data.txt pins) and compared with
-# their baselines (bench/regress/); any change fails it.
+# their saved pages (bench/regress/pages/) and compared with their baselines (bench/regress/); any change fails
+# it.
 name: CI
 
 on:
@@ -62,14 +62,6 @@ jobs:
           [ "$want" = "$got" ]
       - name: Tests
         run: docker run --rm -v "$PWD":/app -w /app --entrypoint python rtlbook:dev -m pytest -q -p no:cacheprovider tests
-      - name: The pinned commit of rtlbook-regress (the public-domain books' saved pages)
-        id: regress-data
-        run: echo "ref=$(cat bench/regress-data.txt)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v5
-        with:
-          repository: ${{ github.repository_owner }}/rtlbook-regress
-          ref: ${{ steps.regress-data.outputs.ref }}
-          path: regress-data
       - name: Regression check (make regress, from the saved pages; the report's old text isn't here, only where)
         run: docker run --rm -v "$PWD":/app -w /app --entrypoint rtlbook rtlbook:dev regress
 

@@ -1,0 +1,18 @@
+{
+ "number": 161,
+ "route": "ocr",
+ "width": 2161,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [[307, 350, 1854, 357], [307, 450, 1854, 457]],
+ "lines": [
+  {"text": "۱۶۶سه قطره خون", "bbox": [903, 384, 1784, 434], "conf": 81.0, "heading": false, "id": null},
+  {"text": "ولی می‌ترسیدند که نگاهشان باهم تلاقی بکند - دو دشمن بیچاره", "bbox": [323, 502, 1805, 600], "conf": 99.0, "heading": false, "id": null},
+  {"text": "از هنگام کشمکش عشق و عاشقی شان گذشته بود . حالا بایستی", "bbox": [322, 618, 1800, 708], "conf": 99.0, "heading": false, "id": null},
+  {"text": "بفکر مرگ بوده باشند .", "bbox": [1296, 749, 1799, 824], "conf": 100.0, "heading": false, "id": null},
+  {"text": "شهباز بعد از کمی سکوت روکرد بقهوه چی و گفت :", "bbox": [475, 854, 1655, 936], "conf": 100.0, "heading": false, "id": null},
+  {"text": "« داش اکبر ، دو تا قند پهلو بیار . »", "bbox": [890, 974, 1652, 1050], "conf": 99.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

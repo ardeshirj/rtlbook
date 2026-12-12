@@ -1,0 +1,13 @@
+{
+ "number": 4,
+ "route": "ocr",
+ "width": 2161,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [[432, 2816, 1729, 2822]],
+ "lines": [
+  {"text": "چاپ این کتاب در شهریور ۱۳۴۱ در چاپخانه بهمن بپایان رسید", "bbox": [515, 2840, 1651, 2901], "conf": 98.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

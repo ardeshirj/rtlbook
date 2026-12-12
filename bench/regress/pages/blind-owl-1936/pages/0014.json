@@ -1,0 +1,28 @@
+{
+ "number": 14,
+ "route": "ocr",
+ "width": 2480,
+ "height": 3507,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [],
+ "lines": [
+  {"text": "بین بود تازه از یک بوسه گرم طولابی هد", "bbox": [554, 921, 2248, 1142], "conf": 0.0, "heading": false, "id": null},
+  {"text": "ن و پی هروارسرنره بود . موهای زولیده", "bbox": [543, 1079, 2267, 1250], "conf": 0.0, "heading": false, "id": null},
+  {"text": "ه و نامرس ددر صدورست. همهتایی او را گر فته بود و", "bbox": [416, 1182, 2329, 1377], "conf": 0.0, "heading": false, "id": null},
+  {"text": "یلدته ار ان روی قیقه اچ", "bbox": [953, 1377, 2234, 1549], "conf": 0.0, "heading": false, "id": null},
+  {"text": "ار فت اعضا و بی اعسنایای اشیری حورباتش اه تی", "bbox": [399, 1447, 2233, 1664], "conf": 0.0, "heading": false, "id": null},
+  {"text": "و موقتی بودن او حکیایت میکرد، فعط یک", "bbox": [456, 1622, 2220, 1831], "conf": 0.0, "heading": false, "id": null},
+  {"text": "قاص بگره هنه ممگن بود چ یا هوزدن رار", "bbox": [429, 1743, 2213, 1951], "conf": 0.0, "heading": false, "id": null},
+  {"text": "درارد دربارم . حالس افرده ورن دی بهیم الز", "bbox": [366, 1896, 2194, 2068], "conf": 0.0, "heading": false, "id": null},
+  {"text": "هری اینها نشان میداد که او مانشز مردیامعموی", "bbox": [445, 2043, 2203, 2246], "conf": 0.0, "heading": false, "id": null},
+  {"text": "نا۲، صبله خومتکگلی ا و مجموی خبود » او مثل", "bbox": [357, 2140, 2184, 2351], "conf": 0.0, "heading": false, "id": null},
+  {"text": "منطه رویای ( فیویی ان جلوه ترد", "bbox": [717, 2296, 2267, 2485], "conf": 0.0, "heading": false, "id": null},
+  {"text": "او همان حراریت معشعی منم گلیاه را", "bbox": [587, 2412, 1783, 2622], "conf": 0.0, "heading": false, "id": null},
+  {"text": "کولیهر کرد ، انرام تازگ و کشیده باخط نقتنانبی", "bbox": [395, 2556, 2240, 2775], "conf": 0.0, "heading": false, "id": null},
+  {"text": "از شا لر ، بیازو، یا ا ءر", "bbox": [855, 2776, 2164, 2897], "conf": 0.0, "heading": false, "id": null},
+  {"text": "یادین پایهریم میرفب متلی !ایرن بود", "bbox": [914, 2857, 2194, 3080], "conf": 0.0, "heading": false, "id": null},
+  {"text": "ن بون کشره اشنه - ل ماده", "bbox": [334, 2988, 1682, 3126], "conf": 0.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

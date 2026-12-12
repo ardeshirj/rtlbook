@@ -21,9 +21,14 @@ Where things are: `README.md` (usage), `docs/DESIGN.md` (the engine as built, da
   first), never scans or PDFs.
 - **Measure OCR or text changes** with `rtlbook eval` and `tests/test_ground_truth.py`; keep or beat the baselines in
   `tests/data/*/README.md`. Run `make regress` before and after: every changed paragraph is looked at
-  (`output/regress/report.html`) before `make regress SAVE=1`. CI runs it from the saved pages in rtlbook-regress: after
-  an OCR change, `make regress-pages` too, and push that repository before this one. It is public: only
-  public-domain books go in, checked first (its `CLAUDE.md`).
+  (`output/regress/report.html`) before `make regress SAVE=1`. CI runs it from the saved pages in
+  `bench/regress/pages/`: after an OCR change, `make regress-pages` too, in the same commit.
+- **Saved pages** (`bench/regress/pages/`) are book text in this public repo: only public-domain books, checked before
+  every commit that adds or changes one. Its PDF is in `input/public-domain/` (never `input/test/`); the author died
+  70+ years ago, and so did every editor, translator or annotator whose text is on the saved pages (leave a later
+  edition's notes or index out by the page range in `bench/regress-books.json`); a reprint or plain retyping adds
+  nothing new; it's recorded in `input/BOOKS.md` and has its row, with the reason, in that folder's `README.md`. If
+  any of it is unknown, ask. Only what `make regress-pages` wrote: no PDFs, images or edits by hand.
 - Experiments go in `output/poc/<NN>-<name>/` (git-ignored); keep outcomes, with numbers, in `DESIGN.md` or
   `LESSONS.md`, never citing those folders.
 - `DESIGN.md` holds only the built (or dropped) engine; plans go in `ROADMAP.md` and move to `DESIGN.md` when shipped.

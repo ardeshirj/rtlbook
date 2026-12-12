@@ -1,0 +1,895 @@
+{
+ "name": "three-drops-1962",
+ "pdf": "three-drops-1962.pdf",
+ "pages": null,
+ "page_count": 177,
+ "digest": "2e9cddddd0ec51a40f81b7ad4f42930b5fe7f779744e0195fdacfb8352e2d7dd",
+ "saved_by": "0.16.0",
+ "kinds": [
+  {
+   "number": 1,
+   "kind": "scan",
+   "dpi": 150
+  },
+  {
+   "number": 2,
+   "kind": "scan",
+   "dpi": 487
+  },
+  {
+   "number": 3,
+   "kind": "scan",
+   "dpi": 494
+  },
+  {
+   "number": 4,
+   "kind": "scan",
+   "dpi": 490
+  },
+  {
+   "number": 5,
+   "kind": "scan",
+   "dpi": 490
+  },
+  {
+   "number": 6,
+   "kind": "scan",
+   "dpi": 491
+  },
+  {
+   "number": 7,
+   "kind": "scan",
+   "dpi": 489
+  },
+  {
+   "number": 8,
+   "kind": "scan",
+   "dpi": 489
+  },
+  {
+   "number": 9,
+   "kind": "scan",
+   "dpi": 487
+  },
+  {
+   "number": 10,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 11,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 12,
+   "kind": "scan",
+   "dpi": 480
+  },
+  {
+   "number": 13,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 14,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 15,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 16,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 17,
+   "kind": "scan",
+   "dpi": 480
+  },
+  {
+   "number": 18,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 19,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 20,
+   "kind": "scan",
+   "dpi": 491
+  },
+  {
+   "number": 21,
+   "kind": "scan",
+   "dpi": 487
+  },
+  {
+   "number": 22,
+   "kind": "scan",
+   "dpi": 487
+  },
+  {
+   "number": 23,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 24,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 25,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 26,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 27,
+   "kind": "scan",
+   "dpi": 483
+  },
+  {
+   "number": 28,
+   "kind": "scan",
+   "dpi": 481
+  },
+  {
+   "number": 29,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 30,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 31,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 32,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 33,
+   "kind": "scan",
+   "dpi": 480
+  },
+  {
+   "number": 34,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 35,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 36,
+   "kind": "scan",
+   "dpi": 483
+  },
+  {
+   "number": 37,
+   "kind": "scan",
+   "dpi": 486
+  },
+  {
+   "number": 38,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 39,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 40,
+   "kind": "scan",
+   "dpi": 486
+  },
+  {
+   "number": 41,
+   "kind": "scan",
+   "dpi": 486
+  },
+  {
+   "number": 42,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 43,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 44,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 45,
+   "kind": "scan",
+   "dpi": 488
+  },
+  {
+   "number": 46,
+   "kind": "scan",
+   "dpi": 486
+  },
+  {
+   "number": 47,
+   "kind": "scan",
+   "dpi": 487
+  },
+  {
+   "number": 48,
+   "kind": "scan",
+   "dpi": 486
+  },
+  {
+   "number": 49,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 50,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 51,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 52,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 53,
+   "kind": "scan",
+   "dpi": 483
+  },
+  {
+   "number": 54,
+   "kind": "scan",
+   "dpi": 486
+  },
+  {
+   "number": 55,
+   "kind": "scan",
+   "dpi": 479
+  },
+  {
+   "number": 56,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 57,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 58,
+   "kind": "scan",
+   "dpi": 483
+  },
+  {
+   "number": 59,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 60,
+   "kind": "scan",
+   "dpi": 489
+  },
+  {
+   "number": 61,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 62,
+   "kind": "scan",
+   "dpi": 487
+  },
+  {
+   "number": 63,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 64,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 65,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 66,
+   "kind": "scan",
+   "dpi": 481
+  },
+  {
+   "number": 67,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 68,
+   "kind": "scan",
+   "dpi": 490
+  },
+  {
+   "number": 69,
+   "kind": "scan",
+   "dpi": 487
+  },
+  {
+   "number": 70,
+   "kind": "scan",
+   "dpi": 487
+  },
+  {
+   "number": 71,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 72,
+   "kind": "scan",
+   "dpi": 488
+  },
+  {
+   "number": 73,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 74,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 75,
+   "kind": "scan",
+   "dpi": 481
+  },
+  {
+   "number": 76,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 77,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 78,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 79,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 80,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 81,
+   "kind": "scan",
+   "dpi": 492
+  },
+  {
+   "number": 82,
+   "kind": "scan",
+   "dpi": 481
+  },
+  {
+   "number": 83,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 84,
+   "kind": "scan",
+   "dpi": 479
+  },
+  {
+   "number": 85,
+   "kind": "scan",
+   "dpi": 486
+  },
+  {
+   "number": 86,
+   "kind": "scan",
+   "dpi": 487
+  },
+  {
+   "number": 87,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 88,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 89,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 90,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 91,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 92,
+   "kind": "scan",
+   "dpi": 483
+  },
+  {
+   "number": 93,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 94,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 95,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 96,
+   "kind": "scan",
+   "dpi": 488
+  },
+  {
+   "number": 97,
+   "kind": "scan",
+   "dpi": 489
+  },
+  {
+   "number": 98,
+   "kind": "scan",
+   "dpi": 487
+  },
+  {
+   "number": 99,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 100,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 101,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 102,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 103,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 104,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 105,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 106,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 107,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 108,
+   "kind": "scan",
+   "dpi": 486
+  },
+  {
+   "number": 109,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 110,
+   "kind": "scan",
+   "dpi": 487
+  },
+  {
+   "number": 111,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 112,
+   "kind": "scan",
+   "dpi": 483
+  },
+  {
+   "number": 113,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 114,
+   "kind": "scan",
+   "dpi": 479
+  },
+  {
+   "number": 115,
+   "kind": "scan",
+   "dpi": 481
+  },
+  {
+   "number": 116,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 117,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 118,
+   "kind": "scan",
+   "dpi": 481
+  },
+  {
+   "number": 119,
+   "kind": "scan",
+   "dpi": 481
+  },
+  {
+   "number": 120,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 121,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 122,
+   "kind": "scan",
+   "dpi": 486
+  },
+  {
+   "number": 123,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 124,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 125,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 126,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 127,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 128,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 129,
+   "kind": "scan",
+   "dpi": 488
+  },
+  {
+   "number": 130,
+   "kind": "scan",
+   "dpi": 483
+  },
+  {
+   "number": 131,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 132,
+   "kind": "scan",
+   "dpi": 481
+  },
+  {
+   "number": 133,
+   "kind": "scan",
+   "dpi": 481
+  },
+  {
+   "number": 134,
+   "kind": "scan",
+   "dpi": 481
+  },
+  {
+   "number": 135,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 136,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 137,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 138,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 139,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 140,
+   "kind": "scan",
+   "dpi": 481
+  },
+  {
+   "number": 141,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 142,
+   "kind": "scan",
+   "dpi": 486
+  },
+  {
+   "number": 143,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 144,
+   "kind": "scan",
+   "dpi": 478
+  },
+  {
+   "number": 145,
+   "kind": "scan",
+   "dpi": 486
+  },
+  {
+   "number": 146,
+   "kind": "scan",
+   "dpi": 490
+  },
+  {
+   "number": 147,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 148,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 149,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 150,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 151,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 152,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 153,
+   "kind": "scan",
+   "dpi": 483
+  },
+  {
+   "number": 154,
+   "kind": "scan",
+   "dpi": 485
+  },
+  {
+   "number": 155,
+   "kind": "scan",
+   "dpi": 487
+  },
+  {
+   "number": 156,
+   "kind": "scan",
+   "dpi": 486
+  },
+  {
+   "number": 157,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 158,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 159,
+   "kind": "scan",
+   "dpi": 479
+  },
+  {
+   "number": 160,
+   "kind": "scan",
+   "dpi": 479
+  },
+  {
+   "number": 161,
+   "kind": "scan",
+   "dpi": 486
+  },
+  {
+   "number": 162,
+   "kind": "scan",
+   "dpi": 488
+  },
+  {
+   "number": 163,
+   "kind": "scan",
+   "dpi": 488
+  },
+  {
+   "number": 164,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 165,
+   "kind": "scan",
+   "dpi": 481
+  },
+  {
+   "number": 166,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 167,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 168,
+   "kind": "scan",
+   "dpi": 483
+  },
+  {
+   "number": 169,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 170,
+   "kind": "scan",
+   "dpi": 484
+  },
+  {
+   "number": 171,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 172,
+   "kind": "scan",
+   "dpi": 478
+  },
+  {
+   "number": 173,
+   "kind": "scan",
+   "dpi": 479
+  },
+  {
+   "number": 174,
+   "kind": "scan",
+   "dpi": 482
+  },
+  {
+   "number": 175,
+   "kind": "scan",
+   "dpi": 481
+  },
+  {
+   "number": 176,
+   "kind": "scan",
+   "dpi": 489
+  },
+  {
+   "number": 177,
+   "kind": "scan",
+   "dpi": 150
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "number": 9,
+ "route": "ocr",
+ "width": 2480,
+ "height": 3507,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [],
+ "lines": [
+  {"text": "ر۹", "bbox": [2038, 258, 2069, 329], "conf": 0.0, "heading": false, "id": null},
+  {"text": "بدراژر او صن دیگل وودهم را (ز جرگ آد ها» از رکه", "bbox": [237, 274, 1967, 487], "conf": 0.0, "heading": false, "id": null},
+  {"text": "اجمقه و ز سبخت‌ها یک‌ای بیرون کشیدم و برای قراملوتی", "bbox": [238, 452, 2063, 669], "conf": 0.0, "heading": false, "id": null},
+  {"text": "ببتراس و کما یناه ردم - رندگی من تام دوز", "bbox": [165, 632, 2055, 766], "conf": 0.0, "heading": false, "id": null},
+  {"text": "سپان چمار دیوار اط قلتیم بیلا نت و میگلذرد - سبزتاسر", "bbox": [223, 724, 2053, 939], "conf": 0.0, "heading": false, "id": null},
+  {"text": "وررکی مرال! ار ربوا و گلز ده ات", "bbox": [688, 923, 2039, 1008], "conf": 0.0, "heading": false, "id": null},
+  {"text": "تمام روار تنخو لیات من ادفاسی روی چله", "bbox": [249, 993, 1688, 1152], "conf": 0.0, "heading": false, "id": null},
+  {"text": "قلمدان بود - هر وقم وشف مقاسی روی جلدتمهان", "bbox": [222, 1140, 2066, 1311], "conf": 0.0, "heading": false, "id": null},
+  {"text": "و اسسمال خرو ب و عر یاک هیشد و خخلی مهنیک", "bbox": [177, 1246, 2043, 1434], "conf": 0.0, "heading": false, "id": null},
+  {"text": "نقاسعتی رودوی قلمران را اجیا ر کرده بودم رای اینله", "bbox": [236, 1386, 2100, 1571], "conf": 0.0, "heading": false, "id": null},
+  {"text": "خودم را لیه بلنم و برای اینکه و قت را بکشتم.", "bbox": [196, 1536, 2034, 1725], "conf": 0.0, "heading": false, "id": null},
+  {"text": "محلیسی کلت و آرام دور از آشوب و جتنیالی زتو گی مردح", "bbox": [165, 1742, 2024, 1963], "conf": 0.0, "heading": false, "id": null},
+  {"text": "واقح رت ره - ا طراف آن ا لا محن ا و دور تش خراو است", "bbox": [227, 1934, 2030, 2124], "conf": 0.0, "heading": false, "id": null},
+  {"text": "فقط از انظطف خیهق خد نرهای گلی وسری ورده", "bbox": [243, 2068, 2027, 2207], "conf": 0.0, "heading": false, "id": null},
+  {"text": "سدا ات وخهم خروع میشود - میرانم این جاه را", "bbox": [213, 2216, 2024, 2363], "conf": 0.0, "heading": false, "id": null},
+  {"text": "ام مجنون بیاکج سلیقه ده چه دقیانوس ا خثه»", "bbox": [213, 2297, 1946, 2514], "conf": 0.0, "heading": false, "id": null},
+  {"text": "پ چشمم جم خشود بلله فشار آه را روی دو ک", "bbox": [192, 2629, 2020, 2789], "conf": 0.0, "heading": false, "id": null},
+  {"text": "خوم حن میکنیم -یانه ای لَه فخط روی قلر انهای قرم", "bbox": [183, 2726, 2021, 2907], "conf": 0.0, "heading": false, "id": null},
+  {"text": "زمبست نفاسی آرده بارنئد .", "bbox": [830, 2880, 1922, 3021], "conf": 0.0, "heading": false, "id": null},
+  {"text": "ا نر م", "bbox": [1762, 1454, 1942, 1520], "conf": 0.0, "heading": false, "id": null},
+  {"text": "گع", "bbox": [1631, 1520, 1776, 1653], "conf": 0.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

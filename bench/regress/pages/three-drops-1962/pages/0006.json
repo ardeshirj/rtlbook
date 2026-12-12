@@ -1,0 +1,25 @@
+{
+ "number": 6,
+ "route": "ocr",
+ "width": 2161,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [],
+ "lines": [
+  {"text": "۱۴ - زندوهومن یسن", "bbox": [1325, 434, 1770, 487], "conf": 74.0, "heading": false, "id": null},
+  {"text": "تهران ۱۳۲۳", "bbox": [394, 421, 652, 482], "conf": 100.0, "heading": false, "id": null},
+  {"text": "( و « کارنامه اردشیر پایکان » تهران ۱۳۲۲ )", "bbox": [712, 544, 1625, 618], "conf": 64.0, "heading": false, "id": null},
+  {"text": "۱۵ - حاجی آقا", "bbox": [1434, 668, 1769, 747], "conf": 98.0, "heading": false, "id": null},
+  {"text": "تهران ۱۳۲۴", "bbox": [393, 677, 654, 738], "conf": 100.0, "heading": false, "id": null},
+  {"text": "۱۶ - گروه محکومین ( با حسن قالمیان )", "bbox": [944, 787, 1770, 865], "conf": 82.0, "heading": false, "id": null},
+  {"text": "تهران ۱۳۲۷", "bbox": [393, 797, 655, 860], "conf": 100.0, "heading": false, "id": null},
+  {"text": "۱۷ - مسخ ( با حین قائمیان )", "bbox": [1224, 917, 1770, 986], "conf": 73.0, "heading": false, "id": null},
+  {"text": "تهران ۱۳۳۴", "bbox": [393, 908, 655, 973], "conf": 100.0, "heading": false, "id": null},
+  {"text": "۱۸ - مجموعه نوشته های پراکنده", "bbox": [1033, 1021, 1770, 1097], "conf": 99.0, "heading": false, "id": null},
+  {"text": "تهران ۱۳۳۴", "bbox": [392, 1027, 652, 1093], "conf": 100.0, "heading": false, "id": null},
+  {"text": "( شامل داستانها ، ترجمه ها ، مقاله ها و جزوه های گوناگون )", "bbox": [517, 1125, 1526, 1169], "conf": 97.0, "heading": false, "id": null},
+  {"text": "۱۹ - توپ مرواری", "bbox": [1377, 1222, 1770, 1287], "conf": 98.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

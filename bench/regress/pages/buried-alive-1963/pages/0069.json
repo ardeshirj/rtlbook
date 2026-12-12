@@ -1,0 +1,20 @@
+{
+ "number": 69,
+ "route": "ocr",
+ "width": 2197,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [[291, 361, 1907, 370], [289, 464, 1908, 471]],
+ "lines": [
+  {"text": "۷۲زنده بگور", "bbox": [998, 382, 1835, 440], "conf": 95.0, "heading": false, "id": null},
+  {"text": "نداشتم ، شاید یک دقیقه نگذشت که دو باره بخودم آمدم اما", "bbox": [343, 507, 1851, 606], "conf": 100.0, "heading": false, "id": null},
+  {"text": "مظهر آهورامزدا را پرستیدم - همانطوریکه شاید پادشاهان قدیم", "bbox": [342, 630, 1857, 726], "conf": 99.0, "heading": false, "id": null},
+  {"text": "ایران آتش را میپرستیدند ، در همان دقیقه من آتشپرست بودم.", "bbox": [346, 741, 1853, 834], "conf": 100.0, "heading": false, "id": null},
+  {"text": "حالا تو هرچه میخواهی دربارهٔ من فکر بکن . شاید هم سستی", "bbox": [341, 860, 1857, 951], "conf": 98.0, "heading": false, "id": null},
+  {"text": "و ناتوانی آدمیزاد است ! .", "bbox": [1255, 968, 1859, 1056], "conf": 100.0, "heading": false, "id": null},
+  {"text": "تهران ۱۵ مردادماه ۱۳۰۹", "bbox": [437, 1093, 979, 1149], "conf": 100.0, "heading": false, "id": null},
+  {"text": "شگهی", "bbox": [1015, 1567, 1176, 1729], "conf": 0.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

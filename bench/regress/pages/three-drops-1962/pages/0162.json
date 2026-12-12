@@ -1,0 +1,13 @@
+{
+ "number": 162,
+ "route": "ocr",
+ "width": 2161,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [],
+ "lines": [
+  {"text": "گجسته دژ", "bbox": [907, 1595, 1253, 1678], "conf": 100.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

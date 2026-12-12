@@ -1,0 +1,65 @@
+{
+ "name": "tomorrow-2006",
+ "pdf": "tomorrow-2006.pdf",
+ "pages": null,
+ "page_count": 11,
+ "digest": "0205c73423a3988ec85b3be6820fadcf5c180a891b1bfe044f3a4606f0ab6491",
+ "saved_by": "0.16.0",
+ "kinds": [
+  {
+   "number": 1,
+   "kind": "exported",
+   "dpi": null
+  },
+  {
+   "number": 2,
+   "kind": "exported",
+   "dpi": null
+  },
+  {
+   "number": 3,
+   "kind": "exported",
+   "dpi": null
+  },
+  {
+   "number": 4,
+   "kind": "exported",
+   "dpi": null
+  },
+  {
+   "number": 5,
+   "kind": "exported",
+   "dpi": null
+  },
+  {
+   "number": 6,
+   "kind": "exported",
+   "dpi": null
+  },
+  {
+   "number": 7,
+   "kind": "exported",
+   "dpi": null
+  },
+  {
+   "number": 8,
+   "kind": "exported",
+   "dpi": null
+  },
+  {
+   "number": 9,
+   "kind": "exported",
+   "dpi": null
+  },
+  {
+   "number": 10,
+   "kind": "exported",
+   "dpi": null
+  },
+  {
+   "number": 11,
+   "kind": "exported",
+   "dpi": null
+  }
+ ]
+}
