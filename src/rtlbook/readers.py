@@ -270,9 +270,11 @@ def _name_in_file(path: str) -> str:
 
 @functools.lru_cache
 def _model_name(path: str, mtime_ns: int) -> str:  # by the file's time too: a model replaced is asked again
+    import multiprocessing
     from concurrent.futures import ProcessPoolExecutor
 
-    with ProcessPoolExecutor(1) as ex:
+    # spawned, not forked: a fresh process, whatever threads this one holds (a reader already loaded, as in bench)
+    with ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn")) as ex:
         return ex.submit(_name_in_file, path).result()
 
 

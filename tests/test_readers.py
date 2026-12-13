@@ -75,3 +75,17 @@ def test_a_model_is_named_by_its_file(tmp_path):
 @pytest.mark.skipif(not MODEL.exists(), reason="ParisaOCR's model is in rtlbook's image")
 def test_the_reader_carries_its_models_name():
     assert ParisaOCR().name == ParisaOCR.model_name()
+
+
+@pytest.mark.skipif(not (ParisaOCR.folder() / "parisaocr.onnx").exists(), reason="needs ParisaOCR's model (the image)")
+def test_the_model_name_is_asked_without_forking_a_threaded_process():
+    import warnings
+
+    from rtlbook import readers
+
+    ParisaOCR()  # ONNX Runtime loaded here: its threads stay in this process
+    readers._model_name.cache_clear()
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        assert ParisaOCR.model_name() == ParisaOCR.NAME
+    assert not [w for w in caught if "fork()" in str(w.message)]
