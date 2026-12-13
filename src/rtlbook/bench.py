@@ -28,9 +28,8 @@ from pathlib import Path
 
 from PIL import Image
 
-from rtlbook import __version__, evaluate, joined, pdf, pipeline
+from rtlbook import __version__, book, evaluate, pdf, pipeline
 from rtlbook.doctype import document_type, page_kind
-from rtlbook.layout import drop_slivers, reading_order
 from rtlbook.readers import Reader
 
 ZWNJ = "\u200c"
@@ -127,27 +126,20 @@ def _document(pdf_path: Path, numbers: list[int]) -> str:
     return document_type([page_kind(pdf.page_info(doc, n - 1)) for n in numbers]).kind
 
 
-def _ocr(pdf_path: Path, numbers: list[int], jobs: int) -> tuple[list, str]:
-    """The pages as `convert` reads them (its reader chosen by document type), and that reader."""
-    reader = pipeline.reader_for("auto", _document(pdf_path, numbers))
+def _read(pdf_path: Path, numbers: list[int], jobs: int, find_notes: bool = False) -> tuple[list, str, int | None]:
+    """The pages as `convert` reads them (its reader chosen by document type) and takes them on (book.lay_out,
+    book.fix_words: joined words split in a scan only, no half-spaces); that reader; the words split."""
+    document = _document(pdf_path, numbers)
+    reader = pipeline.reader_for("auto", document)
     with tempfile.TemporaryDirectory() as cache:
         pages = pipeline.extract_pages(pdf_path, numbers, Path(cache), pipeline.OcrSettings(reader=reader), jobs)
-    drop_slivers(pages)
-    return pages, reader
-
-
-def _split_joined(pdf_path: Path, pages: list) -> int | None:
-    """As `convert`: joined words split in a scan only (None otherwise, or without the word lists)."""
-    if _document(pdf_path, [p.number for p in pages]) != "scan":
-        return None
-    return joined.split_pages(pages)
+    book.lay_out(pages, find_notes)
+    split, _ = book.fix_words(pages, split_joined=document == "scan", half_spaces=False)
+    return pages, reader, split
 
 
 def score_pages(pdf_path: Path, refs: dict[int, str], jobs: int) -> dict:
-    pages, reader = _ocr(pdf_path, sorted(refs), jobs)
-    for page in pages:
-        page.lines = reading_order(page.lines)
-    split = _split_joined(pdf_path, pages)
+    pages, reader, split = _read(pdf_path, sorted(refs), jobs)
     total = {"ref_chars": 0, "char_errors": 0, "line_ref_chars": 0, "line_char_errors": 0, "missing_lines": 0,
              "extra_ocr_lines": 0}
     ref_lines = sp_errors = sp_gaps = 0
@@ -170,10 +162,7 @@ def score_pages(pdf_path: Path, refs: dict[int, str], jobs: int) -> dict:
 def score_exported(pdf_path: Path, reference: Path, jobs: int) -> dict:
     from rtlbook.text import build_paragraphs
 
-    pages, reader = _ocr(pdf_path, list(range(1, len(pdf.open_book(pdf_path)) + 1)), jobs)
-    for page in pages:
-        page.lines = reading_order(page.lines)
-    split = _split_joined(pdf_path, pages)
+    pages, reader, split = _read(pdf_path, list(range(1, len(pdf.open_book(pdf_path)) + 1)), jobs)
     text = "\n".join(p.text for p in build_paragraphs(pages))
     ref = reference.read_text(encoding="utf-8")
     r = evaluate.compare(ref, text)
@@ -187,14 +176,10 @@ def score_notes(pdf_path: Path, truth: dict, jobs: int) -> dict:
     """Footnotes on pages marked by hand (tests/data/golestan): the pages through `convert`'s own reading, notes
     found and split, marks found in the text. A mark is right when it is the note's and follows the word marked (its
     letters, allowing for a misread one); a note with two marks counts both."""
-    from rtlbook.notes import NOTEREF, find_notes, is_ref, mark_refs
+    from rtlbook.notes import NOTEREF, is_ref, mark_refs
 
-    pages, reader = _ocr(pdf_path, sorted(int(n) for n in truth), jobs)
-    for page in pages:
-        page.lines = reading_order(page.lines)
-    _split_joined(pdf_path, pages)
-    find_notes(pages)
-    book = mark_refs(pages)
+    pages, reader, _ = _read(pdf_path, sorted(int(n) for n in truth), jobs, find_notes=True)
+    marked = mark_refs(pages)
     found = {}  # page: [(note number, the word before its mark)]
     for page in pages:
         for ln in page.lines:
@@ -203,7 +188,7 @@ def score_notes(pdf_path: Path, truth: dict, jobs: int) -> dict:
                 for at, ch in enumerate(w):
                     if is_ref(ch):
                         before = w[:at] or (words[i - 1] if i else "")
-                        found.setdefault(page.number, []).append((book[ord(ch) - NOTEREF].number, before))
+                        found.setdefault(page.number, []).append((marked[ord(ch) - NOTEREF].number, before))
     letters = lambda w: "".join(evaluate.words(w))
     same = lambda a, b: letters(a).endswith(letters(b)) or \
         difflib.SequenceMatcher(None, letters(a)[-len(letters(b)) - 2:], letters(b)).ratio() >= 0.75
@@ -211,7 +196,7 @@ def score_notes(pdf_path: Path, truth: dict, jobs: int) -> dict:
                            "marks_extra"), 0)
     for n, want in truth.items():
         n = int(n)
-        numbers = {b.number for b in book if b.page == n and b.number is not None}
+        numbers = {b.number for b in marked if b.page == n and b.number is not None}
         score["notes"] += len(want["notes"])
         score["notes_found"] += len(numbers & set(want["notes"]))
         score["notes_extra"] += len(numbers - set(want["notes"]))

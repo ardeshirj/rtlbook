@@ -3,7 +3,6 @@ from __future__ import annotations
 import collections
 import json
 import os
-import re
 import sys
 import time
 import uuid
@@ -137,9 +136,8 @@ def convert(
     half_spaces: Annotated[bool, typer.Option(help="Make the space before an ending (the plural -ha, -tar) or after a prefix (mi-, bi-) a half-space, as Farsi is spelled today")] = True,
 ) -> None:
     """Convert a PDF into an RTL EPUB 3."""
-    from rtlbook import epub, fromset, frontmatter, halfspace, joined, layout, notes, readers, text
-    from rtlbook.pipeline import (OcrSettings, claim_cache, extract_pages, reader_for, saved_pages, saved_source,
-                                  split_sections)
+    from rtlbook import book, epub, fromset, frontmatter, notes, readers
+    from rtlbook.pipeline import OcrSettings, claim_cache, extract_pages, reader_for, saved_pages, saved_source
     from rtlbook.validate import epubcheck
 
     timings: dict[str, float] = {}
@@ -213,10 +211,7 @@ def convert(
                 pdf_path, numbers, work / "pages", OcrSettings(dpi, lang, psm, binarize, crop, read_with), max(1, jobs),
                 done)
     timings["extract"] = time.perf_counter() - t0
-    slivers = layout.drop_slivers(page_results)  # letters' tails or a frame found as a line
-    for p in page_results:  # side-by-side lines (two-column verse) read row by row, right to left
-        p.lines = layout.reading_order(p.lines)
-    note_pages = notes.find_notes(page_results)  # each page's footnote block, out of its text
+    slivers, note_pages = book.lay_out(page_results)
 
     # Raw per-page text, handy for reviewing OCR output
     with open(work / "pages.txt", "w", encoding="utf-8") as f:
@@ -229,9 +224,9 @@ def convert(
 
     t0 = time.perf_counter()
     scan = document_type(kinds).kind == "scan"  # an exported PDF's gaps are the ones typed
-    split = joined.split_pages(page_results) if split_joined and scan and not lines and lang.startswith("fas") else None
-    timings["joined"] = time.perf_counter() - t0
-    halves = halfspace.join_pages(page_results) if half_spaces and lang.startswith("fas") else None
+    split, halves = book.fix_words(page_results, split_joined and scan and not lines and lang.startswith("fas"),
+                                   half_spaces and lang.startswith("fas"))
+    timings["joined"] = time.perf_counter() - t0  # and the half-spaces, a few milliseconds
 
     found_title, found_author = frontmatter.guess_title_author(page_results)
     title_from = "--title" if title else "title page" if found_title else "file name"
@@ -242,20 +237,11 @@ def convert(
                   + ("" if title_from == "--title" and author_from == "--author" else " [dim]Use --title/--author to change.[/]"))
 
     t0 = time.perf_counter()
-    book_notes = notes.mark_refs(page_results)  # note marks in the text, after the words are fixed (they need digits)
-    paras = text.build_paragraphs(page_results, re.compile(drop_lines) if drop_lines else None, min_line_conf,
-                                  ocr_fixes=not lines)  # checked text has no OCR misreads to fix
-    kept = {ord(c) - notes.NOTEREF for p in paras for c in p.text if notes.is_ref(c)}
-    for k, n in enumerate(book_notes):  # a mark on a line left out (a lone number read as a line of its own)
-        n.referenced = n.referenced and k in kept
-    if ed.get("quotes") == "paired":
-        for p in paras:
-            text.pair_quotes(p)
     digit_style = ("fa" if lang.startswith("fas") else "keep") if digits == "auto" else digits
-    text.apply_digits(paras, digit_style)
-    for n in book_notes if digit_style == "fa" else ():
-        n.text = text.persian_digits(n.text)
-    sections = split_sections(paras, chunk_pages)
+    built = book.build(page_results, drop=drop_lines, min_line_conf=min_line_conf,
+                       ocr_fixes=not lines,  # checked text has no OCR misreads to fix
+                       paired_quotes=ed.get("quotes") == "paired", digit_style=digit_style, chunk_pages=chunk_pages)
+    paras, sections, book_notes = built.paragraphs, built.sections, built.notes
     # The text as plain paragraphs, a note's mark as [^N] (evaluate.read_text leaves it out), and the notes: what
     # `rtlbook eval` scores and `rtlbook regress` compares
     mark = lambda c: f"[^{book_notes[ord(c) - notes.NOTEREF].number}]" if notes.is_ref(c) else c
