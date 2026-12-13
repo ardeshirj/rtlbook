@@ -220,14 +220,20 @@ def extract_pages(
 
     with ProcessPoolExecutor(max_workers=jobs, initializer=_init_worker, initargs=(str(pdf_path),)) as ex:
         futures = [ex.submit(_process_page, n, s) for n in todo]
+        failed = None
         for fut in as_completed(futures):  # each page cached as it's done: one failing doesn't lose the others
-            page = Page.from_dict(fut.result())
+            try:
+                page = Page.from_dict(fut.result())
+            except Exception as e:  # the others still read and cached; the first failure raised after them
+                failed = failed or e
+                continue
             _write_atomically(cache_dir / f"{page.number:04d}.json",
                               json.dumps(page.to_dict(), ensure_ascii=False, indent=1))
             results[page.number] = page
             if on_done:
                 on_done(page, False)
-
+    if failed:
+        raise failed
     return [results[n] for n in numbers]
 
 

@@ -60,6 +60,20 @@ def test_an_unreadable_cached_page_is_read_again(tmp_path):
     assert _cached_page(tmp_path / "0004.json").number == 4
 
 
+class Inline:  # the process pool, run in this process so a fake _process_page is used
+    def __init__(self, *a, **k): pass
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def submit(self, fn, *args):
+        from concurrent.futures import Future
+        f = Future()
+        try:
+            f.set_result(fn(*args))
+        except Exception as e:
+            f.set_exception(e)
+        return f
+
+
 def test_extract_pages_caches_each_page_once(tmp_path, monkeypatch):
     import rtlbook.pipeline as pl
     from rtlbook.model import Page
@@ -69,16 +83,6 @@ def test_extract_pages_caches_each_page_once(tmp_path, monkeypatch):
     def fake(number, settings):
         calls.append(number)
         return Page(number, "ocr", settings=settings).to_dict()
-
-    class Inline:  # the pool, run in this process so the fake is used
-        def __init__(self, *a, **k): pass
-        def __enter__(self): return self
-        def __exit__(self, *a): return False
-        def submit(self, fn, *args):
-            from concurrent.futures import Future
-            f = Future()
-            f.set_result(fn(*args))
-            return f
 
     monkeypatch.setattr(pl, "_process_page", fake)
     monkeypatch.setattr(pl, "ProcessPoolExecutor", Inline)
@@ -90,3 +94,21 @@ def test_extract_pages_caches_each_page_once(tmp_path, monkeypatch):
     assert calls == [1, 2, 2]  # only the damaged page read again
     pl.extract_pages(tmp_path / "x.pdf", [1, 2], tmp_path, pl.OcrSettings(psm=6), 1)
     assert calls == [1, 2, 2, 1, 2]  # other settings: both
+
+
+def test_a_failing_page_loses_no_other_page(tmp_path, monkeypatch):
+    import pytest
+
+    import rtlbook.pipeline as pl
+    from rtlbook.model import Page
+
+    def fake(number, settings):
+        if number == 1:
+            raise RuntimeError("page 1 can't be read")
+        return Page(number, "ocr", settings=settings).to_dict()
+
+    monkeypatch.setattr(pl, "_process_page", fake)
+    monkeypatch.setattr(pl, "ProcessPoolExecutor", Inline)
+    with pytest.raises(RuntimeError, match="page 1"):
+        pl.extract_pages(tmp_path / "x.pdf", [1, 2, 3], tmp_path, pl.OcrSettings(), 1)
+    assert sorted(f.name for f in tmp_path.glob("*.json")) == ["0002.json", "0003.json"]  # finished after it, kept
