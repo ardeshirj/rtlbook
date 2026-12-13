@@ -127,6 +127,8 @@ def test_repeated_quote_marks_dropped():
     assert run("«او «تو» گفت،", " ", "\ue000«و\ue001 رفت»") == "«او «تو» گفت، \ue000و\ue001 رفت»"
     # dialogue turns: after a sentence's end a « opens a new quotation (its » misread here)
     assert run("«کجا رفتی؟", " ", "«خانه بودم.»") == "«کجا رفتی؟ «خانه بودم.»"
+    # ...and so after a sentence's end followed by a footnote's mark (plane 15's private use area)
+    assert run("«کجا رفتی؟\U000f0000", " ", "«خانه بودم.»") == "«کجا رفتی؟\U000f0000 «خانه بودم.»"
     # a closed quotation, then another on the next line
     assert run("«بیا»", " ", "«برو»") == "«بیا» «برو»"
     # two lines with «, then the quotation goes on without: two printed paragraphs joined (a letter's greeting)

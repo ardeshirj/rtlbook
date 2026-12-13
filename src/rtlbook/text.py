@@ -160,7 +160,9 @@ def pair_quotes(p: Paragraph) -> None:
 
 _SENTENCE_END = tuple(".!?؟…")
 MIN_QUOTE_RUN = 3  # lines starting with « that are the repeating habit even where the quotation goes on without it
-_LINE_EDGE = " \t‌-"  # spaces, and private-use marks a caller put in the text (an annotation's spans)
+_PRIVATE_USE = "\ue000-\uf8ff\U000f0000-\U000fffff"  # marks a caller put in the text (an annotation's spans) and
+                                                    # note marks (notes.NOTEREF): not the text's own
+_LINE_EDGE = " \t\u200c" + _PRIVATE_USE  # spaces, half-spaces, and private-use marks (a caller's, note marks)
 
 
 def _bare(line: str) -> str:
@@ -441,8 +443,6 @@ def _line_pitch(pages: list[Page]) -> float | None:
 
 VERSE_SHORT = 0.06  # a verse line starts this share of the column's width or more from its left edge...
 VERSE_INSET = 0.04  # ...and ends this share or more before its right edge (prose lines after a paragraph's first start there)
-_PRIVATE_USE = "\ue000-\uf8ff\U000f0000-\U000fffff"  # marks a caller put in the text (an annotation's spans) and
-                                                    # note marks (notes.NOTEREF): not the text's own
 
 
 def _ends_sentence(text: str) -> bool:
