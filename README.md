@@ -121,7 +121,7 @@ Practical lessons and troubleshooting (OCR, EPUB, Docker on macOS) are in [LESSO
 |---|---|---|
 | `input/` | PDFs to convert. Copy them here, because the container can only see the repo folder | No, fully ignored |
 | `output/` | Results: `<name>.epub`, plus `<name>.rtlbook/`, the per-book work folder | No, fully ignored |
-| `output/<name>.rtlbook/` | OCR cache (`pages/*.json`), `pages.txt`, `paragraphs.txt`, `report.json`, `epubcheck.txt` | No |
+| `output/<name>.rtlbook/` | OCR cache (`pages/*.json`), `pages.txt`, `paragraphs.txt`, `notes.txt`, `report.json`, `epubcheck.txt` | No |
 
 `./rtlbook init` creates both folders (`convert` also creates `output/` if it's missing). Books can be
 copyrighted or private, so the folders and everything in them are git-ignored and never committed.
@@ -175,7 +175,8 @@ Typical real-world run (site credits on the title pages, extra front pages):
 ```
 
 `output/<name>.rtlbook/` keeps `pages/*.json` (per-page OCR with boxes and confidence),
-`pages.txt`, `paragraphs.txt`, `report.json` and `epubcheck.txt` for review.
+`pages.txt`, `paragraphs.txt` (a note's mark as `[^N]`), `notes.txt` (the footnotes, each with its page and
+number), `report.json` and `epubcheck.txt` for review.
 
 ## Measuring OCR accuracy
 
