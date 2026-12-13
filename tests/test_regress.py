@@ -82,7 +82,7 @@ def test_a_book_converted_from_its_saved_pages(tmp_path):
     assert "ما در خانه ماندیم" in (out / "w" / "paragraphs.txt").read_text("utf-8") and (out / "b.epub").exists()
     assert (out / "w" / "notes.txt").read_text("utf-8") == ""  # no notes in it
 
-    _saved_book(tmp_path / "c", {**cache_key(OcrSettings()), "columns": "an older rule"})  # the OCR changed since
+    _saved_book(tmp_path / "c", {**cache_key(OcrSettings()), "revision": 0})  # the OCR changed since
     r = CliRunner().invoke(app, ["convert", str(tmp_path / "c"), "-o", str(out / "c.epub"), "--work", str(out / "c")])
     assert r.exit_code == 2 and "other OCR settings" in r.output
 

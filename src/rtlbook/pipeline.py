@@ -18,10 +18,9 @@ _DOC = None  # the PDF, opened once per worker process
 _READERS: dict = {}  # line readers, made once per worker process
 PAGE = "page"  # the reader setting for whole pages read in Tesseract's one call
 LINE_PAD = (8, 12)  # pixels above and below, and at each end, around a cut line at 300 dpi (DESIGN.md §4.5)
-RULES = "found"  # printed rules found and kept in the page, the notes under the lowest read without it (0.14.0): pages
-                 # read before are read again
-COLUMNS = "line-height"  # a column gap counts by the line's height when the line has few gaps (0.15.0): pages read
-                         # before are read again
+OCR_REVISION = 1  # raised by any change to what a page's OCR finds or reads, here, in preprocess or ocr (a threshold,
+                  # a constant, a step): every cached and saved page is read again (DESIGN.md §3). A new Tesseract or
+                  # reader model needs none: cache_key holds their names and versions
 MIN_LINE_H, MAX_LINE_H = 12, 400  # pixels at 300 dpi: a shorter "line" is a speck, a taller one a picture
 
 
@@ -48,7 +47,7 @@ def _process_page(number: int, settings: dict) -> dict:
     page.width, page.height = img.size
     page.rules = preprocess.horizontal_rules(img if settings["binarize"] else preprocess.binarize(gray), settings["dpi"])
     rule = foot_rule(page.rules, page.height)
-    if settings.get("reader", PAGE) == PAGE:
+    if settings["reader"] == PAGE:
         page.lines = _with_foot(lambda im, psm: ocr.ocr_lines(im, settings["lang"], psm or settings["psm"]), img, rule,
                                 lambda ln: ln.bbox,
                                 lambda ln, dy: replace(ln, bbox=(ln.bbox[0], ln.bbox[1] + dy, ln.bbox[2], ln.bbox[3] + dy)))
@@ -123,12 +122,12 @@ def reader_for(choice: str, document: str, scan_reader: str = "parisaocr") -> st
 
 
 def cache_key(settings: OcrSettings) -> dict:
-    """What a page's OCR result depends on, kept in it: a page read with other settings is read again."""
-    s = {"route": "ocr", "dpi": settings.dpi, "lang": settings.lang, "psm": settings.psm,
-         "binarize": settings.binarize, "crop": settings.crop, "rules": RULES, "columns": COLUMNS}
-    if settings.reader != PAGE:  # pages cached before the slot existed stay valid for PAGE
-        s["reader"] = settings.reader
-    return s
+    """What a page's OCR result depends on, kept in it: the settings, the engine's OCR_REVISION, and what found and
+    read the lines, by name and version (readers.describe: Tesseract's version, the reader's model). A page read
+    otherwise is read again."""
+    return {"route": "ocr", "dpi": settings.dpi, "lang": settings.lang, "psm": settings.psm,
+            "binarize": settings.binarize, "crop": settings.crop, "reader": settings.reader,
+            "revision": OCR_REVISION, **readers.describe(settings.reader, settings.lang)}
 
 
 SOURCE = "source.json"  # in a folder of saved pages: what the PDF would tell (saved_source)
