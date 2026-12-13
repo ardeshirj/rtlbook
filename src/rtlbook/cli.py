@@ -104,6 +104,9 @@ def inspect(
         json_out.write_text(json.dumps([k.__dict__ for k in kinds], indent=1), encoding="utf-8")
 
 
+COVER_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}  # --cover: suffix to media type
+
+
 @app.command()
 def convert(
     pdf_path: Annotated[Path, typer.Argument(exists=True, help=INPUT_HELP + ", or a folder of its saved pages "
@@ -149,6 +152,9 @@ def convert(
         if progress == "json":
             print(json.dumps(event, ensure_ascii=False), file=sys.stderr, flush=True)
 
+    if cover and cover.suffix.lower() not in COVER_TYPES:  # before the OCR: another type fails epubcheck at the end
+        console.print(f"[red]--cover {cover.name}: a PNG or JPEG image ({', '.join(COVER_TYPES)})[/]")
+        raise typer.Exit(2)
     saved = saved_source(pdf_path) if pdf_path.is_dir() else None  # its saved pages, in place of the PDF
     if pdf_path.is_dir() and (not saved or lines):
         console.print(f"[red]{pdf_path} is a folder: a PDF, or a folder of saved pages (with source.json) without "
@@ -255,7 +261,7 @@ def convert(
 
     cover_img = None
     if cover:
-        cover_img = (cover.read_bytes(), "image/png" if cover.suffix.lower() == ".png" else "image/jpeg")
+        cover_img = (cover.read_bytes(), COVER_TYPES[cover.suffix.lower()])
     elif not no_cover and not saved:
         cover_img = pdf.largest_image(pdf.open_book(pdf_path), 0)
 

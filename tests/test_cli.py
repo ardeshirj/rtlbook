@@ -63,3 +63,11 @@ def test_convert_reads_again_the_pages_of_another_pdf(tmp_path, monkeypatch):
     assert convert(360) == 0
     assert convert() == 1  # the same PDF: its page reused
     assert convert(360) == 0  # another PDF under the same name: read again
+
+
+def test_a_cover_of_another_type_is_refused_before_the_ocr(tmp_path):
+    (tmp_path / "cover.webp").write_bytes(b"RIFF")
+    (tmp_path / "book.pdf").write_bytes(b"not read")
+    r = CliRunner().invoke(app, ["convert", str(tmp_path / "book.pdf"), "--cover", str(tmp_path / "cover.webp"),
+                                 "-o", str(tmp_path / "book.epub")])
+    assert r.exit_code == 2 and "PNG or JPEG" in r.output  # the PDF isn't even opened
