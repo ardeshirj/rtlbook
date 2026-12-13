@@ -189,8 +189,9 @@ def _cached_page(f: Path) -> Page | None:
 
 
 def _write_atomically(f: Path, text: str) -> None:
-    """Write the whole file or nothing: a run stopped while writing leaves the old file, or none."""
-    tmp = f.with_name(f.name + ".tmp")
+    """Write the whole file or nothing: a run stopped while writing leaves the old file, or none. The temporary name is
+    the process's own, so two runs on one work folder don't take each other's file."""
+    tmp = f.with_name(f"{f.name}.{os.getpid()}.tmp")
     tmp.write_text(text, encoding="utf-8")
     os.replace(tmp, f)
 
