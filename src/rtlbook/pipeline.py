@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import time
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
@@ -178,6 +179,22 @@ def claim_cache(cache_dir: Path, digest: str) -> int:
     return removed
 
 
+def _cached_page(f: Path) -> Page | None:
+    """A cached page, or None when there is none or it can't be read (cut short by an interrupted run, or written by
+    another version of rtlbook): such a page is read again."""
+    try:
+        return Page.from_dict(json.loads(f.read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError, KeyError):
+        return None
+
+
+def _write_atomically(f: Path, text: str) -> None:
+    """Write the whole file or nothing: a run stopped while writing leaves the old file, or none."""
+    tmp = f.with_name(f.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, f)
+
+
 def extract_pages(
     pdf_path: Path,
     numbers: list[int],
@@ -193,23 +210,20 @@ def extract_pages(
     s = cache_key(settings)
 
     for number in numbers:
-        f = cache_dir / f"{number:04d}.json"
-        if f.exists():
-            cached = Page.from_dict(json.loads(f.read_text(encoding="utf-8")))
-            if cached.settings == s:
-                results[number] = cached
-                if on_done:
-                    on_done(cached, True)
-                continue
+        cached = _cached_page(cache_dir / f"{number:04d}.json")
+        if cached is not None and cached.settings == s:
+            results[number] = cached
+            if on_done:
+                on_done(cached, True)
+            continue
         todo.append(number)
 
     with ProcessPoolExecutor(max_workers=jobs, initializer=_init_worker, initargs=(str(pdf_path),)) as ex:
         futures = [ex.submit(_process_page, n, s) for n in todo]
-        for fut in futures:
+        for fut in as_completed(futures):  # each page cached as it's done: one failing doesn't lose the others
             page = Page.from_dict(fut.result())
-            (cache_dir / f"{page.number:04d}.json").write_text(
-                json.dumps(page.to_dict(), ensure_ascii=False, indent=1), encoding="utf-8"
-            )
+            _write_atomically(cache_dir / f"{page.number:04d}.json",
+                              json.dumps(page.to_dict(), ensure_ascii=False, indent=1))
             results[page.number] = page
             if on_done:
                 on_done(page, False)

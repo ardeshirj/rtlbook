@@ -46,3 +46,47 @@ def test_a_cache_from_before_the_check_is_kept(tmp_path):
 
     (tmp_path / "0001.json").write_text("{}", encoding="utf-8")
     assert claim_cache(tmp_path, "aaa") == 0 and (tmp_path / "0001.json").exists()
+
+
+def test_an_unreadable_cached_page_is_read_again(tmp_path):
+    from rtlbook.pipeline import _cached_page
+
+    (tmp_path / "0001.json").write_text('{"number": 1,', encoding="utf-8")  # cut short by an interrupted run
+    assert _cached_page(tmp_path / "0001.json") is None
+    (tmp_path / "0002.json").write_text('{"number": 2, "route": "ocr", "lines": [], "new_field": 1}', encoding="utf-8")
+    assert _cached_page(tmp_path / "0002.json") is None  # written by another version
+    assert _cached_page(tmp_path / "0003.json") is None  # none
+    (tmp_path / "0004.json").write_text('{"number": 4, "route": "ocr", "lines": []}', encoding="utf-8")
+    assert _cached_page(tmp_path / "0004.json").number == 4
+
+
+def test_extract_pages_caches_each_page_once(tmp_path, monkeypatch):
+    import rtlbook.pipeline as pl
+    from rtlbook.model import Page
+
+    calls = []
+
+    def fake(number, settings):
+        calls.append(number)
+        return Page(number, "ocr", settings=settings).to_dict()
+
+    class Inline:  # the pool, run in this process so the fake is used
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def submit(self, fn, *args):
+            from concurrent.futures import Future
+            f = Future()
+            f.set_result(fn(*args))
+            return f
+
+    monkeypatch.setattr(pl, "_process_page", fake)
+    monkeypatch.setattr(pl, "ProcessPoolExecutor", Inline)
+    settings = pl.OcrSettings()
+    pl.extract_pages(tmp_path / "x.pdf", [1, 2], tmp_path, settings, 1)
+    assert calls == [1, 2] and not list(tmp_path.glob("*.tmp"))
+    (tmp_path / "0002.json").write_text('{"number": 2,', encoding="utf-8")
+    pl.extract_pages(tmp_path / "x.pdf", [1, 2], tmp_path, settings, 1)
+    assert calls == [1, 2, 2]  # only the damaged page read again
+    pl.extract_pages(tmp_path / "x.pdf", [1, 2], tmp_path, pl.OcrSettings(psm=6), 1)
+    assert calls == [1, 2, 2, 1, 2]  # other settings: both
