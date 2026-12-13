@@ -4,7 +4,7 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
-## 0.16.1 (not released yet)
+## 0.16.1 (2026-12-12)
 - **A short running head misread by one letter is removed.** Heads of 3–5 letters (a story's title, "تجلی") had no
   allowance for OCR variants, so one read with a letter wrong ("نجلی" beside its page number) stayed in the text and
   joined the next paragraph. Now a one-letter difference is allowed for them only on the page's outermost top or
