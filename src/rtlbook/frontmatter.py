@@ -17,7 +17,7 @@ from rtlbook.text import normalize_text, sparse_pages
 CREDITS = re.compile(r"الکترونیک|وب ?لاگ|وب ?گاه|اهتمام|تهیه|توسط|نشر|ناشر|چاپ|جایزه|کتابخانه|سایت|تایپ|تنظیم|"
                      r"تبدیل|کاری از|صفحه ?آرایی|ویراست|www|http|\.com", re.I)
 TITLE_MARK = re.compile(r"^(?:نام کتاب|عنوان(?: کتاب)?)\s*[:：]\s*(.+)$")
-AUTHOR_MARK = re.compile(r"^(?:نوشته(?:‌?ی|ٔ)?|نویسنده|اثر|به قلم|سروده(?:‌?ی)?)\s*[:：]?\s*(.+)$")
+AUTHOR_MARK = re.compile(r"^(?:نوشته(?:\u200c?ی|\u0654)?|نویسنده|اثر|به قلم|سروده(?:\u200c?ی)?)\s*[:：]?\s*(.+)$")
 INITIAL_NAME = re.compile(rf"^[{ARABIC_LETTERS}]\s*\.\s*\S")  # "م. مودب‌پور": a pen name, not a title
 LARGE = 1.5  # times the book's usual line height
 MIN_CONF = 40

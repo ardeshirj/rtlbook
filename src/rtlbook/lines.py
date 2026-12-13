@@ -22,7 +22,7 @@ RULES = 3  # version of the transcription rules (docs/TRAINING-DATA.md); stored 
 FLAG_CONF = 60  # words OCR'd below this confidence are flagged even when they are real words
 GAP_SPLIT = 2.5  # a gap wider than this many word heights splits a line (page number and running title)
 MIN_LINE_H = 12  # px at 300 dpi: shorter "lines" are specks
-WORD_CHARS = re.compile(r"[؀-ۿ0-9۰-۹]")
+WORD_CHARS = re.compile(r"[\u0600-\u06ff0-9۰-۹]")
 
 
 def page_numbers(spec: str) -> list[int]:

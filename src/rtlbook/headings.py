@@ -33,7 +33,7 @@ def _ordinals() -> dict[str, int]:
 
 
 ORDINALS = _ordinals()
-_ORDINALS_NOSPACE = {k.replace(" ", "").replace("‌", ""): (k, v) for k, v in ORDINALS.items()}
+_ORDINALS_NOSPACE = {k.replace(" ", "").replace("\u200c", ""): (k, v) for k, v in ORDINALS.items()}
 
 
 def _edit_distance(a: str, b: str, limit: int) -> int:
@@ -52,14 +52,14 @@ def _edit_distance(a: str, b: str, limit: int) -> int:
 
 def match_heading(text: str) -> str | None:
     """Return the canonical heading ("فصل دوازدهم", "فصل ۳") or None."""
-    text = re.sub(r"[\s‌:.\-–—ـ]+$", "", text.strip())
+    text = re.sub(r"[\s\u200c:.\-–—ـ]+$", "", text.strip())
     toks = text.split()
     if not 2 <= len(toks) <= 5 or re.search(r"[!?؟«»،,]", text):
         return None
     keyword = next((k for k in KEYWORDS if _edit_distance(toks[0], k, 1) <= (1 if k == "فصل" else 0)), None)
     if not keyword:
         return None
-    rest = "".join(toks[1:]).replace("‌", "")
+    rest = "".join(toks[1:]).replace("\u200c", "")
     if rest.translate(TO_LATIN_DIGITS).isdigit():
         return f"{keyword} {rest}"
     best, best_d = None, 99

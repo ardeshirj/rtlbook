@@ -22,7 +22,7 @@ SHAPES = {
     **dict.fromkeys("کگك", "k"), **dict.fromkeys("اآأإ", "a"), **dict.fromkeys("هةۀ", "o"),
     **dict.fromkeys("وؤ", "w"), "ل": "l", "م": "m",
 }
-MARKS = re.compile("[ً-ٰٟـ‌‍]")  # vowel marks, hamza above, tatweel, ZWNJ/ZWJ
+MARKS = re.compile("[\u064b-\u065f\u0670ـ\u200c\u200d]")  # vowel marks, hamza above, tatweel, ZWNJ/ZWJ
 NOT_LETTERS = re.compile(r"[^ء-غف-يپچژکگیۀ]")
 
 

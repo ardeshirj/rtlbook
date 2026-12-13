@@ -27,7 +27,7 @@ _LETTER_MAP = str.maketrans({
     "ـ": None,  # tatweel
     "ۀ": "هٔ",  # the ezafe after heh: heh + hamza above, as typed (TRAINING-DATA.md, rule 3) and in every font
 })
-_HEH_ZWNJ_HAMZA = re.compile("ه‌+ٔ")
+_HEH_ZWNJ_HAMZA = re.compile("ه\u200c+\u0654")
 
 TERMINAL = tuple(".!?؟:…»\"'")
 # Dialogue line: "سارا- ..." / "من-..." / "سارا با لبخند- ..." / "- ..." / screenplay "علی : ..."
@@ -65,7 +65,7 @@ def normalize_letters(s: str) -> str:
 
 def normalize_text(s: str) -> str:
     s = normalize_letters(s)
-    s = re.sub(r"[ \t ]+", " ", s)
+    s = re.sub(r"[ \t\u00a0]+", " ", s)
     return s.strip()
 
 
