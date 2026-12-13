@@ -4,6 +4,24 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
+## 0.17.0 (2026-12-12)
+- **A work folder's cached pages belong to their PDF.** The folder remembers the PDF's digest: another PDF with the
+  same name, or a better scan of the same book, is read again instead of quietly giving a book built from the old
+  pages. The cache key is now one `OCR_REVISION` plus what read the lines, by name and version (ParisaOCR's model,
+  Tesseract and its language models by digest), so a new reader or model never reuses old pages; every page is read
+  once more after this update.
+- **An interrupted run no longer breaks the next one:** a cached page is written whole or not at all, an unreadable
+  one is read again, and a page that fails keeps the pages that finished after it, so a rerun reads only the rest.
+- **Footnotes in the work folder:** `paragraphs.txt` marks each note as `[^N]` where it stands, and `notes.txt` holds
+  the notes' text. `make regress` compares them too, so a change to notes no longer passes CI unseen.
+- **Checks up front:** a `--cover` that isn't PNG or JPEG is refused before the OCR starts (exit code 2), and
+  `--edition` warns about keys it doesn't know and lines it can't find.
+- **A note's mark at a line's end** no longer hides that line's full stop from the check for a repeated «.
+- **Inside, with no change in output** (`make regress` the same on all six books, the scorecard unchanged): the steps
+  after OCR in one place for `convert` and the scorecard; `text.py` split into punctuation, page furniture and verse;
+  shared character tables written once; invisible characters in patterns written as escapes. ParisaOCR's model name
+  is asked of a process of its own, so the page workers never fork from one that has loaded it.
+
 ## 0.16.1 (2026-12-12)
 - **A short running head misread by one letter is removed.** Heads of 3–5 letters (a story's title, "تجلی") had no
   allowance for OCR variants, so one read with a letter wrong ("نجلی" beside its page number) stayed in the text and
