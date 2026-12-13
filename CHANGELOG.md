@@ -4,6 +4,15 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
+## 0.16.1 (not released yet)
+- **A short running head misread by one letter is removed.** Heads of 3–5 letters (a story's title, "تجلی") had no
+  allowance for OCR variants, so one read with a letter wrong ("نجلی" beside its page number) stayed in the text and
+  joined the next paragraph. Now a one-letter difference is allowed for them only on the page's outermost top or
+  bottom line, and only when it carries a page number, so a line of text is never taken for one. Against 0.16.0: eight
+  books the same paragraph for paragraph; the rule drops exactly one line in them and Stray Dog, that head.
+- **Stray Dog 1963 joins the regression books** (`bench/regress-books.json`, pages 9–167, 159 saved pages for CI;
+  Hedayat d. 1951, a reprint with no editor): 381 paragraphs, its misread head on printed page 115 now covered.
+
 ## 0.16.0 (2026-12-11)
 - **`rtlbook regress` (`make regress`): the engine against its own last output.** Converts a fixed set of books
   (public-domain ones in `bench/regress-books.json`, others in `input/regress-books.json`), compares each with its

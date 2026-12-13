@@ -1,0 +1,27 @@
+{
+ "number": 79,
+ "route": "ocr",
+ "width": 2173,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [[317, 2856, 1130, 2861]],
+ "lines": [
+  {"text": "تخت ابو نصر", "bbox": [904, 1097, 1327, 1200], "conf": 100.0, "heading": false, "id": null},
+  {"text": "سال دوم بود که کاوش « متروپولیتین میوزیوم شیکاگو»۱", "bbox": [395, 1290, 1730, 1375], "conf": 97.0, "heading": false, "id": null},
+  {"text": "نزدیک شیراز ، بالای تپهٔ « تخت ابونصر » کاوش های علمی", "bbox": [392, 1420, 1845, 1494], "conf": 95.0, "heading": false, "id": null},
+  {"text": "می‌کرد . ولی بغیر از قبرهای تنگ وترش که اغلب استخوان", "bbox": [392, 1527, 1849, 1613], "conf": 92.0, "heading": false, "id": null},
+  {"text": "چندین نفر در آنها یافت می‌شد ، کوزه های قرمز ، بلونی ،", "bbox": [394, 1660, 1848, 1741], "conf": 98.0, "heading": false, "id": null},
+  {"text": "سرپوشهای برونزی ، پیکان های سه پهلو ، گوشواره ، انگشتر،", "bbox": [394, 1774, 1850, 1861], "conf": 99.0, "heading": false, "id": null},
+  {"text": "گردن بندهای مهره ای ، النگو ، خنجر، سکهٔ اسکندروهراکلییوس", "bbox": [394, 1895, 1853, 1980], "conf": 90.0, "heading": false, "id": null},
+  {"text": "و یک شمعدان بزرگ سه پایه چیز قابل توجهی پیدا نکرده", "bbox": [396, 2018, 1852, 2100], "conf": 100.0, "heading": false, "id": null},
+  {"text": "بود .", "bbox": [1756, 2179, 1850, 2216], "conf": 95.0, "heading": false, "id": null},
+  {"text": "دکتر وارنر Warner که متخصص آرکئولوژی و زبانهای", "bbox": [396, 2262, 1736, 2341], "conf": 99.0, "heading": false, "id": null},
+  {"text": "مرده بود بیهوده سعی می‌کرد از روی مهره‌های استوانه‌ای که", "bbox": [397, 2385, 1855, 2463], "conf": 95.0, "heading": false, "id": null},
+  {"text": "خطوط میخی و اشکال انسان و یا حیوانات را داشت ویاعلامات", "bbox": [399, 2512, 1854, 2581], "conf": 99.0, "heading": false, "id": null},
+  {"text": "ظروف سفالی تحقیقات تاریخی بکند ، گورست Gorest وفرمن", "bbox": [399, 2622, 1856, 2706], "conf": 99.0, "heading": false, "id": null},
+  {"text": "Freeman که همکارانش بودند ، بالباس زرد و چروک خورده ،", "bbox": [402, 2744, 1856, 2823], "conf": 98.0, "heading": false, "id": null},
+  {"text": "1 - Metropolitain Museum , Chicago.", "bbox": [528, 2887, 1401, 2936], "conf": 55.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

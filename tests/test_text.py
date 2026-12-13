@@ -537,3 +537,22 @@ def test_title_page_labels_and_pen_names():
     assert guess_title_author(above_author) == ("دریا", "نام نویسنده")
     pen_name_only = _book([_row("م . نام‌خانوادگی", 1200, h=90)])
     assert guess_title_author(pen_name_only) == (None, "م . نام‌خانوادگی")
+
+
+def test_a_short_running_head_misread_by_one_letter_is_removed_only_beside_its_page_number():
+    """A 4-letter head ("تجلی", a story's title) over every page, read once with one letter wrong ("نجلی") next to the
+    page number: dropped. The same misread word at the bottom without a number, or as a line of text, stays."""
+    body = "این سطری است که تا انتهای خط ادامه دارد و جمله هنوز تمام نشده"
+    pages = []
+    for n in range(1, 11):
+        head = "نجلی۱۱۵" if n == 5 else f"تجلی {n}"
+        lines = [Line(head, (400, 40, 600, 80), 90.0)]
+        lines += [Line(body, (100, 300 + 60 * i, 900, 340 + 60 * i), 90.0) for i in range(10)]
+        if n == 7:
+            lines.append(Line("نجلی", (400, 1300, 600, 1340), 90.0))  # the page's bottom line, no number
+        if n == 8:
+            lines.insert(2, Line("نجلی ۱۲", (400, 345, 600, 385), 90.0))  # among the text, with a number
+        pages.append(Page(n, "ocr", width=1000, height=1400, lines=lines))
+    text = " ".join(p.text for p in build_paragraphs(pages))
+    assert "تجلی" not in text
+    assert text.count("نجلی") == 2  # pages 7 and 8 keep theirs; page 5's head is gone

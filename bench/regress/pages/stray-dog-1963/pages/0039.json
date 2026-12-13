@@ -1,0 +1,20 @@
+{
+ "number": 39,
+ "route": "ocr",
+ "width": 2173,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [[359, 360, 1845, 365], [366, 456, 1848, 462]],
+ "lines": [
+  {"text": "دن ژوان کرج۳۹", "bbox": [359, 383, 1239, 450], "conf": 89.0, "heading": false, "id": null},
+  {"text": "و رفقای منهم مثل گنجشکهای مست شده بودند .", "bbox": [700, 495, 1833, 588], "conf": 100.0, "heading": false, "id": null},
+  {"text": "بعد از صرف ناشتائی بقصد گردش از مهمانخانه بیرون", "bbox": [373, 618, 1708, 697], "conf": 100.0, "heading": false, "id": null},
+  {"text": "رفتم . دیدم یک اتومبیل لکنته ، بدتر از اتومبیلی که ما را به", "bbox": [375, 741, 1831, 826], "conf": 99.0, "heading": false, "id": null},
+  {"text": "کرج آورده بود ، بزحمت و با سروصدا ، از جلو مهمانخانه رد", "bbox": [372, 854, 1831, 945], "conf": 100.0, "heading": false, "id": null},
+  {"text": "میشد . ناگهان چشمم بمسافرین آن افتاد : از پشت شیشه", "bbox": [375, 965, 1833, 1060], "conf": 99.0, "heading": false, "id": null},
+  {"text": "دن ژوان و خانم حسن را دیدم که پهلوی هم نشسته گرم صحبت", "bbox": [325, 1093, 1831, 1181], "conf": 100.0, "heading": false, "id": null},
+  {"text": "بودند و اتومبیل آنها بطرف جادهٔ قزوین میرفت .", "bbox": [648, 1205, 1828, 1291], "conf": 98.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

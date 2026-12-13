@@ -1,0 +1,17 @@
+{
+ "number": 167,
+ "route": "ocr",
+ "width": 2173,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [[348, 360, 1824, 365], [349, 456, 1824, 463]],
+ "lines": [
+  {"text": "۱۷۲سگ ولگرد", "bbox": [978, 376, 1816, 439], "conf": 92.0, "heading": false, "id": null},
+  {"text": "آخرین عکسهای سید نصرالله که موقع حرکتش گرفته شده بود", "bbox": [360, 484, 1808, 589], "conf": 100.0, "heading": false, "id": null},
+  {"text": "در آورد و روی سر مستمعین نثار کرد . - حضار عکسها را از", "bbox": [361, 607, 1809, 687], "conf": 99.0, "heading": false, "id": null},
+  {"text": "یکدیگر قاپیده روی قلب خودشان گذاشتند . سپس نونهالان و", "bbox": [363, 710, 1808, 798], "conf": 100.0, "heading": false, "id": null},
+  {"text": "نو باوگان باچشم گریان و دل بریان پرا کنده شدند .", "bbox": [654, 825, 1806, 918], "conf": 100.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

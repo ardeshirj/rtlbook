@@ -1,0 +1,20 @@
+{
+ "number": 78,
+ "route": "ocr",
+ "width": 2173,
+ "height": 3301,
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "rules": "found", "columns": "line-height", "reader": "parisaocr"},
+ "seconds": 0,
+ "rules": [[350, 359, 1828, 364], [341, 455, 1832, 461]],
+ "lines": [
+  {"text": "کاتیا.۷۹", "bbox": [357, 392, 1097, 438], "conf": 0.0, "heading": false, "id": null},
+  {"text": "کرد و نگاهی بمن انداخت ، بعد در را بست و رفت . من از کاتیا", "bbox": [369, 492, 1812, 575], "conf": 100.0, "heading": false, "id": null},
+  {"text": "پرسیدم : « مگر چه شده ؟ » او گفت : بچه است ، ولش کن ، او", "bbox": [364, 598, 1812, 685], "conf": 100.0, "heading": false, "id": null},
+  {"text": "با همهٔ دخترها راه دارد ، من از اینجور جوانها خوشم نمیآید .", "bbox": [352, 716, 1798, 803], "conf": 98.0, "heading": false, "id": null},
+  {"text": "بدرک ! او کسی است که سرراهش گلها را می‌چیند، بو میکند", "bbox": [365, 818, 1812, 899], "conf": 98.0, "heading": false, "id": null},
+  {"text": "و دور میاندازد ! »", "bbox": [1426, 945, 1811, 1009], "conf": 91.0, "heading": false, "id": null},
+  {"text": "« رفیقم رفت و دیگر از آن ببعد هر چه جویا شدم اثرش", "bbox": [365, 1034, 1698, 1132], "conf": 99.0, "heading": false, "id": null},
+  {"text": "را نیافتم. »", "bbox": [1547, 1163, 1818, 1241], "conf": 85.0, "heading": false, "id": null}
+ ],
+ "notes": []
+}

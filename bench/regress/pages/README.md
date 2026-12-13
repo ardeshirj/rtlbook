@@ -15,3 +15,4 @@ reads line by line). Written by `make regress-pages` only, never by hand; no sca
 | `blind-owl-1936` | بوف کور (The Blind Owl), Hedayat; first edition, Bombay 1315 (1936), handwritten | 1–40 | author d. 1951; no editor |
 | `golestan-1937` | گلستان (Golestan), Saadi; Foroughi's edition, Tehran 1316 (1937), Beroukhim | 30–60 | Saadi; editor Foroughi d. 1942 |
 | `buried-alive-1963` | زنده بگور (Buried Alive), Hedayat; 6th printing, Tehran 1342 (1963), Amir Kabir | 9–126 | author d. 1951; a reprint, no editor |
+| `stray-dog-1963` | سگ ولگرد (Stray Dog), Hedayat; 7th printing, Tehran 1342 (1963), Amir Kabir | 9–167 | author d. 1951; a reprint, no editor |

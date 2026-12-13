@@ -293,6 +293,9 @@ HEADING_MIN_CONF = 60  # large-type headings read below this are usually OCR of 
 NUMBERED_MIN_CONF = 40
 
 
+PAGE_NUMBER = re.compile(r"\d{1,4}")  # a running head's page number (\d: Latin, Persian and Arabic digits)
+
+
 def _margin_key(text: str) -> str:
     """Compare header/footer lines ignoring page numbers, spacing and punctuation."""
     return re.sub(r"[\d۰-۹٠-٩\W_]+", "", text).lower()
@@ -305,17 +308,30 @@ def _in_margin(ln: Line, page: Page) -> bool:
     return y < MARGIN_ZONE or y > 1 - MARGIN_ZONE
 
 
-def _is_running_header(key: str, headers: set[str]) -> bool:
+def _one_letter_apart(a: str, b: str) -> bool:
+    """One letter changed, added or left out."""
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b)) == 1
+    short, long_ = sorted((a, b), key=len)
+    return any(long_[:i] + long_[i + 1:] == short for i in range(len(long_)))
+
+
+def _is_running_header(key: str, headers: set[str], numbered_edge: bool = False) -> bool:
     """A margin line that is a running header, allowing for OCR variants: the same text read slightly
     differently ("رکسائنا"), or only part of it ("رکسانا- کتابخانه مجازی" of "تک سایت رکسانا- …"). A line that only
     mentions a header among words of its own (a story's title in its text) isn't one: the shorter must be at least half
-    the longer."""
+    the longer. A short head (3–5 letters, "تجلی") is too short for that: one letter misread ("نجلی") is allowed
+    only on the page's outermost line next to a page number (numbered_edge), where text can't be mistaken for it."""
     if not headers or len(key) < 3:
         return False
     if key in headers:
         return True
+    if len(key) < 6:
+        return numbered_edge and any(len(h) < 6 and _one_letter_apart(key, h) for h in headers)
     close = lambda a, b: a in b and len(a) * 2 >= len(b)
-    return len(key) >= 6 and any(
+    return any(
         close(key, h) or close(h, key) or difflib.SequenceMatcher(None, key, h, autojunk=False).ratio() >= 0.8
         for h in headers
     )
@@ -574,11 +590,12 @@ def build_paragraphs(
             text = close_marks(fix_misread_commas(normalize_text(ln.text), comma_fix))
             if is_debris(ln, text) or (drop and drop.search(text)) or (ln.conf is not None and ln.conf < min_conf):
                 continue
+            numbered_edge = any(ln is o for o in outer) and bool(PAGE_NUMBER.search(ln.text))
             if not ln.heading and (
-                _in_margin(ln, page) and (_is_running_header(_margin_key(ln.text), headers)
+                _in_margin(ln, page) and (_is_running_header(_margin_key(ln.text), headers, numbered_edge)
                                           or (ln.conf is not None and ln.conf < MARGIN_MIN_CONF))
                 or (_in_margin(ln, page) or any(ln is o for o in outer)) and not _big_type(ln, line_h)
-                and _is_running_header(_margin_key(ln.text), heads)  # a chapter's title in big type stays
+                and _is_running_header(_margin_key(ln.text), heads, numbered_edge)  # a chapter's title in big type stays
             ):
                 continue
             role = roles.get(id(ln))
