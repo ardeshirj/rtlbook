@@ -31,3 +31,35 @@ def test_init_creates_input_and_output(tmp_path, monkeypatch):
     assert result.exit_code == 0
     assert (tmp_path / "input").is_dir() and (tmp_path / "output").is_dir()
     assert "input/ created" in result.stdout and "output/ exists" in result.stdout
+
+
+def test_convert_reads_again_the_pages_of_another_pdf(tmp_path, monkeypatch):
+    """Two PDFs under one work folder (one file name, a scan replaced): the second's pages are its own, not the first's
+    cached ones (pipeline.claim_cache, called by convert before the pages are read)."""
+    import pypdfium2 as pdfium
+
+    import rtlbook.pipeline as pl
+    from rtlbook.model import Line, Page
+    from tests.test_pipeline import Inline
+
+    def fake(number, settings):  # the OCR, made up: one line of text
+        return Page(number, "ocr", 2000, 3000, [Line("ما در خانه ماندیم و باران آمد.", (300, 400, 1700, 460), 95.0)],
+                    settings=settings).to_dict()
+
+    monkeypatch.setattr(pl, "_process_page", fake)
+    monkeypatch.setattr(pl, "ProcessPoolExecutor", Inline)
+    work = tmp_path / "work"
+
+    def convert(width=None):
+        if width:  # a new PDF (each one made has bytes of its own)
+            doc = pdfium.PdfDocument.new()
+            doc.new_page(width, 540)
+            doc.save(str(tmp_path / "book.pdf"))
+        r = CliRunner().invoke(app, ["convert", str(tmp_path / "book.pdf"), "-o", str(tmp_path / "book.epub"),
+                                     "--work", str(work), "--reader", "page"])
+        assert r.exit_code == 0, r.output
+        return json.loads((work / "report.json").read_text("utf-8"))["pages_from_cache"]
+
+    assert convert(360) == 0
+    assert convert() == 1  # the same PDF: its page reused
+    assert convert(360) == 0  # another PDF under the same name: read again
