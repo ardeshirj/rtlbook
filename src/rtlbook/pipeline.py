@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, replace
@@ -189,10 +190,13 @@ def _cached_page(f: Path) -> Page | None:
 
 
 def _write_atomically(f: Path, text: str) -> None:
-    """Write the whole file or nothing: a run stopped while writing leaves the old file, or none. The temporary name is
-    the process's own, so two runs on one work folder don't take each other's file."""
-    tmp = f.with_name(f"{f.name}.{os.getpid()}.tmp")
-    tmp.write_text(text, encoding="utf-8")
+    """Write the whole file or nothing: a run stopped while writing leaves the old file, or none. The temporary file's
+    name is made unique (not the process id: in Docker every run is pid 1), so two runs on one work folder don't take
+    each other's file."""
+    fd, tmp = tempfile.mkstemp(dir=f.parent, prefix=f.name + ".", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as out:
+        out.write(text)
+    os.chmod(tmp, 0o644)  # as a plain write makes it (mkstemp's is 600)
     os.replace(tmp, f)
 
 
