@@ -9,6 +9,7 @@ rtlbook's image; the others are open models measured for the scorecard, in a sep
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -90,13 +91,13 @@ class ParisaOCR:
 
     @classmethod
     def model_name(cls, folder: Path | None = None) -> str:
-        """The name of the model in the folder, asked of the file without reading anything (0.1 s)."""
-        import onnxruntime as ort
-
+        """The name of the model in the folder, asked of the file without reading anything (0.1 s), in a process of its
+        own: ONNX Runtime keeps threads in a process that loads it, and the page workers forked from this one after
+        that could hang (pipeline.cache_key asks before the pages are read)."""
         model = (folder or cls.folder()) / "parisaocr.onnx"
         if not model.exists():
             return cls.NAME
-        return cls._named(ort.InferenceSession(str(model), providers=["CPUExecutionProvider"]))
+        return _model_name(str(model), model.stat().st_mtime_ns)
 
     @staticmethod
     def tesseract_scale(conf: float) -> float:
@@ -259,6 +260,20 @@ READERS = {  # each made for the book's OCR language(s), which only Tesseract us
     "hezar-crnn": lambda lang: Hezar(),
     "weightedai": lambda lang: WeightedAI(),
 }
+
+
+def _name_in_file(path: str) -> str:
+    import onnxruntime as ort
+
+    return ParisaOCR._named(ort.InferenceSession(path, providers=["CPUExecutionProvider"]))
+
+
+@functools.lru_cache
+def _model_name(path: str, mtime_ns: int) -> str:  # by the file's time too: a model replaced is asked again
+    from concurrent.futures import ProcessPoolExecutor
+
+    with ProcessPoolExecutor(1) as ex:
+        return ex.submit(_name_in_file, path).result()
 
 
 def describe(setting: str, lang: str) -> dict[str, str]:
