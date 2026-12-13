@@ -118,13 +118,13 @@ def prepare(pdf_path: Path, pages_spec: str, split: str, out: Path, common: Path
     book_words = []
     if book:
         for f in sorted((book / "pages").glob("*.json")):
-            book_words += [w for ln in json.loads(f.read_text())["lines"] for w in ln["text"].split()]
+            book_words += [w for ln in json.loads(f.read_text(encoding="utf-8"))["lines"] for w in ln["text"].split()]
     more = more_words.read_text(encoding="utf-8").split() if more_words else []
     lex = Lexicon.build(common.read_text(encoding="utf-8").split(), more, book_words)
 
     out.mkdir(parents=True, exist_ok=True)
     index_path = out / "lines.json"
-    index = json.loads(index_path.read_text()) if index_path.exists() else {"book": pdf_path.name, "lines": []}
+    index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else {"book": pdf_path.name, "lines": []}
     if source:
         index["source"] = source
     if public_domain is not None:

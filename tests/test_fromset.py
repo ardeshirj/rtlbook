@@ -81,3 +81,12 @@ def test_a_heading_line_starts_a_chapter():
                                        Line("او به خانه رفت و کتاب را دید.", (100, 300, 1400, 380), 100.0)])
     paras = build_paragraphs([page])
     assert [p.heading for p in paras] == [True, False]
+
+
+def test_an_edition_that_would_do_nothing_is_reported(tmp_path):
+    from rtlbook.fromset import edition_problems
+
+    _, folder = make_set(tmp_path)
+    assert edition_problems(folder, {"chapters": [{"line": "p001-02"}], "drop": ["p002-*"], "title": "t"}) == []
+    problems = edition_problems(folder, {"chapter": [], "chapters": [{"line": "p009-01"}], "drop": ["p007-*"]})
+    assert len(problems) == 3 and "'chapter'" in problems[0] and "p009-01" in problems[1] and "p007-*" in problems[2]

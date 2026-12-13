@@ -87,6 +87,21 @@ def pages(folder: Path, pdf_path: Path, numbers: list[int], dpi: int = 300,
     return out, sources
 
 
+EDITION_KEYS = {"chapters", "drop", "replace", "quotes", "title", "author"}
+
+
+def edition_problems(folder: Path, edition: dict) -> list[str]:
+    """What in an edition would silently do nothing: a key it doesn't know (a misspelling), a chapter's line or a
+    line to drop that isn't in the set."""
+    ids = {ln["id"] for ln in json.loads((folder / "lines.json").read_text(encoding="utf-8"))["lines"]}
+    problems = [f"unknown key {k!r} (known: {', '.join(sorted(EDITION_KEYS))})" for k in edition if k not in EDITION_KEYS]
+    problems += [f"chapter line {c.get('line')!r} isn't in the set" for c in edition.get("chapters", [])
+                 if c.get("line") not in ids]
+    problems += [f"drop {d!r} matches no line" for d in edition.get("drop", [])
+                 if not any(fnmatch.fnmatchcase(i, d) for i in ids)]
+    return problems
+
+
 RULES_DPI = 150  # enough to find a printed rule, in half the time of the set's 300
 
 

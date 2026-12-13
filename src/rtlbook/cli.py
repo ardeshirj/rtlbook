@@ -192,6 +192,8 @@ def convert(
         if lines:
             ed.update(json.loads(edition.read_text(encoding="utf-8")) if edition else {})
             title, author = title or ed.get("title"), author or ed.get("author")
+            for problem in fromset.edition_problems(lines, ed):
+                console.print(f"[yellow]Edition {edition}: {problem}[/]")
             page_results, from_set = fromset.pages(lines, pdf_path, numbers, dpi, ed)
             for p in page_results:
                 done(p, False)
@@ -278,6 +280,7 @@ def convert(
     (work / "epubcheck.txt").write_text(report + "\n", encoding="utf-8")
 
     confs = [p.mean_conf for p in page_results if p.mean_conf is not None]
+    mean_conf = round(sum(confs) / len(confs), 1) if confs else None
     low = [p.number for p in page_results if p.mean_conf is not None and p.mean_conf < 80]
     stats = {
         "pdf": str(pdf_path),
@@ -293,7 +296,7 @@ def convert(
         "ocr_seconds_per_page_single_thread": round(
             sum(p.seconds for p in page_results) / max(1, len(page_results)), 2
         ),
-        "mean_confidence": round(sum(confs) / len(confs), 1) if confs else None,
+        "mean_confidence": mean_conf,
         "low_confidence_pages": low,
         "joined_words_split": split,
         "slivers_dropped": slivers,
@@ -303,7 +306,7 @@ def convert(
         "half_spaces_made": halves,
         "lines_from_set": dict(from_set) if lines else None,
         "script": {"expected": scripts.expected, "found": scripts.found, "pages": scripts.seen} if check_script else None,
-        "warning": confidence_message(round(sum(confs) / len(confs), 1) if confs else None),
+        "warning": confidence_message(mean_conf),
         "paragraphs": len(paras),
         "headings": sum(p.heading for p in paras),
         "poems": sum(p.poem for p in paras),
@@ -343,12 +346,13 @@ def eval_cmd(
     if ocr.is_dir():
         ocr = ocr / ("pages.txt" if raw or pages else "paragraphs.txt")
     wanted = set(parse_pages(pages, 100_000)) if pages else None
-    if wanted and not ocr.read_text(encoding="utf-8").lstrip().startswith("====="):
+    ocr_text = ocr.read_text(encoding="utf-8")
+    if wanted and not ocr_text.lstrip().startswith("====="):
         console.print("[red]--pages needs rtlbook's pages.txt (it has page markers)[/]")
         raise typer.Exit(2)
     res = evaluate.compare(
         reference.read_text(encoding="utf-8"),
-        evaluate.read_text(ocr.read_text(encoding="utf-8"), wanted),
+        evaluate.read_text(ocr_text, wanted),
         keep_marks, trim,
     )
     t = Table(title=f"OCR accuracy: {ocr.name} vs {reference.name}")
@@ -557,12 +561,11 @@ def regress(
                           + f"{now['wer']:.1%}")
     if save_pages or save:
         raise typer.Exit(1 if failed else 0)
-    if not save:
-        page = rg.WORK / "report.html"
-        rg.write_page(results, page)
-        console.print(f"What changed, old and new side by side: {page}")
-        if failed or any(not r.same and not r.missing for r in results):
-            raise typer.Exit(1)
+    page = rg.WORK / "report.html"
+    rg.write_page(results, page)
+    console.print(f"What changed, old and new side by side: {page}")
+    if failed or any(not r.same and not r.missing for r in results):
+        raise typer.Exit(1)
 
 
 @app.command()

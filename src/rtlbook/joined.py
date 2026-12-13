@@ -11,7 +11,6 @@ from __future__ import annotations
 import os
 from collections import Counter
 from dataclasses import dataclass, field
-from functools import lru_cache
 from pathlib import Path
 
 from rtlbook.chars import ZWNJ
@@ -26,10 +25,11 @@ PUNCTUATION = "«»،.؛:!؟()\"'-"
 WORDS_DIR = Path(os.environ.get("RTLBOOK_WORDS", "/opt/words"))
 
 
-@dataclass(eq=False)  # compared and hashed by identity: _best caches by splitter
+@dataclass(eq=False)
 class Splitter:
     known: set[str] = field(default_factory=set)  # never split
     pieces: set[str] = field(default_factory=set)  # may be cut out (with SHORT)
+    _splits: dict[str, tuple[str, ...] | None] = field(default_factory=dict, repr=False)  # _best's, by word
 
     @classmethod
     def build(cls, common: list[str], more: list[str] = (), book_words: list[str] = (),
@@ -69,8 +69,15 @@ class Splitter:
         return " ".join(out), n
 
 
-@lru_cache(maxsize=200_000)
 def _best(sp: Splitter, w: str) -> tuple[str, ...] | None:
+    """Kept on the splitter, so a book's splits go with it (a cache shared by every splitter kept each book's word
+    lists alive after its book)."""
+    if w not in sp._splits:
+        sp._splits[w] = _split(sp, w)
+    return sp._splits[w]
+
+
+def _split(sp: Splitter, w: str) -> tuple[str, ...] | None:
     if sp._piece(w):
         return (w,)
     options = []

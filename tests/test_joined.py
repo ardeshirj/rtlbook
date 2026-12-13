@@ -41,3 +41,12 @@ def test_split_pages(tmp_path):
     assert split_pages([page], tmp_path) == 2
     assert [ln.text for ln in page.lines] == ["و رفتم به خانه", "کتاب را دیدم"]
     assert split_pages([page], tmp_path / "none") is None  # no word lists: nothing done
+
+
+def test_each_splitter_keeps_its_own_splits():
+    from rtlbook.joined import Splitter
+
+    a = Splitter.build(["دیوار", "خانه"])
+    b = Splitter.build(["دیوار"])
+    assert a.split_word("دیوارخانه") == ("دیوار", "خانه") and "دیوارخانه" in a._splits
+    assert b.split_word("دیوارخانه") is None  # not a's answer: each splitter its own

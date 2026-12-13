@@ -223,7 +223,7 @@ class WeightedAI:
         spec = importlib.util.spec_from_file_location("weightedai_model", folder / "model.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        cfg = json.loads((folder / "config.json").read_text())
+        cfg = json.loads((folder / "config.json").read_text(encoding="utf-8"))
         vocab = json.loads((folder / "vocab.json").read_text(encoding="utf-8"))
         self._chars = {int(k): v for k, v in vocab["idx_to_char"].items()}
         self._net = module.CNN_Transformer_OCR(cfg["num_classes"], cfg["d_model"], cfg["nhead"], cfg["num_layers"],

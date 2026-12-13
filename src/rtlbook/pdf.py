@@ -30,8 +30,9 @@ def open_book(path: Path) -> Book:
 
 
 def digest(path: Path) -> str:
-    """Content hash of a PDF."""
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    """Content hash of a PDF (read in pieces, not into memory whole)."""
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 def page_info(doc: Book, index: int) -> PageInfo:

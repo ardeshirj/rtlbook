@@ -145,6 +145,7 @@ def _api(lang: str, psm: int) -> int:
     if (lang, psm) not in _apis:
         api = lib.TessBaseAPICreate()
         if lib.TessBaseAPIInit3(api, None, lang.encode()) != 0:  # models from TESSDATA_PREFIX
+            lib.TessBaseAPIDelete(api)
             raise RuntimeError(f"Tesseract couldn't load the language {lang!r}")
         lib.TessBaseAPISetPageSegMode(api, psm)
         _apis[(lang, psm)] = api

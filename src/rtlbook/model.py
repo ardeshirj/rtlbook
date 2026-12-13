@@ -37,7 +37,8 @@ class Page:
 
     @classmethod
     def from_dict(cls, d: dict) -> Page:
-        line = lambda ln: Line(ln["text"], tuple(ln["bbox"]), ln["conf"], ln.get("heading", False))
+        line = lambda ln: Line(ln["text"], tuple(ln["bbox"]), ln["conf"], ln.get("heading", False),
+                                ln.get("id"))
         return cls(**{**d, "lines": [line(ln) for ln in d["lines"]], "notes": [line(ln) for ln in d.get("notes", [])],
                       "rules": [tuple(r) for r in d.get("rules", [])]})
 
