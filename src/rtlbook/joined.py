@@ -14,11 +14,11 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
+from rtlbook.chars import ZWNJ
 from rtlbook.model import Page
 from rtlbook.suggest import normalize
 
 NONJOIN = frozenset("اآأإدذرزژوؤةء")
-ZWNJ = "‌"
 SHORT = frozenset("و از در بر با تا را هر دو سه چه که به او تو ما من یک نه هم پس چو اگر".split())
 ENDINGS = frozenset("ها های هایی هایش هایم هایت هایشان ترین تر اند ایم اید ام اش ات ان ون ید یم ند ی گر گری"
                     " شان مان تان هام هات هاش".split())

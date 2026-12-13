@@ -9,10 +9,9 @@ from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 
+from rtlbook.chars import TO_PERSIAN_DIGITS
 from rtlbook.model import Paragraph, Section
 from rtlbook.notes import NOTEREF, BookNote, is_ref
-
-FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 
 
 @dataclass
@@ -80,7 +79,7 @@ def _xhtml(title: str, body: str, lang: str, css: str = "css/book.css") -> str:
 
 
 def _label(note: BookNote) -> str:
-    return str(note.number).translate(FA_DIGITS) if note.number is not None else ""
+    return str(note.number).translate(TO_PERSIAN_DIGITS) if note.number is not None else ""
 
 
 def _text_html(text: str, notes: list[BookNote]) -> str:
@@ -206,7 +205,7 @@ def write_epub(path: Path, meta: BookMeta, sections: list[Section], notes: list[
 
     # Navigation document (TOC + page list + landmarks)
     toc_li = "\n".join(f'<li><a href="{h}">{escape(t)}</a></li>' for t, h in toc_items)
-    page_li = "\n".join(f'<li><a href="{h}">{str(n).translate(FA_DIGITS)}</a></li>' for n, h in page_items)
+    page_li = "\n".join(f'<li><a href="{h}">{str(n).translate(TO_PERSIAN_DIGITS)}</a></li>' for n, h in page_items)
     first = toc_items[0][1] if toc_items else "title.xhtml"
     nav_body = f"""<nav epub:type="toc" id="toc"><h1>فهرست</h1><ol>
 {toc_li}

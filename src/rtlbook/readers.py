@@ -18,6 +18,7 @@ from typing import Protocol
 from PIL import Image
 
 from rtlbook import ocr, preprocess
+from rtlbook.chars import ZWNJ
 
 
 def _torch():
@@ -142,7 +143,7 @@ def _reading_order_words(display: str, confs: list[float], placeholder: str) -> 
 
     from rtlbook.bidi import get_display_map
 
-    zwnj = "\u200c"
+    zwnj = ZWNJ
     display = display.replace(placeholder, zwnj)
     if not display.strip():
         return []
@@ -183,7 +184,7 @@ _DASH_TATWEEL = re.compile("(?<![\u0620-\u065f\u066e-\u06d3\u06d5\u06fa-\u06ff])
 def _canonical(text: str) -> str:
     import unicodedata
 
-    zwnj = "\u200c"
+    zwnj = ZWNJ
     text = _PRESENTATION_FORMS.sub(lambda m: unicodedata.normalize("NFKC", m.group()), text)
     text = _DASH_TATWEEL.sub("-", unicodedata.normalize("NFC", text)).translate(_CANON)
     text = re.sub(f"\u0647{zwnj}?\u0654|\u06c0", "\u0647\u0654", text)  # one ezafe form: text.normalize_letters
@@ -252,11 +253,11 @@ class WeightedAI:
         return "".join(chars).strip(), round(100 * sum(confs) / len(confs), 1) if confs else None
 
 
-READERS = {
-    "tesseract": lambda: Tesseract("fas"),
-    "parisaocr": ParisaOCR,
-    "hezar-crnn": Hezar,
-    "weightedai": WeightedAI,
+READERS = {  # each made for the book's OCR language(s), which only Tesseract uses
+    "tesseract": Tesseract,
+    "parisaocr": lambda lang: ParisaOCR(),
+    "hezar-crnn": lambda lang: Hezar(),
+    "weightedai": lambda lang: WeightedAI(),
 }
 
 
@@ -268,7 +269,8 @@ def describe(setting: str, lang: str) -> dict[str, str]:
     return {"lines_found_by": tesseract, "read_by": read.get(setting) or get(setting).name}
 
 
-def get(name: str) -> Reader:
+def get(name: str, lang: str = "fas") -> Reader:
+    """The line reader `name`; Tesseract reads in `lang` (e.g. fas+ara)."""
     if name not in READERS:
         raise ValueError(f"unknown reader {name!r}: one of {', '.join(READERS)}")
-    return READERS[name]()
+    return READERS[name](lang)

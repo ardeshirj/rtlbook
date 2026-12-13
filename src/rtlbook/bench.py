@@ -29,10 +29,10 @@ from pathlib import Path
 from PIL import Image
 
 from rtlbook import __version__, book, evaluate, pdf, pipeline
+from rtlbook.chars import ZWNJ
 from rtlbook.doctype import document_type, page_kind
 from rtlbook.readers import Reader
 
-ZWNJ = "\u200c"
 PAGE_FILE = re.compile(r"p(\d+)\.txt")
 
 

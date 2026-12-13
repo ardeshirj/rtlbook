@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import re
 
+from rtlbook.chars import ZWNJ
 from rtlbook.model import Page
 from rtlbook.suggest import normalize
 
-ZWNJ = "‌"
 PLURAL = frozenset("ها های هایی هایم هایت هایش هایمان هایتان هایشان".split())
 COMPARATIVE = frozenset("تر ترین تری".split())
 AFTER_SILENT_H = frozenset("ام ای اش ایم اید اند".split())

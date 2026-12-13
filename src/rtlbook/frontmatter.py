@@ -9,16 +9,16 @@ PDF metadata isn't used: in exported Persian PDFs it is usually wrong or junk (a
 from __future__ import annotations
 
 import re
-import statistics
 
-from rtlbook.model import Line, Page
+from rtlbook.chars import ARABIC_LETTERS
+from rtlbook.model import Line, Page, usual_line_height
 from rtlbook.text import normalize_text, sparse_pages
 
 CREDITS = re.compile(r"الکترونیک|وب ?لاگ|وب ?گاه|اهتمام|تهیه|توسط|نشر|ناشر|چاپ|جایزه|کتابخانه|سایت|تایپ|تنظیم|"
                      r"تبدیل|کاری از|صفحه ?آرایی|ویراست|www|http|\.com", re.I)
 TITLE_MARK = re.compile(r"^(?:نام کتاب|عنوان(?: کتاب)?)\s*[:：]\s*(.+)$")
 AUTHOR_MARK = re.compile(r"^(?:نوشته(?:‌?ی|ٔ)?|نویسنده|اثر|به قلم|سروده(?:‌?ی)?)\s*[:：]?\s*(.+)$")
-INITIAL_NAME = re.compile(r"^[\u0621-\u064A\u067E-\u06D3]\s*\.\s*\S")  # "م. مودب‌پور": a pen name, not a title
+INITIAL_NAME = re.compile(rf"^[{ARABIC_LETTERS}]\s*\.\s*\S")  # "م. مودب‌پور": a pen name, not a title
 LARGE = 1.5  # times the book's usual line height
 MIN_CONF = 40
 PERSIAN = re.compile(r"[ء-يپ-ۓ]")
@@ -40,10 +40,9 @@ def _usable(ln: Line, max_words: int) -> bool:
 
 def guess_title_author(pages: list[Page]) -> tuple[str | None, str | None]:
     """(title, author) from the title page, or None where nothing convincing is found."""
-    heights = [ln.bbox[3] - ln.bbox[1] for p in pages for ln in p.lines]
-    if not heights:
+    line_h = usual_line_height(pages)
+    if line_h is None:
         return None, None
-    line_h = statistics.median(heights)
     sparse = sparse_pages(pages)
     front = next((p for p in pages[:5] if p.number in sparse and p.lines), None)
     if front is None:

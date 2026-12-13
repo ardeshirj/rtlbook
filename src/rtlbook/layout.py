@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 import statistics
 
-from rtlbook.model import Line, Page
+from rtlbook.model import Line, Page, usual_line_height
 
 MIN_V_OVERLAP = 0.5  # side by side: vertical overlap of at least half the shorter line's height
 
@@ -77,10 +77,9 @@ def drop_slivers(pages: list[Page]) -> int:
     text, outside the text column (a frame beside it) or within another line's box (letters it has, found twice); one
     alone in a row of text, inside the column, is a piece of that row's line and stays, and so does one starting at
     the column's right edge, where lines start."""
-    heights = [ln.bbox[3] - ln.bbox[1] for p in pages for ln in p.lines]
-    if not heights:
+    usual = usual_line_height(pages)
+    if usual is None:
         return 0
-    usual = statistics.median(heights)
     dropped = 0
     for p in pages:
         big = [ln for ln in p.lines if ln.bbox[2] - ln.bbox[0] >= usual]

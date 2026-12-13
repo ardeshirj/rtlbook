@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import statistics
 from dataclasses import asdict, dataclass, field
 
 
@@ -39,6 +40,12 @@ class Page:
         line = lambda ln: Line(ln["text"], tuple(ln["bbox"]), ln["conf"], ln.get("heading", False))
         return cls(**{**d, "lines": [line(ln) for ln in d["lines"]], "notes": [line(ln) for ln in d.get("notes", [])],
                       "rules": [tuple(r) for r in d.get("rules", [])]})
+
+
+def usual_line_height(pages: list[Page]) -> float | None:
+    """The book's usual line height: the median of its lines' heights, in pixels; None without lines."""
+    heights = [ln.bbox[3] - ln.bbox[1] for p in pages for ln in p.lines]
+    return statistics.median(heights) if heights else None
 
 
 @dataclass

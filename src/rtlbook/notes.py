@@ -13,7 +13,8 @@ import re
 import statistics
 from dataclasses import dataclass, replace
 
-from rtlbook.model import Line, Page
+from rtlbook.chars import TO_LATIN_DIGITS
+from rtlbook.model import Line, Page, usual_line_height
 
 NOTE_TYPE = 0.88  # a note's lines are at most this share of the text's height, or this share of its line spacing
 NOTES_BELOW = 0.25  # a rule above notes is below this share of the page's height (a page whose text ends early has
@@ -62,10 +63,10 @@ def find_notes(pages: list[Page]) -> int:
     notes. The text's line height and spacing are the book's medians, over every page."""
     from rtlbook.text import _line_pitch
 
-    heights = [ln.bbox[3] - ln.bbox[1] for p in pages for ln in p.lines]
-    if not heights:
+    line_h = usual_line_height(pages)
+    if line_h is None:
         return 0
-    line_h, pitch = statistics.median(heights), _line_pitch(pages)
+    pitch = _line_pitch(pages)
     found = 0
     for page in pages:
         block = foot(page, line_h, pitch)
@@ -83,7 +84,6 @@ class Note:
     text: str
 
 
-_FA = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 # A note's number and what follows it: a dash; or, OCR misreading them, a comma, stop, colon or zero for the dash, or
 # nothing; a lone ه for ۵ and ا for ۱, with a dash
 NOTE_MARK = re.compile(r"(?<![0-9۰-۹٠-٩])([0-9۰-۹٠-٩]{1,2})\s*(?:([-–—ـ])|([،.:])(?![0-9۰-۹٠-٩])|۰(?=\s)|(?=\s))"
@@ -108,7 +108,7 @@ def split_notes(lines: list[Line]) -> list[Note]:
         if m.group(4):  # a letter for a digit
             n, mark = LETTER_DIGIT[m.group(4)], 1
         else:
-            n, mark = int(m.group(1).translate(_FA)), 2 if m.group(2) else 1 if m.group(3) else 0
+            n, mark = int(m.group(1).translate(TO_LATIN_DIGITS)), 2 if m.group(2) else 1 if m.group(3) else 0
         if n == last + 1 or mark and last + 1 < n <= last + 1 + MAX_SKIP or mark == 2 and last and n == last:
             starts.append((n, m.start(), m.end()))
     numbers = [n for n, _, _ in starts]
@@ -164,7 +164,7 @@ def mark_refs(pages: list[Page]) -> list[BookNote]:
                 index[note.number] = len(book)
             book.append(BookNote(page.number, note.number, note.text))
         top = min(page.lines, key=lambda l: l.bbox[1], default=None)
-        cands = [(k, m, int(m.group().translate(_FA))) for k, ln in enumerate(page.lines)
+        cands = [(k, m, int(m.group().translate(TO_LATIN_DIGITS))) for k, ln in enumerate(page.lines)
                  if not (ln is top and len(ln.text.split()) <= HEAD_WORDS)  # a running head's page number
                  for m in _REF_DIGITS.finditer(ln.text)]
         cands = _rising([c for c in cands if c[2] in index])

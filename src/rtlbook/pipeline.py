@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Callable
 
 from rtlbook import ocr, pdf, preprocess, readers
+from rtlbook.chars import TO_PERSIAN_DIGITS
 from rtlbook.model import Line, Page, Paragraph, Section
 
 _DOC = None  # the PDF, opened once per worker process
@@ -89,8 +90,8 @@ def read_lines(gray, img, settings: dict, rule: tuple[int, int, int, int] | None
     from the unbinarized page with a little padding and read alone by the line reader. Specks, pictures and lines read
     as nothing are dropped (Tesseract reading the page drops them too: it finds no letters there)."""
     name = settings["reader"]
-    if name not in _READERS:  # Tesseract in the book's language(s), e.g. fas+ara
-        _READERS[name] = readers.Tesseract(settings["lang"]) if name == "tesseract" else readers.get(name)
+    if name not in _READERS:
+        _READERS[name] = readers.get(name, settings["lang"])
     reader = _READERS[name]
     scale = settings["dpi"] / 300
     py, px = (round(p * scale) for p in LINE_PAD)
@@ -233,8 +234,6 @@ def extract_pages(
 
 def split_sections(paras: list[Paragraph], chunk_pages: int = 20) -> list[Section]:
     """Split at detected headings; without headings, chunk every ~N pages at a paragraph boundary."""
-    from rtlbook.epub import FA_DIGITS
-
     if sum(p.heading for p in paras) >= 2:
         sections: list[Section] = []
         for p in paras:
@@ -251,9 +250,9 @@ def split_sections(paras: list[Paragraph], chunk_pages: int = 20) -> list[Sectio
         if start_page is None and pages:
             start_page = pages[0]
         if current and pages and start_page is not None and pages[0] - start_page >= chunk_pages:
-            sections.append(Section(f"صفحهٔ {str(start_page).translate(FA_DIGITS)}", current))
+            sections.append(Section(f"صفحهٔ {str(start_page).translate(TO_PERSIAN_DIGITS)}", current))
             current, start_page = [], pages[0]
         current.append(p)
     if current:
-        sections.append(Section(f"صفحهٔ {str(start_page or 1).translate(FA_DIGITS)}", current))
+        sections.append(Section(f"صفحهٔ {str(start_page or 1).translate(TO_PERSIAN_DIGITS)}", current))
     return sections

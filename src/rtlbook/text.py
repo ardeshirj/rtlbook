@@ -7,9 +7,10 @@ import re
 import statistics
 from dataclasses import dataclass, replace
 
+from rtlbook.chars import ARABIC_LETTERS, LETTERS, PRIVATE_USE, TO_PERSIAN_DIGITS, ZWNJ
 from rtlbook.headings import match_heading, numbered_title
 from rtlbook.layout import rows
-from rtlbook.model import Line, Page, Paragraph
+from rtlbook.model import Line, Page, Paragraph, usual_line_height
 
 _LETTER_MAP = str.maketrans({
     "ي": "ی",  # Arabic yeh -> Persian yeh
@@ -23,7 +24,6 @@ _HEH_ZWNJ_HAMZA = re.compile("ه‌+ٔ")
 TERMINAL = tuple(".!?؟:…»\"'")
 # Dialogue line: "سارا- ..." / "من-..." / "سارا با لبخند- ..." / "- ..." / screenplay "علی : ..."
 DIALOGUE = re.compile(r"^(?:[-–—ـ]|[\u0600-\u06FF\u200c]+(?: [\u0600-\u06FF\u200c]+){0,2}\s?(?:[-–—ـ]|:\s))")
-LETTERS = re.compile(r"[^\W\d_]")
 # Real words ending in a bare hamza; other word-final "ء" in a comma-misread book is a comma
 HAMZA_WORDS = frozenset(
     "جزء شیء سوء بطیء کفء اجزاء اعضاء انشاء املاء ابتداء انتهاء علماء فقهاء شعراء اولیاء"
@@ -35,7 +35,6 @@ BROKEN_PREFIX = re.compile(r"(?<![\u0600-\u06FF\u200c])(ن?می)\s*[-–—ـ]$"
 FINAL_HAMZA = re.compile(r"([\u0600-\u06FF]*)ء(?=\s|[\u0600-\u06FF\u200c]|$)")
 
 
-_TO_PERSIAN_DIGITS = str.maketrans("0123456789٠١٢٣٤٥٦٧٨٩", "۰۱۲۳۴۵۶۷۸۹" * 2)
 LATIN_LETTER = re.compile(r"[A-Za-z]")
 
 
@@ -43,7 +42,7 @@ def persian_digits(s: str) -> str:
     """Latin and Arabic-Indic digits -> Persian digits, except in tokens with Latin letters
     (URLs, model names like "A4", English words)."""
     return "".join(
-        tok if LATIN_LETTER.search(tok) else tok.translate(_TO_PERSIAN_DIGITS)
+        tok if LATIN_LETTER.search(tok) else tok.translate(TO_PERSIAN_DIGITS)
         for tok in re.split(r"(\s+)", s)
     )
 
@@ -160,9 +159,7 @@ def pair_quotes(p: Paragraph) -> None:
 
 _SENTENCE_END = tuple(".!?؟…")
 MIN_QUOTE_RUN = 3  # lines starting with « that are the repeating habit even where the quotation goes on without it
-_PRIVATE_USE = "\ue000-\uf8ff\U000f0000-\U000fffff"  # marks a caller put in the text (an annotation's spans) and
-                                                    # note marks (notes.NOTEREF): not the text's own
-_LINE_EDGE = " \t\u200c" + _PRIVATE_USE  # spaces, half-spaces, and private-use marks (a caller's, note marks)
+_LINE_EDGE = " \t" + ZWNJ + PRIVATE_USE  # spaces, half-spaces, and private-use marks (a caller's, note marks)
 
 
 def _bare(line: str) -> str:
@@ -446,7 +443,7 @@ VERSE_INSET = 0.04  # ...and ends this share or more before its right edge (pros
 
 
 def _ends_sentence(text: str) -> bool:
-    return re.sub(f"[{_PRIVATE_USE}\\s]+$", "", text).endswith(TERMINAL)
+    return re.sub(f"[{PRIVATE_USE}\\s]+$", "", text).endswith(TERMINAL)
 
 
 def _page_edges(page: Page) -> tuple[float, float] | None:
@@ -565,8 +562,7 @@ def build_paragraphs(
     comma_fix = replace(detect_comma_misreads(pages), latin=True) if ocr_fixes else CommaFix()
     pitch = _line_pitch(pages)
     headers = running_headers(pages)
-    heights = [ln.bbox[3] - ln.bbox[1] for p in pages for ln in p.lines]
-    line_h = statistics.median(heights) if heights else 0
+    line_h = usual_line_height(pages) or 0
     heads = section_heads(pages, line_h)
     paras: list[Paragraph] = []
     cur: Paragraph | None = None
@@ -617,7 +613,7 @@ def build_paragraphs(
                 or (first_on_page and prev_sparse)
                 or cur.heading
                 or is_heading
-                or (DIALOGUE.match(re.sub(f"^[{_PRIVATE_USE}]+", "", text)) and (ocr_fixes or _ends_sentence(prev_text)))
+                or (DIALOGUE.match(re.sub(f"^[{PRIVATE_USE}]+", "", text)) and (ocr_fixes or _ends_sentence(prev_text)))
                 or (not prev_full and _ends_sentence(prev_text))
                 or (pitch and prev_top is not None and ln.bbox[1] - prev_top > 2.2 * pitch)
             )
@@ -674,7 +670,7 @@ CONTENTS_ENTRY = re.compile(r"^\s*(?:[۰-۹0-9]{1,3}|ا)?\s*[-–—ـ:.)]?\s*(.
 
 
 def _letters(text: str) -> str:
-    return "".join(re.findall(r"[\u0621-\u064A\u067E-\u06D3]", normalize_letters(text)))
+    return "".join(re.findall(f"[{ARABIC_LETTERS}]", normalize_letters(text)))
 
 
 def contents_entries(paras: list[Paragraph]) -> list[tuple[str, float]]:
