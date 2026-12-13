@@ -61,9 +61,9 @@ def print_doctype(kinds: list[PageKind]) -> None:
     console.print(f"[green]{dt.message()}[/]" if dt.supported else f"[yellow]{dt.message()}[/]")
 
 
-def check_script_of(pdf_path: Path, numbers: list[int], lang: str) -> script.ScriptCheck:
+def check_script_of(pdf_path: Path, numbers: list[int], lang: str, digest: str | None = None) -> script.ScriptCheck:
     doc = pdf.open_book(pdf_path)
-    return script.check(lambda n: pdf.render(doc, n - 1, 300), numbers, lang, pdf.digest(pdf_path))
+    return script.check(lambda n: pdf.render(doc, n - 1, 300), numbers, lang, digest or pdf.digest(pdf_path))
 
 
 def print_script(check: script.ScriptCheck) -> None:
@@ -138,7 +138,8 @@ def convert(
 ) -> None:
     """Convert a PDF into an RTL EPUB 3."""
     from rtlbook import epub, fromset, frontmatter, halfspace, joined, layout, notes, readers, text
-    from rtlbook.pipeline import OcrSettings, extract_pages, reader_for, saved_pages, saved_source, split_sections
+    from rtlbook.pipeline import (OcrSettings, claim_cache, extract_pages, reader_for, saved_pages, saved_source,
+                                  split_sections)
     from rtlbook.validate import epubcheck
 
     timings: dict[str, float] = {}
@@ -163,9 +164,10 @@ def convert(
     else:
         kinds = page_kinds(pdf_path, numbers)
     print_doctype(kinds)
+    digest = saved["digest"] if saved else pdf.digest(pdf_path)
     check_script = check_script and not lines and not saved  # a set's text, or saved pages, have been read already
     t0 = time.perf_counter()
-    scripts = check_script_of(pdf_path, numbers, lang) if check_script else script.ScriptCheck(None)
+    scripts = check_script_of(pdf_path, numbers, lang, digest) if check_script else script.ScriptCheck(None)
     timings["script"] = time.perf_counter() - t0
     if check_script:
         print_script(scripts)
@@ -205,6 +207,8 @@ def convert(
                 console.print(f"[red]{e}[/]")
                 raise typer.Exit(2)
         else:
+            if removed := claim_cache(work / "pages", digest):
+                console.print(f"[yellow]{work} held {removed} pages read from another PDF: reading them again[/]")
             page_results = extract_pages(
                 pdf_path, numbers, work / "pages", OcrSettings(dpi, lang, psm, binarize, crop, read_with), max(1, jobs),
                 done)
@@ -264,7 +268,6 @@ def convert(
 
     found = {"lines_found_by": f"set {lines.name}", "read_by": f"set {lines.name}"} if lines else readers.describe(read_with, lang)
     engine = {"rtlbook": __version__, "document": document_type(kinds).kind, **found}
-    digest = saved["digest"] if saved else pdf.digest(pdf_path)
     fonts_dir = Path(os.environ.get("RTLBOOK_FONTS", "/opt/fonts"))
     meta = epub.BookMeta(
         title=title,

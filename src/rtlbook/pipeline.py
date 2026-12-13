@@ -159,6 +159,25 @@ def saved_pages(folder: Path, numbers: list[int], settings: OcrSettings,
     return out
 
 
+CACHE_SOURCE = ".pdf-digest"  # in a page cache: the digest of the PDF its pages were read from (not *.json, which
+                              # readers of a cache folder take for pages)
+
+
+def claim_cache(cache_dir: Path, digest: str) -> int:
+    """Make the page cache the PDF's: when it holds pages read from another PDF (two books with one file name, a PDF
+    replaced by a new scan), they are removed, else their settings would match and the other book's text be reused.
+    Returns how many pages were removed. A cache from before this check (no digest kept) is taken as the PDF's."""
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    marker = cache_dir / CACHE_SOURCE
+    removed = 0
+    if marker.exists() and marker.read_text(encoding="utf-8").strip() != digest:
+        for f in cache_dir.glob("*.json"):
+            f.unlink()
+            removed += 1
+    marker.write_text(digest + "\n", encoding="utf-8")
+    return removed
+
+
 def extract_pages(
     pdf_path: Path,
     numbers: list[int],
