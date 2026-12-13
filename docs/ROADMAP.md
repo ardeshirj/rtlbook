@@ -267,6 +267,16 @@ flowchart LR
   (their saved pages in `bench/regress/pages/`, about 0.5 MB of text a book). Move that folder to other storage (its
   own repository, Git LFS, or a release asset CI downloads) once the repository passes ~100 MB or the check needs page
   images; until then plain git keeps a refresh's diff readable line by line.
+  - **Arabic, first trial (2026-12-11):** Gibran's دمعة وابتسامة (New York 1914, ~170 dpi Naskh), 20 pages
+    (1,927 words) against Arabic Wikisource's proofread text, with no code changes. Letters / words wrong: Tesseract
+    `ara` 12.9% / 43%, Tesseract `fas` 20.2% / 57%, ParisaOCR (trained on Persian) 7.3% / 27%, about what the
+    1932 Persian scan gets (`tests/data/three-drops/`). Counting what Arabic keeps apart and `rtlbook eval`
+    forgives (ة/ه, hamza seats, ى/ي), ParisaOCR goes to 10.0% / 38%. So reading is not the gap; the text is:
+    rtlbook's Persian clean-up turns ي/ك/ى and the digits Persian. Next: a language profile (letter range,
+    normalization, digits, chapter words, the contents page's title, font, which Persian-only steps run), Persian's
+    output unchanged under `make regress`; a second Arabic book in another typeface; later, ParisaOCR fine-tuned on
+    Arabic lines (Wikisource's proofread pages as training data). Urdu's Nastaliq and Hebrew's own script are
+    bigger steps.
 - Side outputs: searchable PDF, Markdown/HTML/DOCX, hOCR/ALTO; fixed-layout EPUB as a fallback where reflow fails.
 - Narrated EPUBs (EPUB 3 media overlays): audio synced to the text, sentence by sentence, so the book reads aloud
   with the text highlighted even where the device has no Farsi voice (Thorium plays them). The audio comes from a
