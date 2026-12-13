@@ -1,16 +1,24 @@
-"""Persian text normalization and paragraph reconstruction."""
+"""Persian text normalization and paragraph reconstruction: letters and digits, debris, headings by layout, sparse
+pages, paragraphs, the contents page. Its parts live beside it: punctuation.py (commas, marks, quotes, parentheses),
+furniture.py (running heads and footers), verse.py (verse lines and couplets); the punctuation fixes are imported
+from here too, as before."""
 
 from __future__ import annotations
 
 import difflib
 import re
 import statistics
-from dataclasses import dataclass, replace
+from dataclasses import replace
 
-from rtlbook.chars import ARABIC_LETTERS, LETTERS, PRIVATE_USE, TO_PERSIAN_DIGITS, ZWNJ
+from rtlbook.chars import ARABIC_LETTERS, LETTERS, PRIVATE_USE, TO_PERSIAN_DIGITS
+from rtlbook.furniture import BIG_TYPE, _outermost, is_furniture, running_headers, section_heads
 from rtlbook.headings import match_heading, numbered_title
-from rtlbook.layout import rows
 from rtlbook.model import Line, Page, Paragraph, usual_line_height
+# The punctuation fixes, here too for callers that import them from text (pair_quotes is only re-exported)
+from rtlbook.punctuation import (CommaFix, close_marks, close_marks_across_lines, detect_comma_misreads,  # noqa: F401
+                                 drop_repeated_quotes, fix_misread_commas, fix_mirrored_parens,
+                                 fix_unopened_guillemets, pair_quotes)
+from rtlbook.verse import _page_edges, _same_row, _set_apart, couplet_roles
 
 _LETTER_MAP = str.maketrans({
     "ي": "ی",  # Arabic yeh -> Persian yeh
@@ -24,15 +32,8 @@ _HEH_ZWNJ_HAMZA = re.compile("ه‌+ٔ")
 TERMINAL = tuple(".!?؟:…»\"'")
 # Dialogue line: "سارا- ..." / "من-..." / "سارا با لبخند- ..." / "- ..." / screenplay "علی : ..."
 DIALOGUE = re.compile(r"^(?:[-–—ـ]|[\u0600-\u06FF\u200c]+(?: [\u0600-\u06FF\u200c]+){0,2}\s?(?:[-–—ـ]|:\s))")
-# Real words ending in a bare hamza; other word-final "ء" in a comma-misread book is a comma
-HAMZA_WORDS = frozenset(
-    "جزء شیء سوء بطیء کفء اجزاء اعضاء انشاء املاء ابتداء انتهاء علماء فقهاء شعراء اولیاء"
-    " انبیاء اشیاء احیاء امضاء استثناء اقتضاء اطباء ادباء حکماء خلفاء رؤساء وزراء اغنیاء"
-    " فقراء سماء هواء دعاء بناء".split()
-)
 # A verb's prefix می / نمی with a dash at the line's end: the word goes on on the next line (a break, never punctuation)
 BROKEN_PREFIX = re.compile(r"(?<![\u0600-\u06FF\u200c])(ن?می)\s*[-–—ـ]$")
-FINAL_HAMZA = re.compile(r"([\u0600-\u06FF]*)ء(?=\s|[\u0600-\u06FF\u200c]|$)")
 
 
 LATIN_LETTER = re.compile(r"[A-Za-z]")
@@ -68,199 +69,6 @@ def normalize_text(s: str) -> str:
     return s.strip()
 
 
-@dataclass(frozen=True)
-class CommaFix:
-    hamza: bool = False  # word-final "ء" -> "،" ("»" is handled per paragraph: fix_unopened_guillemets)
-    latin: bool = False  # "," between Persian words -> "،" (any OCR'd book: Persian text has no Latin commas)
-
-
-def detect_comma_misreads(pages: list[Page]) -> CommaFix:
-    """Tesseract (fas) reads the Arabic comma in some fonts (e.g. Arial) as "»" or "ء". Only
-    correct when the book has almost no real "،", so correctly OCR'd books are untouched."""
-    text = normalize_letters("\n".join(ln.text for p in pages for ln in p.lines))
-    closing = text.count("»")
-    hamzas = sum(1 for m in FINAL_HAMZA.finditer(text) if m.group(1) + "ء" not in HAMZA_WORDS)
-    suspects = closing + hamzas
-    if suspects < 5 or text.count("،") >= 0.1 * suspects:
-        return CommaFix()
-    return CommaFix(hamza=hamzas >= 3)
-
-
-# A Latin comma with Persian on both sides, or Persian before it at a line's end (marks and spaces between allowed). OCR reads "،" as "," in some typed
-# books; Persian text never uses ",", so it's always a misread there. Digits on both sides ("۱,۰۰۰") are left alone.
-_LATIN_COMMA = re.compile(r"(?<=[\u0600-\u06FF\u200c»)\]])(\s*),(?=\s*[\u0600-\u06FF«(\[]|\s*$)")
-_DIGIT = "0123456789۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩"
-
-
-def _latin_to_persian_commas(s: str) -> str:
-    def swap(m: re.Match) -> str:
-        before, after = s[m.start() - 1], s[m.end():].lstrip()[:1]
-        return m.group(0) if before in _DIGIT and after in _DIGIT else "،"
-    return _LATIN_COMMA.sub(swap, s)
-
-
-def fix_misread_commas(s: str, fix: CommaFix) -> str:
-    if fix.latin:
-        s = _latin_to_persian_commas(s)
-    if fix.hamza:
-        s = FINAL_HAMZA.sub(lambda m: m.group(0) if m.group(1) + "ء" in HAMZA_WORDS else m.group(1) + "، ", s)
-    s = re.sub(r"\s*،[\s\u200c]*", "، ", s)  # no space before a comma, one after
-    s = re.sub(r"،(?:\s*،)+", "،", s)
-    return re.sub(r" {2,}", " ", s).strip()
-
-
-# A gap between a mark and its word is the typesetter's, not the text's (old type often sets one before ". ؟ ! :"):
-# none before a closing mark, none after «. Commas are fix_misread_commas's. The training rules type it the same way
-# (docs/TRAINING-DATA.md, rule 3).
-_GAP_BEFORE_MARK = re.compile(r"[ \t\u200c]+(?=[.؛:؟!»?;])")
-_GAP_AFTER_QUOTE = re.compile(r"«[ \t\u200c]+")
-_CLOSING = tuple(".؛:؟!»?;،")
-
-
-def close_marks(s: str) -> str:
-    """No space before a closing mark, none after «."""
-    return _GAP_AFTER_QUOTE.sub("«", _GAP_BEFORE_MARK.sub("", s))
-
-
-def close_marks_across_lines(p: Paragraph) -> None:
-    """The same where a line break falls in the gap: a line that starts with a closing mark, or a line that ends with
-    «, loses the space (or kept verse break) that joins it to its neighbour (page markers between them stay)."""
-    for i, seg in enumerate(p.segments):
-        if seg not in (" ", "\n") or p.poem:  # a poem's breaks part its couplets
-            continue
-        before = next((x for x in reversed(p.segments[:i]) if isinstance(x, str) and x.strip()), "")
-        after = next((x for x in p.segments[i + 1:] if isinstance(x, str) and x.strip()), "")
-        if after.startswith(_CLOSING) or before.endswith("«"):
-            p.segments[i] = ""
-
-
-def pair_quotes(p: Paragraph) -> None:
-    """Quotes only where they pair: a « kept with the » that closes it in the same paragraph (nested ones too), any
-    other « or » left out. An edition's choice (convert --edition, "quotes": "paired"), for old typesetting that
-    repeats « at the start of every line of a long quotation and often never closes it."""
-    marks = [(si, ci, ch) for si, seg in enumerate(p.segments) if isinstance(seg, str)
-             for ci, ch in enumerate(seg) if ch in "«»"]
-    opened, keep = [], set()
-    for si, ci, ch in marks:
-        if ch == "«":
-            opened.append((si, ci))
-        elif opened:
-            keep.update({opened.pop(), (si, ci)})
-    gone = {(si, ci) for si, ci, _ in marks} - keep
-    if not gone:
-        return
-    first = next((i for i, s in enumerate(p.segments) if isinstance(s, str) and s.strip()), None)
-    for si, seg in enumerate(p.segments):
-        if not isinstance(seg, str) or not any(g[0] == si for g in gone):
-            continue
-        seg = re.sub(r" {2,}", " ", "".join(ch for ci, ch in enumerate(seg) if (si, ci) not in gone))
-        p.segments[si] = seg.lstrip() if si == first else seg
-
-
-_SENTENCE_END = tuple(".!?؟…")
-MIN_QUOTE_RUN = 3  # lines starting with « that are the repeating habit even where the quotation goes on without it
-_LINE_EDGE = " \t" + ZWNJ + PRIVATE_USE  # spaces, half-spaces, and private-use marks (a caller's, note marks)
-
-
-def _bare(line: str) -> str:
-    return re.sub(f"^[{_LINE_EDGE}]+|[{_LINE_EDGE}]+$", "", line)
-
-
-def drop_repeated_quotes(p: Paragraph) -> None:
-    """Old type repeats « at the start of every line of verse or a long quotation, and closes it once. Such a « is
-    dropped: one at a line's start when the line before also started with «, the quotation that opened there is
-    still open at that line's end, and that line doesn't end a sentence (after one, a « can open a new quotation, such
-    as the next turn of a dialogue). A run of such lines counts only if it looks like the habit throughout: it goes on
-    until its quotation closes or the paragraph ends, or it has at least MIN_QUOTE_RUN lines. Two lines that start
-    with « followed by more of the same quotation without one are two printed paragraphs the paragraphs joined, such
-    as a letter's greeting and its first paragraph, each opening with « as a quotation over several paragraphs does.
-    No » is added: the print's own close the quotation, and one over several paragraphs closes only in its last."""
-    lines = [i for i, seg in enumerate(p.segments) if isinstance(seg, str) and seg.strip()]
-    depth = 0  # quotations open
-    level = None  # in a run of lines that start with «: the depth of the quotation they repeat
-    run: list[int] = []  # the run's lines whose « would go (segment indexes)
-    prev = ""  # the line before, without its edges
-
-    def settle(closed: bool) -> None:
-        nonlocal depth
-        if run and not closed and len(run) + 1 < MIN_QUOTE_RUN:
-            depth += len(run)  # not the habit: the « stay, each opening a quotation
-        else:
-            for i in run:
-                at = p.segments[i].index("«")
-                p.segments[i] = p.segments[i][:at] + p.segments[i][at + 1:].lstrip(" ")
-        run.clear()
-
-    for n, i in enumerate(lines):
-        seg = p.segments[i]
-        bare = _bare(seg)
-        start = seg.index("«") if bare.startswith("«") else None
-        if start is not None and level is not None and depth >= level and not prev.rstrip("»>").endswith(_SENTENCE_END):
-            run.append(i)  # a repeat: the run goes on; its « is left out of the count
-            skip = start
-        else:
-            if level is not None:
-                settle(closed=depth < level)
-            level = depth + 1 if start is not None else None  # a « opening a line: a run may start here
-            skip = None
-        for j, ch in enumerate(seg):
-            if j == skip:
-                continue
-            if ch == "«":
-                depth += 1
-            elif ch == "»" and depth:
-                depth -= 1
-                if level is not None and depth < level and (skip is not None or j > start):  # after the opening «
-                    settle(closed=True)
-                    level = None  # the quotation closed on this line
-        prev = bare
-    settle(closed=True)  # the paragraph's end ends the run
-
-
-def fix_unopened_guillemets(p: Paragraph) -> None:
-    """Tesseract often reads the Persian comma "،" as "»". A "»" with no open "«" before it in the
-    paragraph can't be a closing quotation mark, so it's a comma. Works per paragraph, because a
-    quotation can open on one line and close on the next."""
-    open_ = 0
-    for i, seg in enumerate(p.segments):
-        if not isinstance(seg, str) or not ("»" in seg or "«" in seg):
-            continue
-        out = []
-        for ch in seg:
-            if ch == "«":
-                open_ += 1
-            elif ch == "»":
-                if open_:
-                    open_ -= 1
-                else:
-                    ch = "،"
-            out.append(ch)
-        seg = re.sub(r"[ \t]+،", "،", "".join(out))  # no space before a comma...
-        p.segments[i] = re.sub(r"،[ \t\u200c]*(?=[^\s.؛:؟!»?;])", "، ", seg)  # ...one after, unless a closing mark follows
-
-
-def fix_mirrored_parens(p: Paragraph) -> None:
-    """RTL OCR often emits the closing parenthesis as "(" (its visual shape), and
-    parentheticals often span lines: "(با صدای آهسته(" -> "(با صدای آهسته)".
-    Only paragraphs with more "(" than ")" are touched."""
-    text = p.text
-    if text.count("(") <= text.count(")"):
-        return
-    open_ = False
-    for i, seg in enumerate(p.segments):
-        if not isinstance(seg, str):
-            continue
-        chars = list(seg)
-        for j, ch in enumerate(chars):
-            if ch == "(":
-                if open_:
-                    chars[j] = ")"
-                open_ = not open_
-            elif ch == ")":
-                open_ = False
-        p.segments[i] = "".join(chars)
-
-
 def is_debris(ln: Line, text: str) -> bool:
     """Page-border fragments and stray marks: no letters, or a lone low-confidence letter."""
     n = len(LETTERS.findall(text))
@@ -282,121 +90,11 @@ def _margins(pages: list[Page]) -> tuple[float, float] | None:
     return q0, q1 - q0
 
 
-MARGIN_ZONE = 0.15  # top/bottom fraction of the page where running headers/footers live
-MARGIN_MIN_CONF = 50  # margin lines OCR'd below this are page furniture read as junk (e.g. a footer in Latin)
 SPARSE_PAGE = 0.25  # a page with less than this share of the book's typical word count: title, credits, contents
-BIG_TYPE = 1.6  # a short line this many times the book's usual line height is a heading...
-BIG_TYPE_DENSITY = 1.6  # ...if its letters are big too: few letters per line-height of width (body text ~2.5;
+BIG_TYPE_DENSITY = 1.6  # a big-type heading's letters are big too (furniture.BIG_TYPE): few letters per line-height of width (body text ~2.5;
                         # two body lines merged into one tall box keep the body density)
 HEADING_MIN_CONF = 60  # large-type headings read below this are usually OCR of an illustration
 NUMBERED_MIN_CONF = 40
-
-
-PAGE_NUMBER = re.compile(r"\d{1,4}")  # a running head's page number (\d: Latin, Persian and Arabic digits)
-
-
-def _margin_key(text: str) -> str:
-    """Compare header/footer lines ignoring page numbers, spacing and punctuation."""
-    return re.sub(r"[\d۰-۹٠-٩\W_]+", "", text).lower()
-
-
-def _in_margin(ln: Line, page: Page) -> bool:
-    if not page.height:
-        return False
-    y = (ln.bbox[1] + ln.bbox[3]) / 2 / page.height
-    return y < MARGIN_ZONE or y > 1 - MARGIN_ZONE
-
-
-def _one_letter_apart(a: str, b: str) -> bool:
-    """One letter changed, added or left out."""
-    if abs(len(a) - len(b)) > 1:
-        return False
-    if len(a) == len(b):
-        return sum(x != y for x, y in zip(a, b)) == 1
-    short, long_ = sorted((a, b), key=len)
-    return any(long_[:i] + long_[i + 1:] == short for i in range(len(long_)))
-
-
-def _is_running_header(key: str, headers: set[str], numbered_edge: bool = False) -> bool:
-    """A margin line that is a running header, allowing for OCR variants: the same text read slightly
-    differently ("رکسائنا"), or only part of it ("رکسانا- کتابخانه مجازی" of "تک سایت رکسانا- …"). A line that only
-    mentions a header among words of its own (a story's title in its text) isn't one: the shorter must be at least half
-    the longer. A short head (3–5 letters, "تجلی") is too short for that: one letter misread ("نجلی") is allowed
-    only on the page's outermost line next to a page number (numbered_edge), where text can't be mistaken for it."""
-    if not headers or len(key) < 3:
-        return False
-    if key in headers:
-        return True
-    if len(key) < 6:
-        return numbered_edge and any(len(h) < 6 and _one_letter_apart(key, h) for h in headers)
-    close = lambda a, b: a in b and len(a) * 2 >= len(b)
-    return any(
-        close(key, h) or close(h, key) or difflib.SequenceMatcher(None, key, h, autojunk=False).ratio() >= 0.8
-        for h in headers
-    )
-
-
-STRETCH_GAP = 4  # pages: a running head over one section of the book repeats at least this often (every other page,
-                 # some of them misread or missing)
-STRETCH_WORDS = 6  # a running head is a few words: a longer line repeated at a page's edge is the text's (a refrain)
-
-
-def _big_type(ln: Line, line_h: float) -> bool:
-    return bool(line_h) and ln.bbox[3] - ln.bbox[1] >= BIG_TYPE * line_h
-
-
-def _in_stretch(nums: set[int]) -> bool:
-    """Three pages or more, each within STRETCH_GAP pages of the one before."""
-    n = sorted(nums)
-    return any(b - a <= STRETCH_GAP and c - b <= STRETCH_GAP for a, b, c in zip(n, n[1:], n[2:]))
-
-
-def _outermost(page: Page) -> list[Line]:
-    """The page's top and bottom lines (not headings): where its running head and foot are, however deep its
-    margins (a scan's text block sits lower on some pages than _in_margin's zone allows)."""
-    lines = [ln for ln in page.lines if not ln.heading]
-    if not lines:
-        return []
-    top, bottom = min(lines, key=lambda l: l.bbox[1]), max(lines, key=lambda l: l.bbox[3])
-    return [top] if top is bottom else [top, bottom]
-
-
-def running_headers(pages: list[Page], min_share: float = 0.2) -> set[str]:
-    """Keys of lines repeated in the top/bottom zone of many pages (site banners, book titles), or regularly on a
-    stretch of them: a story's title over every other page of that story, in a collection of stories, is on far fewer
-    than min_share of the book's pages; on two pages, for a short story, when it is a chapter's title. A heading (a
-    chapter's title, said so by an edition) isn't counted itself."""
-    seen: dict[str, set[int]] = {}
-    titles = {_margin_key(ln.text) for p in pages for ln in p.lines if ln.heading}
-    for p in pages:
-        for ln in p.lines:
-            if not ln.heading and _in_margin(ln, p) and len(k := _margin_key(ln.text)) >= 3:
-                seen.setdefault(k, set()).add(p.number)
-    need = max(3, min_share * len(pages))
-    # at least every few pages, on 3 pages or more, or 2 for a chapter's own title
-    regular = lambda k, nums: len(nums) >= (2 if k in titles else 3) and max(nums) - min(nums) <= 2.5 * (len(nums) - 1)
-    return {k for k, nums in seen.items() if len(nums) >= need or regular(k, nums)}
-
-
-def section_heads(pages: list[Page], line_h: float) -> set[str]:
-    """Keys of running heads that change with the book's sections (the chapter's name over its pages, as in
-    Golestan), among the lines at a page's very top or bottom (_outermost), short and not in big type (a chapter's
-    title on its first page, which its head repeats): OCR's readings of one head are counted together
-    (_is_running_header), and a head is one that repeats within a stretch of pages (_in_stretch), however few pages
-    its section has."""
-    edge: dict[str, set[int]] = {}
-    for p in pages:
-        for ln in _outermost(p):
-            if not _big_type(ln, line_h) and len(ln.text.split()) <= STRETCH_WORDS and len(k := _margin_key(ln.text)) >= 3:
-                edge.setdefault(k, set()).add(p.number)
-    groups: list[tuple[set[str], set[int]]] = []  # one head's readings, and the pages they're on
-    for k, nums in sorted(edge.items(), key=lambda kv: -len(kv[1])):
-        if group := next((g for g in groups if _is_running_header(k, g[0])), None):
-            group[0].add(k)
-            group[1].update(nums)
-        else:
-            groups.append(({k}, set(nums)))
-    return {k for keys, nums in groups if _in_stretch(nums) for k in keys}
 
 
 def _layout_heading(ln: Line, text: str, gap: float | None, line_h: float, page: Page,
@@ -438,97 +136,8 @@ def _line_pitch(pages: list[Page]) -> float | None:
     return statistics.median(gaps) if len(gaps) >= 20 else None
 
 
-VERSE_SHORT = 0.06  # a verse line starts this share of the column's width or more from its left edge...
-VERSE_INSET = 0.04  # ...and ends this share or more before its right edge (prose lines after a paragraph's first start there)
-
-
 def _ends_sentence(text: str) -> bool:
     return re.sub(f"[{PRIVATE_USE}\\s]+$", "", text).endswith(TERMINAL)
-
-
-def _page_edges(page: Page) -> tuple[float, float] | None:
-    """The text column's left and right edges on this page, in pixels: most lines start at the right edge, the full
-    ones reach the left. Running headers and footers are left out (one can be wider than the text)."""
-    boxes = [ln.bbox for ln in page.lines if not _in_margin(ln, page)]
-    if len(boxes) < 6:
-        return None
-    return statistics.quantiles([b[0] for b in boxes], n=10)[0], statistics.quantiles([b[2] for b in boxes], n=10)[-1]
-
-
-def _set_apart(ln: Line, edges: tuple[float, float] | None) -> bool:
-    """A line short at the left and inset at the right, as verse is set, indented or centred."""
-    if not edges:
-        return False
-    left, right = edges
-    width = right - left
-    return ln.bbox[0] - left > VERSE_SHORT * width and right - ln.bbox[2] > VERSE_INSET * width
-
-
-COUPLET_HALF = (0.15, 0.5)  # each half-line of a couplet is this share of the text column's width
-COUPLET_EVEN = 2.0  # the wider half at most this many times the other...
-COUPLET_EVEN_ALONE = 1.5  # ...and for a couplet with none next to it, this, both halves read with this confidence:
-COUPLET_CONF = 60
-COUPLET_MIDDLE = 0.12  # the gap between the halves: its middle this near the column's middle (a share of its width)
-TITLE_WIDTH = 0.35  # a title over couplets: narrower than this share of the column...
-TITLE_CENTRE = 0.05  # ...its middle this near the column's middle...
-TITLE_CHARS = 40  # ...and short
-_NUMBER_ONLY = re.compile(r"^[\s0-9۰-۹/.\-–—ـ()]*$")  # a page or couplet number
-
-
-def couplet_roles(page: Page, edges: tuple[float, float] | None) -> dict[int, str]:
-    """The page's couplets, set as two half-lines side by side: for each of their lines (by id), "m1" (the right
-    half-line, read first) or "m2". Two lines side by side make one when each is between a sixth and half of the text
-    column wide, they are about as wide as each other and the gap between them is in the column's middle; one with no
-    other couplet next to it, more alike, read with confidence (a prose line Tesseract cut in two is none). With three
-    couplets or more on the page their columns are known, and a line alone in one of them, next to a couplet, is a
-    half-line too (the other half lost); a short line centred over them is a "title" (a حکایت)."""
-    if not edges:  # too few lines to measure the column by: their own extent
-        if len(page.lines) < 2:
-            return {}
-        edges = min(ln.bbox[0] for ln in page.lines), max(ln.bbox[2] for ln in page.lines)
-    left, right = edges
-    width = right - left
-    middle = (left + right) / 2
-    wide = lambda ln: ln.bbox[2] - ln.bbox[0]
-    narrow = lambda ln: (COUPLET_HALF[0] * width < wide(ln) < COUPLET_HALF[1] * width
-                         and not _NUMBER_ONLY.match(ln.text) and len(LETTERS.findall(ln.text)) >= 2)
-
-    def couplet(r: list[Line], ratio: float) -> bool:
-        return (len(r) == 2 and narrow(r[0]) and narrow(r[1])
-                and max(wide(r[0]), wide(r[1])) <= ratio * min(wide(r[0]), wide(r[1]))
-                and abs((r[0].bbox[0] + r[1].bbox[2]) / 2 - middle) < COUPLET_MIDDLE * width)
-
-    rs = rows([ln for ln in page.lines if len(LETTERS.findall(ln.text)) >= 2])  # specks don't part neighbours
-    loose = [couplet(r, COUPLET_EVEN) for r in rs]
-    sure = lambda r: couplet(r, COUPLET_EVEN_ALONE) and all(ln.conf is None or ln.conf >= COUPLET_CONF for ln in r)
-    pairs = [r for i, r in enumerate(rs) if loose[i] and (
-        (i > 0 and loose[i - 1]) or (i + 1 < len(rs) and loose[i + 1]) or sure(r))]
-    roles = {id(ln): m for r in pairs for ln, m in zip(r, ("m1", "m2"))}
-    if len(pairs) < 3:
-        return roles
-    med = statistics.median
-    r0, r1 = med(r[0].bbox[0] for r in pairs), med(r[0].bbox[2] for r in pairs)
-    l0, l1 = med(r[1].bbox[0] for r in pairs), med(r[1].bbox[2] for r in pairs)
-    gutter, half = (l1 + r0) / 2, (r1 - l0) / 2
-    for i, r in enumerate(rs):
-        if len(r) != 1:
-            continue
-        ln = r[0]
-        x0, x1 = ln.bbox[0], ln.bbox[2]
-        by_couplet = any(0 <= j < len(rs) and id(rs[j][0]) in roles for j in (i - 1, i + 1))
-        if by_couplet and narrow(ln) and x0 >= gutter - 0.1 * half and x1 <= r1 + 0.15 * half:
-            roles[id(ln)] = "m1"
-        elif by_couplet and narrow(ln) and x1 <= gutter + 0.1 * half and x0 >= l0 - 0.15 * half:
-            roles[id(ln)] = "m2"
-        elif (x1 - x0 < TITLE_WIDTH * width and abs((x0 + x1) / 2 - (left + right) / 2) < TITLE_CENTRE * width
-              and len(ln.text.strip()) < TITLE_CHARS and LETTERS.search(ln.text)):
-            roles[id(ln)] = "title"
-    return roles
-
-
-def _same_row(a: tuple, b: tuple) -> bool:
-    """Side by side (the two halves of a couplet set in two columns): they overlap by half a line's height."""
-    return min(a[3], b[3]) - max(a[1], b[1]) > 0.5 * min(a[3] - a[1], b[3] - b[1])
 
 
 def build_paragraphs(
@@ -586,13 +195,7 @@ def build_paragraphs(
             text = close_marks(fix_misread_commas(normalize_text(ln.text), comma_fix))
             if is_debris(ln, text) or (drop and drop.search(text)) or (ln.conf is not None and ln.conf < min_conf):
                 continue
-            numbered_edge = any(ln is o for o in outer) and bool(PAGE_NUMBER.search(ln.text))
-            if not ln.heading and (
-                _in_margin(ln, page) and (_is_running_header(_margin_key(ln.text), headers, numbered_edge)
-                                          or (ln.conf is not None and ln.conf < MARGIN_MIN_CONF))
-                or (_in_margin(ln, page) or any(ln is o for o in outer)) and not _big_type(ln, line_h)
-                and _is_running_header(_margin_key(ln.text), heads, numbered_edge)  # a chapter's title in big type stays
-            ):
+            if is_furniture(ln, page, outer, headers, heads, line_h):
                 continue
             role = roles.get(id(ln))
             in_poem = role in ("m1", "m2")

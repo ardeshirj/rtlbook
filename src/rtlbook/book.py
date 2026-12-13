@@ -14,6 +14,7 @@ import re
 from dataclasses import dataclass
 
 from rtlbook import halfspace, joined, layout, notes, text
+from rtlbook.punctuation import pair_quotes
 from rtlbook.model import Page, Paragraph, Section
 from rtlbook.pipeline import split_sections
 
@@ -52,7 +53,7 @@ def build(pages: list[Page], *, drop: str | None = None, min_line_conf: float = 
         n.referenced = n.referenced and k in kept
     if paired_quotes:
         for p in paras:
-            text.pair_quotes(p)
+            pair_quotes(p)
     text.apply_digits(paras, digit_style)
     for n in book_notes if digit_style == "fa" else ():
         n.text = text.persian_digits(n.text)
