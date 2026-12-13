@@ -256,9 +256,14 @@ def convert(
     for n in book_notes if digit_style == "fa" else ():
         n.text = text.persian_digits(n.text)
     sections = split_sections(paras, chunk_pages)
+    # The text as plain paragraphs, a note's mark as [^N] (evaluate.read_text leaves it out), and the notes: what
+    # `rtlbook eval` scores and `rtlbook regress` compares
+    mark = lambda c: f"[^{book_notes[ord(c) - notes.NOTEREF].number}]" if notes.is_ref(c) else c
     with open(work / "paragraphs.txt", "w", encoding="utf-8") as f:
         for p in paras:
-            f.write(("## " if p.heading else "") + "".join(c for c in p.text if not notes.is_ref(c)) + "\n\n")
+            f.write(("## " if p.heading else "") + "".join(map(mark, p.text)) + "\n\n")
+    (work / "notes.txt").write_text("".join(
+        f"[page {n.page}] {'-' if n.number is None else n.number} - {n.text}\n\n" for n in book_notes), encoding="utf-8")
 
     cover_img = None
     if cover:

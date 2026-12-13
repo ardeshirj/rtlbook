@@ -42,6 +42,7 @@ LOCAL_BOOKS = Path("input/regress-books.json")  # the rest (git-ignored)
 SAVED = Path("bench/regress")  # public-domain books' baselines (committed)
 WORK = Path("output/regress")  # work folders, local baselines, their texts, the report page
 DATA = SAVED / "pages"  # public-domain books' saved pages, what CI converts from (committed)
+NOTES = "===== notes ====="  # after the paragraphs, the book's notes, one to a paragraph, compared the same way
 COUNTS = ("pages", "paragraphs", "headings", "sections", "poems", "couplets", "notes", "notes_with_a_mark",
           "half_spaces_made", "joined_words_split", "slivers_dropped", "epubcheck_ok")
 
@@ -91,7 +92,8 @@ def fingerprint(text: str) -> str:
 
 
 def convert(book: Book, jobs: int) -> tuple[dict, list[str]]:
-    """The book through `convert`, in its own work folder: the report's counts and the paragraphs' texts."""
+    """The book through `convert`, in its own work folder: the report's counts and the paragraphs' texts, then its
+    notes' (NOTES between them): a change to a note's text or a mark's place shows like any other."""
     work = WORK / f"{book.name}.rtlbook"
     cmd = [sys.executable, "-c", "from rtlbook.cli import app; app()", "convert", str(book.source()), "--work",
            str(work), "-o", str(WORK / f"{book.name}.epub"), "-j", str(jobs), "--progress", "plain"]
@@ -101,8 +103,14 @@ def convert(book: Book, jobs: int) -> tuple[dict, list[str]]:
     if run.returncode:
         raise RuntimeError("convert failed: " + " ".join((run.stdout + run.stderr).split()[-60:]))
     report = json.loads((work / "report.json").read_text("utf-8"))
-    paras = (work / "paragraphs.txt").read_text("utf-8").split("\n\n")
-    return {k: report.get(k) for k in COUNTS}, [p for p in paras if p]
+    paras = [p for p in (work / "paragraphs.txt").read_text("utf-8").split("\n\n") if p]
+    found = [n for n in (work / "notes.txt").read_text("utf-8").split("\n\n") if n]
+    return {k: report.get(k) for k in COUNTS}, paras + ([NOTES] + found if found else [])
+
+
+def text_only(paras: list[str]) -> list[str]:
+    """The book's paragraphs without its notes (after NOTES): what is scored against a checked text."""
+    return paras[:paras.index(NOTES)] if NOTES in paras else paras
 
 
 def _page_json(d: dict) -> str:
@@ -185,7 +193,7 @@ def score(book: Book, paras: list[str]) -> dict | None:
     ref = reference_text(book)
     if ref is None:
         return None
-    r = evaluate.compare(ref, evaluate.read_text("\n\n".join(paras)))
+    r = evaluate.compare(ref, evaluate.read_text("\n\n".join(text_only(paras))))
     return {"cer": round(r.cer, 4), "char_errors": r.char_errors, "ref_chars": r.ref_chars,
             "wer": round(r.wer, 4), "word_errors": r.word_errors, "ref_words": r.ref_words}
 

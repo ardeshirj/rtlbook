@@ -80,7 +80,28 @@ def test_a_book_converted_from_its_saved_pages(tmp_path):
     r = CliRunner().invoke(app, ["convert", str(tmp_path / "b"), "-o", str(out / "b.epub"), "--work", str(out / "w")])
     assert r.exit_code == 0, r.output
     assert "ما در خانه ماندیم" in (out / "w" / "paragraphs.txt").read_text("utf-8") and (out / "b.epub").exists()
+    assert (out / "w" / "notes.txt").read_text("utf-8") == ""  # no notes in it
 
     _saved_book(tmp_path / "c", {**cache_key(OcrSettings()), "columns": "an older rule"})  # the OCR changed since
     r = CliRunner().invoke(app, ["convert", str(tmp_path / "c"), "-o", str(out / "c.epub"), "--work", str(out / "c")])
     assert r.exit_code == 2 and "other OCR settings" in r.output
+
+
+def test_a_change_to_a_note_is_a_change(tmp_path, monkeypatch):
+    monkeypatch.setattr(rg, "SAVED", tmp_path / "saved")
+    monkeypatch.setattr(rg, "WORK", tmp_path / "work")
+    book = rg.Book("کتاب", rg.Path("input/public-domain/a.pdf"))
+    paras = ["باد آمد[^1] و باران زد.", rg.NOTES, "[page 1] 1 - یادداشتی کوتاه"]
+    rg.save(book, {"notes": 1}, paras)
+    assert rg.compare(book, {"notes": 1}, paras).same
+    [c] = rg.compare(book, {"notes": 1}, paras[:2] + ["[page 1] 1 - یادداشتی بلند"]).changes  # same count, new text
+    assert c.at == 3
+    [c] = rg.compare(book, {"notes": 1}, ["باد آمد و باران[^1] زد."] + paras[1:]).changes  # the mark moved
+    assert c.at == 1
+    assert rg.text_only(paras) == paras[:1] and rg.text_only(paras[:1]) == paras[:1]
+
+
+def test_note_marks_are_not_scored():
+    from rtlbook import evaluate
+
+    assert evaluate.read_text("## فصل[^2]\nباد آمد[^12] و رفت.") == "فصل\nباد آمد و رفت."

@@ -23,6 +23,7 @@ _HAMZA_SEATS = str.maketrans({"أ": "ا", "إ": "ا", "ؤ": "و", "ة": "ه"})  
 _INVISIBLE = re.compile("[‌‍‎‏‪-‮⁦-⁩﻿]")
 WORD = re.compile(r"[^\W_]+(?:[ً-ٰٟ]+[^\W_]*)*")
 PAGE_MARKER = re.compile(r"^===== page (\d+)\b.*=====$")
+NOTE_MARK = re.compile(r"\[\^\d+\]")  # a footnote's mark in paragraphs.txt: not the text's
 MAX_CHAR_SPAN = 3000  # longer mismatched stretches are counted without a character alignment
 
 
@@ -41,14 +42,14 @@ def words(text: str, keep_marks: bool = False) -> list[str]:
 
 def read_text(path_text: str, pages: set[int] | None = None) -> str:
     """Plain text, or rtlbook's pages.txt (optionally only some pages). Headings marked "## " in
-    paragraphs.txt are read as text."""
+    paragraphs.txt are read as text, and its note marks ([^3]) left out."""
     out, keep = [], pages is None
     for line in path_text.splitlines():
         if m := PAGE_MARKER.match(line):
             keep = pages is None or int(m.group(1)) in pages
             continue
         if keep:
-            out.append(line[3:] if line.startswith("## ") else line)
+            out.append(NOTE_MARK.sub("", line[3:] if line.startswith("## ") else line))
     return "\n".join(out)
 
 
