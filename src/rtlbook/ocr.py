@@ -7,10 +7,14 @@ import atexit
 import csv
 import ctypes
 import ctypes.util
+import functools
+import hashlib
 import io
+import os
 import subprocess
 from collections import defaultdict
 from dataclasses import dataclass
+from pathlib import Path
 
 from PIL import Image
 
@@ -20,6 +24,21 @@ from rtlbook.model import Line
 def tesseract_version() -> str:
     out = subprocess.run(["tesseract", "--version"], capture_output=True, text=True, check=True)
     return out.stdout.splitlines()[0]
+
+
+@functools.lru_cache
+def models_digest(lang: str) -> str:
+    """A short digest of the language models `lang` names (fas+ara: both), as Tesseract finds them (TESSDATA_PREFIX):
+    in the OCR cache key, since the image takes them from a branch head and another download reads differently."""
+    folder = Path(os.environ.get("TESSDATA_PREFIX", "/usr/share/tesseract-ocr/5/tessdata"))
+    h = hashlib.sha256()
+    for name in lang.split("+"):
+        f = folder / f"{name}.traineddata"
+        h.update(name.encode())
+        if f.exists():
+            with open(f, "rb") as model:
+                h.update(hashlib.file_digest(model, "sha256").digest())
+    return h.hexdigest()[:12]
 
 
 def ocr_lines(image: Image.Image, lang: str, psm: int = 3) -> list[Line]:

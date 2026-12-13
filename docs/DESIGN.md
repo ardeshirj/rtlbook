@@ -76,10 +76,12 @@ finding and reading stay one Tesseract call (§4.5). The
 scorecard (§4.10) scores the readers on checked lines.
 
 Each page's OCR result is cached in the book's work folder (`output/<name>.rtlbook/pages/`), keyed by the OCR
-settings, the engine's `OCR_REVISION` and what found and read the lines, by name and version (Tesseract's version,
-the reader's model; 2026-12-12). A change to what a page's OCR finds or reads raises `OCR_REVISION` (one integer in
-`pipeline.py`, where each such change used to add a constant of its own, and those that didn't add one reused old
-pages); a new Tesseract or model changes the key by itself. Either reads every cached page again once, and the saved
+settings, the engine's `OCR_REVISION` and what found and read the lines, by name and version (Tesseract's version
+and a digest of its language models, which the image takes from a branch head; the reader's model; 2026-12-12). A
+change to what a page's OCR finds or reads raises `OCR_REVISION` (one integer in `pipeline.py`, where each such change
+used to add a constant of its own, and those that didn't add one reused old pages); a new Tesseract, new language
+models or a new reader model change the key by themselves (a ParisaOCR fine-tuned again is exported under a new name:
+its name is what the key holds). Either reads every cached page again once, and the saved
 regression pages are saved again (`make regress-pages`). Re-running with other text or EPUB options takes seconds. Pages are OCR'd in parallel. The folder knows
 its PDF by a digest of its bytes (`pages/.pdf-digest`, 2026-12-12): pages read from another PDF under the same
 folder are dropped, not reused. Each page is written whole (to a temporary file, then renamed), and a page that

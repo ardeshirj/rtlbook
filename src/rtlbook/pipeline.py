@@ -20,8 +20,9 @@ _READERS: dict = {}  # line readers, made once per worker process
 PAGE = "page"  # the reader setting for whole pages read in Tesseract's one call
 LINE_PAD = (8, 12)  # pixels above and below, and at each end, around a cut line at 300 dpi (DESIGN.md §4.5)
 OCR_REVISION = 1  # raised by any change to what a page's OCR finds or reads, here, in preprocess or ocr (a threshold,
-                  # a constant, a step): every cached and saved page is read again (DESIGN.md §3). A new Tesseract or
-                  # reader model needs none: cache_key holds their names and versions
+                  # a constant, a step): every cached and saved page is read again (DESIGN.md §3). A new Tesseract,
+                  # its language models or a reader's model need none: cache_key holds the version, the models' digest
+                  # and the reader's name (a ParisaOCR fine-tuned again is exported under a new name)
 MIN_LINE_H, MAX_LINE_H = 12, 400  # pixels at 300 dpi: a shorter "line" is a speck, a taller one a picture
 
 
@@ -124,11 +125,12 @@ def reader_for(choice: str, document: str, scan_reader: str = "parisaocr") -> st
 
 def cache_key(settings: OcrSettings) -> dict:
     """What a page's OCR result depends on, kept in it: the settings, the engine's OCR_REVISION, and what found and
-    read the lines, by name and version (readers.describe: Tesseract's version, the reader's model). A page read
-    otherwise is read again."""
+    read the lines, by name and version (readers.describe: Tesseract's version, the reader's model), with Tesseract's
+    language models by their digest. A page read otherwise is read again."""
     return {"route": "ocr", "dpi": settings.dpi, "lang": settings.lang, "psm": settings.psm,
             "binarize": settings.binarize, "crop": settings.crop, "reader": settings.reader,
-            "revision": OCR_REVISION, **readers.describe(settings.reader, settings.lang)}
+            "revision": OCR_REVISION, **readers.describe(settings.reader, settings.lang),
+            "tesseract_models": ocr.models_digest(settings.lang)}
 
 
 SOURCE = "source.json"  # in a folder of saved pages: what the PDF would tell (saved_source)
