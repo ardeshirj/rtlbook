@@ -282,8 +282,15 @@ def describe(setting: str, lang: str) -> dict[str, str]:
     """What found and read the lines for a reader setting (pipeline.reader_for), for report.json, without loading a
     model: names carry versions, so a changed model or Tesseract reads as another reader."""
     tesseract = f"{ocr.tesseract_version()} {lang}"
-    read = {"page": f"{tesseract}, whole pages", "tesseract": tesseract, "parisaocr": ParisaOCR.model_name()}
-    return {"lines_found_by": tesseract, "read_by": read.get(setting) or get(setting).name}
+    if setting == "page":
+        read = f"{tesseract}, whole pages"
+    elif setting == "tesseract":
+        read = tesseract
+    elif setting == "parisaocr":  # asked only here: it takes a process of its own (model_name)
+        read = ParisaOCR.model_name()
+    else:
+        read = get(setting).name
+    return {"lines_found_by": tesseract, "read_by": read}
 
 
 def get(name: str, lang: str = "fas") -> Reader:

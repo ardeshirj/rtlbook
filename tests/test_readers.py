@@ -89,3 +89,12 @@ def test_the_model_name_is_asked_without_forking_a_threaded_process():
         warnings.simplefilter("always")
         assert ParisaOCR.model_name() == ParisaOCR.NAME
     assert not [w for w in caught if "fork()" in str(w.message)]
+
+
+def test_describe_asks_parisaocr_only_when_it_reads(monkeypatch):
+    def no(*a, **k):
+        raise AssertionError("ParisaOCR asked")
+
+    monkeypatch.setattr(ParisaOCR, "model_name", no)
+    assert describe("page", "fas")["read_by"].endswith(", whole pages")
+    assert describe("tesseract", "fas")["read_by"] == describe("tesseract", "fas")["lines_found_by"]
