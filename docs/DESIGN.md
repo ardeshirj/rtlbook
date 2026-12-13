@@ -76,7 +76,10 @@ finding and reading stay one Tesseract call (§4.5). The
 scorecard (§4.10) scores the readers on checked lines.
 
 Each page's OCR result is cached in the book's work folder (`output/<name>.rtlbook/pages/`), keyed by the OCR
-settings. Re-running with other text or EPUB options takes seconds. Pages are OCR'd in parallel.
+settings. Re-running with other text or EPUB options takes seconds. Pages are OCR'd in parallel. The folder knows
+its PDF by a digest of its bytes (`pages/.pdf-digest`, 2026-12-12): pages read from another PDF under the same
+folder are dropped, not reused. Each page is written whole (to a temporary file, then renamed), and a page that
+can't be read (a run stopped mid-write) is read again.
 
 ---
 
@@ -396,7 +399,10 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
 - **Regression check** (2026-12-11): `rtlbook regress` (`make regress`) converts a fixed set of books, each in its own
   work folder under `output/regress/` (OCR cached there, so a change after OCR reruns in under a minute), and
   compares each with its baseline: `report.json`'s counts (paragraphs, headings, poems, couplets, notes, slivers…) and
-  each paragraph's fingerprint, a hash of its text, matched in order so a change shows where it is. The scorecard
+  each paragraph's fingerprint, a hash of its text, matched in order so a change shows where it is. Footnotes count
+  too (2026-12-12): each note's text has a fingerprint after the paragraphs', and a note's mark is kept in its
+  paragraph's text (`[^N]` in `paragraphs.txt`; `notes.txt` lists the notes), so a mark moved to another word or a
+  note's text changed is a change; the accuracy score leaves the marks out. The scorecard
   measures accuracy on a few checked pages; this shows what a change does to whole books of every kind, so a feature
   for one (couplets) is seen to leave the others as they were, or its differences are looked at and accepted:
   `output/regress/report.html` shows each changed paragraph, the baseline's and the new side by side (the baseline's
@@ -500,7 +506,12 @@ rtlbook/
 │  ├─ bidi/                  # the Unicode bidi algorithm (Kraken's), for ParisaOCR's output
 │  ├─ pipeline.py            # parallel OCR with a per-page cache; sections
 │  ├─ layout.py              # reading order (rows, right to left)
-│  ├─ text.py                # normalization, OCR fixes, headers/footers, paragraphs
+│  ├─ book.py                # the steps after OCR, shared by convert and the scorecard
+│  ├─ chars.py               # characters and classes several modules use (half-space, digits, letters)
+│  ├─ text.py                # normalization, OCR fixes, paragraphs, the contents page
+│  ├─ punctuation.py         # commas read wrong, marks, quotes, parentheses
+│  ├─ furniture.py           # running headers, footers and section heads
+│  ├─ verse.py               # verse lines set apart, couplets
 │  ├─ headings.py            # chapter headings
 │  ├─ model.py               # Page, Line, Paragraph, Section
 │  ├─ epub.py                # EPUB 3 writer
