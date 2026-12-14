@@ -4,6 +4,19 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
+## 0.18.1 (unreleased)
+- **A release is one GitHub Actions run** (`make release V=x.y.z`, or Actions → Release): the version set and its
+  section here dated, the tests, then the full regression; only if all of it passed, the commit "rtlbook x.y.z", its
+  tag (both pushed at once), the image and the GitHub Release, its notes with the regression's numbers. A stopped
+  release leaves main, the tags and the registry as they were; `DRY_RUN=1` tries all of it but the push.
+- **Each release's numbers are kept in the repository** (`bench/releases/vx.y.z.json`), and the next release is
+  compared with them. A page 30% slower, or 30% more memory, than the last release on the same processor (50% over
+  the first, or the last accepted), read twice, stops a release unless `ACCEPT_SLOWER="why"` accepts it; on another
+  processor they aren't compared, and the notes say so. `rtlbook regress --bench` takes `--previous bench/releases`
+  and `--accept-slower`.
+- **The checked text is pinned** by its SHA-256 (`reference_sha256` in `bench/regress-books.json`), as the scan is:
+  a changed one stops the regression until it is re-baselined, instead of shifting the error counts.
+
 ## 0.18.0 (2026-12-14)
 - **Tested in two layers:** the snapshot tests (the public-domain books from their saved pages, against their
   baselines) are part of `make test` and CI's tests on every push; before each release, the full regression on GitHub
