@@ -116,22 +116,19 @@ Practical lessons and troubleshooting (OCR, EPUB, Docker on macOS) are in [LESSO
 
 ## How each release is checked
 
-Every change to how a book is read passes four layers of checks, the last one gating the release itself:
+Four layers, the last one gating each release:
 
-| Layer | When | What it reads | Fails when |
+| Check | Runs | Reads | Fails on |
 |---|---|---|---|
-| **Unit and ground-truth tests** (`make test`) | Every push and pull request (CI) | Made-up Persian sentences, and hand-checked public-domain pages in `tests/data/` | A rule breaks, or letters wrong on the checked pages rise above their baseline |
-| **Snapshot tests** (`tests/test_snapshots.py`, in `make test`) | Every push and pull request (CI) | Six public-domain books (1936–2006, 536 pages) from their saved OCR in `bench/regress/pages/` | Any paragraph, heading, couplet or footnote differs from its accepted baseline |
-| **Regression** (`make regress`) | Before and after a change to the OCR, on a developer's machine | The same books from their PDFs, and modern books kept locally | Anything differs: `output/regress/report.html` shows each changed paragraph beside the old one; `make regress SAVE=1` accepts them |
-| **Full regression** | In each release, before anything is pushed (`make release`, `.github/workflows/release.yml`) | *Buried Alive* (1963), 118 pages fetched from its public scan, read on 2 CPUs and scored against a person-checked text | More letters or words are wrong than in the last release, or a page is 30% slower or uses 30% more memory on the same processor (read twice to be sure, accepted only on purpose); then nothing is committed, tagged or published |
+| **Tests** (`make test`) | Every push (CI) | Made-up sentences; hand-checked pages | A broken rule, or lower accuracy |
+| **Snapshot tests** (in `make test`) | Every push (CI) | 6 public-domain books, saved OCR | Any changed paragraph, heading, couplet or note |
+| **Regression** (`make regress`) | Before and after an OCR change | The same books from their PDFs, plus local ones | Any change, until a person accepts it |
+| **Full regression** (`make release`) | In each release, before anything is pushed | *Buried Alive* (1963), from its public scan | More errors, or a confirmed slowdown |
 
-Each release's numbers are kept in the repository, `bench/releases/vX.Y.Z.json` (from 0.18.0), the next release's
-reference, and on its GitHub Release, in the notes and as `ocr-bench.json`: letters and words wrong, seconds a page,
-peak memory, mean confidence and the processor it ran on (0.18.0: 0.44% of letters and 8.8% of words wrong). Reader choices are measured on a separate scorecard (`make bench`,
-[bench/README.md](bench/README.md)). CI also fails if a PDF, EPUB, scan or anything in `input/`/`output/` is
-committed.
-
-To run the tests yourself: `make test` (tests needing PDFs in `input/` run when they are there).
+A failed full regression stops the release: nothing is committed, tagged or published. A slowdown means a page 30%
+slower or 30% more memory than the last release on the same processor, read twice; it can be accepted on purpose.
+Each release's numbers are kept in `bench/releases/vX.Y.Z.json` and on its GitHub Release (0.18.0: 0.44% of letters
+and 8.8% of words wrong). Readers are compared on a separate scorecard ([bench/README.md](bench/README.md)).
 
 ## Folders
 
