@@ -1,0 +1,34 @@
+{
+ "version": "0.18.0",
+ "commit": "3b1227fca01c2cfaab1ddcbd02cffb19d477bb9f",
+ "date": "2026-12-14",
+ "cpu": "AMD EPYC 9V74 80-Core Processor",
+ "cpus": 2,
+ "books": {
+  "buried-alive-1963": {
+   "pdf": "input/public-domain/buried-alive-1963.pdf",
+   "pages": "9-126",
+   "page_count": 118,
+   "read_by": "parisaocr fa-0.1 onnx",
+   "jobs": 2,
+   "score": {
+    "cer": 0.0044,
+    "char_errors": 401,
+    "ref_chars": 90668,
+    "wer": 0.0881,
+    "word_errors": 2079,
+    "ref_words": 23590
+   },
+   "seconds_a_page": 3.08,
+   "seconds_a_page_one_thread": 5.98,
+   "peak_mb": 342,
+   "mean_confidence": 97.2,
+   "low_confidence_pages": 0,
+   "paragraphs": 376
+  }
+ },
+ "passed": true,
+ "failures": [],
+ "warnings": [],
+ "compared_with": "the baselines"
+}
