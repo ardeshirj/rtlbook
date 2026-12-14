@@ -1,4 +1,4 @@
-"""The scorecard (ROADMAP.md "Reader slot and scorecard"): fixed public-domain cases, one number per weak spot, saved
+"""The scorecard (ROADMAP.md "Reader and line-finding slots, and the scorecard"): fixed public-domain cases, one number per weak spot, saved
 per engine version so that a change shows what it gained or lost.
 
 - lines: a set's checked test lines (docs/TRAINING-DATA.md), each line image read on its own by a reader (readers.py);
@@ -250,12 +250,22 @@ def _chart(title: str, labels: list[str], values: list[float], show) -> str:
     return "\n".join(out + ["</svg>"]) + "\n"
 
 
+def _label(reader: str) -> str:
+    """A reader's name on the scorecard page, marked when rtlbook's image ships it"""
+    if reader.startswith("tesseract") or reader == "parisaocr fa-0.1 onnx":
+        return f"{reader} (**in rtlbook**)"
+    if reader == "parisaocr fa-0.1":
+        return f"{reader} (PyTorch, the reference)"
+    return reader
+
+
 def report(entries: list[dict]) -> dict[str, str]:
     """bench/README.md (the readers side by side on the newest checked lines, convert's own numbers, and every run)
     and its charts in charts/, by path."""
     out = ["# Scorecard", "",
            "Written by `make bench` from [`results.jsonl`](results.jsonl) after every run: don't edit by hand. What each "
-           "number means: `src/rtlbook/bench.py` and docs/ROADMAP.md (\"Reader slot and scorecard\").", ""]
+           "number means: `src/rtlbook/bench.py` and docs/ROADMAP.md (\"Reader and line-finding slots, and the scorecard\").",
+           ""]
     charts = {}
     with_lines = [e for e in entries if e.get("lines")]
     if with_lines:
@@ -270,12 +280,13 @@ def report(entries: list[dict]) -> dict[str, str]:
                 f"Each reader reads the {ln['lines']} checked test lines of `{ln['set']}` (data `{data}`) one line "
                 "image at a time, cut by rtlbook. Letters wrong ignore spaces and half-spaces; word gaps wrong count "
                 "only those. Fewer is better. Image size: rtlbook's own image for Tesseract `fas` and ParisaOCR, the "
-                "readers image (all the other readers together) for the rest.", "",
+                "readers image (all the other readers together) for the rest. **In rtlbook**: the readers its image "
+                "ships; ParisaOCR's own PyTorch reader is the reference its ONNX version matches.", "",
                 "| Reader | Letters wrong | Lines all right | Word gaps wrong | Seconds a line | Memory, MB | Image, MB "
                 "| Run |", "|---|---|---|---|---|---|---|---|"]
         for e in rows:
             ln = e["lines"]
-            out.append(f"| {e['reader']} | {ln['letters_wrong']:.2%} | {ln['exact']} of {ln['lines']} | "
+            out.append(f"| {_label(e['reader'])} | {ln['letters_wrong']:.2%} | {ln['exact']} of {ln['lines']} | "
                        f"{ln['spacing_wrong']:.1%} | {ln['seconds_a_line']} | {e.get('memory_mb', '')} | "
                        f"{e.get('image_mb', '')} | {e['date'][:10]}, `{e.get('commit', '')}` |")
         names = [e["reader"] for e in rows]

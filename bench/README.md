@@ -1,22 +1,22 @@
 # Scorecard
 
-Written by `make bench` from [`results.jsonl`](results.jsonl) after every run: don't edit by hand. What each number means: `src/rtlbook/bench.py` and docs/ROADMAP.md ("Reader slot and scorecard").
+Written by `make bench` from [`results.jsonl`](results.jsonl) after every run: don't edit by hand. What each number means: `src/rtlbook/bench.py` and docs/ROADMAP.md ("Reader and line-finding slots, and the scorecard").
 
 ## Line readers on the same checked lines
 
-Each reader reads the 109 checked test lines of `three-drops-1932-test-v1` (data `9f4d258f7368`) one line image at a time, cut by rtlbook. Letters wrong ignore spaces and half-spaces; word gaps wrong count only those. Fewer is better. Image size: rtlbook's own image for Tesseract `fas` and ParisaOCR, the readers image (all the other readers together) for the rest.
+Each reader reads the 109 checked test lines of `three-drops-1932-test-v1` (data `9f4d258f7368`) one line image at a time, cut by rtlbook. Letters wrong ignore spaces and half-spaces; word gaps wrong count only those. Fewer is better. Image size: rtlbook's own image for Tesseract `fas` and ParisaOCR, the readers image (all the other readers together) for the rest. **In rtlbook**: the readers its image ships; ParisaOCR's own PyTorch reader is the reference its ONNX version matches.
 
 | Reader | Letters wrong | Lines all right | Word gaps wrong | Seconds a line | Memory, MB | Image, MB | Run |
 |---|---|---|---|---|---|---|---|
-| parisaocr fa-0.1 | 0.60% | 93 of 109 | 5.2% | 0.522 | 702 | 2736 | 2026-10-15, `v0.6.0-8-gc6bc59b-dirty` |
-| parisaocr fa-0.1 onnx | 0.60% | 93 of 109 | 5.2% | 0.237 | 440 | 667 | 2026-12-14, `v0.17.0-dirty` |
+| parisaocr fa-0.1 (PyTorch, the reference) | 0.60% | 93 of 109 | 5.2% | 0.522 | 702 | 2736 | 2026-10-15, `v0.6.0-8-gc6bc59b-dirty` |
+| parisaocr fa-0.1 onnx (**in rtlbook**) | 0.60% | 93 of 109 | 5.2% | 0.237 | 440 | 667 | 2026-12-14, `v0.17.0-dirty` |
 | ketab-ocr 1.8.1 v10 | 1.81% | 83 of 109 | 13.5% | 0.062 | 401 | 2525 | 2026-12-14, `v0.17.0-dirty` |
 | ketab-ocr 1.8.1 v10 crop=True split=True | 1.81% | 83 of 109 | 13.5% | 0.097 | 452 | 2525 | 2026-12-14, `v0.17.0-dirty` |
 | ketab-ocr 1.8.1 v8 | 1.83% | 86 of 109 | 13.2% | 0.067 | 399 | 2572 | 2026-12-14, `v0.17.0-dirty` |
 | ketab-ocr 1.8.1 v10 crop=False split=False | 1.93% | 80 of 109 | 13.5% | 0.053 | 353 | 2525 | 2026-12-14, `v0.17.0-dirty` |
 | ketab-ocr 1.8.1 v7 | 1.96% | 79 of 109 | 13.5% | 0.064 | 400 | 2572 | 2026-12-14, `v0.17.0-dirty` |
 | bina 0.4 microscopy | 4.84% | 31 of 109 | 12.8% | 0.02 | 511 | 2625 | 2026-12-14, `v0.17.1-6-ge07db23-dirty` |
-| tesseract 5.3.0 fas | 8.06% | 15 of 109 | 12.1% | 0.032 | 263 | 674 | 2026-10-16, `v0.6.0-21-g4a08059-dirty` |
+| tesseract 5.3.0 fas (**in rtlbook**) | 8.06% | 15 of 109 | 12.1% | 0.032 | 263 | 674 | 2026-10-16, `v0.6.0-21-g4a08059-dirty` |
 | weightedai persian_ocr | 13.18% | 0 of 109 | 11.7% | 0.552 | 1097 | 2736 | 2026-10-15, `v0.6.0-8-gc6bc59b-dirty` |
 | hezar crnn-fa-printed-96-long | 36.77% | 6 of 109 | 8.6% | 0.168 | 577 | 2736 | 2026-10-15, `v0.6.0-8-gc6bc59b-dirty` |
 

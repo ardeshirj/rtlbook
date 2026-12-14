@@ -88,8 +88,7 @@ holding up (DESIGN.md §3).
 
   | Reader (each line alone) | Letters wrong | Lines all right | Word gaps wrong | Seconds a line | Memory |
   |---|---|---|---|---|---|
-  | ParisaOCR fa-0.1 (ONNX, in rtlbook's image since 2026-10-16) | 0.60% | 93 of 109 | 5.2% | 0.18 | 364 MB |
-  | ParisaOCR fa-0.1 (its own reader, PyTorch) | 0.60% | 93 of 109 | 5.2% | 0.52 | 702 MB |
+  | ParisaOCR fa-0.1 (ONNX, in rtlbook's image since 2026-10-16; the same text as its own PyTorch reader) | 0.60% | 93 of 109 | 5.2% | 0.24 | 440 MB |
   | Tesseract 5.3.0 `fas` | 8.06% | 15 of 109 | 12.1% | 0.04 | 84 MB |
   | WeightedAI Persian_OCR | 13.18% | 0 of 109 | 11.7% | 0.55 | 1,097 MB |
   | Hezar `crnn-fa-printed-96-long` | 36.77% | 6 of 109 | 8.6% | 0.17 | 577 MB |

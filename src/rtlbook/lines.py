@@ -1,4 +1,5 @@
-"""Training lines from a book's pages: ground truth and training lines for fine-tuning Tesseract (`rtlbook lines`).
+"""Training lines from a book's pages (`rtlbook lines`): checked, they are ground truth to measure readers with and
+lines to fine-tune the scan reader on.
 
 For each page: render, OCR with word boxes, crop every text line from the unbinarized page, and flag words that
 are uncertain (low confidence, or not in the word lists) with dot-aware suggestions. Writes <out>/lines.json and
