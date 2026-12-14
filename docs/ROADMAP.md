@@ -123,6 +123,11 @@ flowchart LR
      | Tesseract 5.3.0 `fas` (today) | 8.06% | 15 of 109 | 12.1% | 0.04 | 84 MB |
      | WeightedAI Persian_OCR | 13.18% | 0 of 109 | 11.7% | 0.55 | 1,097 MB |
      | Hezar `crnn-fa-printed-96-long` | 36.77% | 6 of 109 | 8.6% | 0.17 | 577 MB |
+     | Ketab OCR 1.8.1 v10 (2026-12-14) | 1.81% (0.80% letters alone) | 83 of 109 | 13.5% | 0.06 | 401 MB |
+
+     Letters wrong count a reader's joined words too: the words are aligned first, and a joined word shifts the
+     alignment (Ketab joins 149 word gaps, ParisaOCR 38); the letters alone, spaces taken out of each line, are in
+     brackets. A count of letters alone is to come.
 
      `convert` today on whole pages 30, 54 and 76 (68 lines; 104 and 128 join when their last lines are decided),
      reading a scan with ParisaOCR: 0.32% letters wrong (8.7% before the reader slot, 5.8% with it and Tesseract),
@@ -139,23 +144,40 @@ flowchart LR
        "lines" (a 2004 Saadi), and merges two close verse lines into one (a 2002 typesetting, two book pages to a
        PDF page): no reader can read those. ParisaOCR gives fragments and ornaments 0 on Tesseract's scale, real
        lines 80–100, but a few real ones (a verse line, a line in two pieces) fall in the 30s. First a filter by
-       confidence or overlap, measured on whole pages; then the line-finding slot (item 4).
+       confidence or overlap, measured on whole pages; then the line-finding slot (item 4). **Next (2026-12-14):**
+       Ketab OCR's line finder (PaddleOCR's PP-OCRv5 mobile text detector in ONNX, 4.8 MB, Apache-2.0) with
+       ParisaOCR reading. On those pages it gives one clean box a printed line (1932 book: 24, 23, 23 lines where
+       Tesseract gives 31, 45, 38), leaves the Saadi frame out and finds each half-line of the 2002 verse, and on
+       pages 30, 54, 76 it lost no line (0.36% letters wrong, 4.3% word gaps, one line out of reading order), at
+       0.4–2 s a page. To build: its lines with the column gaps and rules `convert` uses today, its reading order,
+       then every regression book.
      - *Clean-up fixes aimed at Tesseract's habits* (`»` for the Persian comma, `!` read as `ا`): whether they still
        fire, and help, on ParisaOCR's text.
      - *Time on the target machine:* 5.6 s a page on one Apple M2 thread; not yet measured on linux/amd64 hardware
-       (only under emulation, which is several times slower). Quantizing to 8 bits is 1.8 times faster at 0.91%
-       letters wrong instead of 0.71%, kept in reserve.
+       (only under emulation, which is several times slower). Quantized to 8 bits (2026-12-14, ONNX Runtime's dynamic
+       quantization, 3 MB): not used. The same on pages 30, 54, 76 (0.32%, 3.3 s a page instead of 7.2), but on whole
+       1960s books its confidence drops (pages below 80: 50 of 177 and 76 of 159 where ParisaOCR has 1 and 0), letters
+       wrong on Buried Alive 1963 go 0.44% → 0.76% against its checked text, and it is only 1.2–1.5 times faster
+       there.
      - *The confidence map* (100 − 10 × (100 − c)) rests on 22 of 531 training lines below 96: recheck it when harder
        type (1960s) is checked.
   4. *Later:* continue training the scan reader on checked lines (Kraken's tools); a second slot for line finding
-     (Kraken's segmenter, PaddleOCR's layout model) with verse and footnotes; Calamari as another trainable reader
-     to measure. Swappable parts, not a plugin framework: a few built-in choices per slot, kept only when they win.
+     (Ketab OCR's line finder first, item 3; Kraken's segmenter) with verse and footnotes; Calamari as another
+     trainable reader to measure. Swappable parts, not a plugin framework: a few built-in choices per slot, kept
+     only when they win.
 - **Not used:** parts under AGPL or with restricted weights (YOLO-based layout models, Surya); readers measured
   weaker on this type (WeightedAI's Persian_OCR, trained only on rendered lines, and Hezar's CRNN, above); readers
   without Persian (TrOCR, Donut); `fas_print` on the scorecard (an unreviewed pull request to tessdata_contrib,
   fetched from a branch that can change: 4.75% on the first 54 lines, against `fas`'s 6.38%; back if it's merged);
   Kraken's OpenITI Persian model (10.5281/zenodo.7051644), whose output under Kraken 7 is gibberish (its 1.9% in
-  DESIGN.md came from an older Kraken).
+  DESIGN.md came from an older Kraken); Ketab OCR's reader (2026-12-14, 1.8.1, v10; Apache-2.0 code and models, a
+  5.6M CNN + transformer CTC reader, ONNX), 3 times faster than ParisaOCR (1.6–1.9 s a page against 5.2–6.3, one
+  thread) and as good at letters on 1960s type (Buried Alive 1963: 0.39% against 0.44%), a little worse on 1932 type
+  (0.80% against 0.60% on the checked lines, letters alone), but it joins words: words wrong on Buried Alive 10.0%
+  against 8.8%, word gaps on pages 30, 54, 76 9.6% against 3.9% after `convert` splits joined words; and it misreads
+  note numbers and marks (Golestan's five marked pages: 18 of 29 notes, 11 of 30 marks, against 28 and 25). Its v7
+  and v8 do no better. Revisit if fine-tuned on our checked lines (it ships its training script). Nor its layout
+  model and couplet pairing: 2–6 s a page, no better than rtlbook's rules on footnotes or couplets.
 - **Open:** ParisaOCR on 1960s type has no checked text yet: on a 1963 printing, judged against Tesseract where the
   two disagreed, it was right or closer on all 18 lines a person could decide (Kraken's stock Persian model misread
   20–30% of the same type).
