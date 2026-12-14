@@ -14,6 +14,7 @@ import statistics
 from dataclasses import dataclass, replace
 
 from rtlbook.chars import TO_LATIN_DIGITS
+from rtlbook.furniture import _in_margin, _is_running_header, _margin_key, running_headers
 from rtlbook.model import Line, Page, usual_line_height
 
 NOTE_TYPE = 0.88  # a note's lines are at most this share of the text's height, or this share of its line spacing
@@ -36,10 +37,11 @@ def _small(lines: list[Line], line_h: float, pitch: float | None) -> bool:
     return bool(pitch and steps) and statistics.median(steps) <= NOTE_TYPE * pitch
 
 
-def foot(page: Page, line_h: float, pitch: float | None) -> list[Line]:
+def foot(page: Page, line_h: float, pitch: float | None, furniture: frozenset[int] = frozenset()) -> list[Line]:
     """The page's footnote block, or nothing. Its top is the lowest rule with lines below it (below the running
-    head's); without one, the topmost numbered line of the run of small lines at the page's foot."""
-    lines = sorted(page.lines, key=_middle)
+    head's); without one, the topmost numbered line of the run of small lines at the page's foot. Lines in
+    `furniture` (ids: a footer repeated on many pages) are no part of it, and no sign of one."""
+    lines = sorted((ln for ln in page.lines if id(ln) not in furniture), key=_middle)
     rules = [r for r in page.rules if r[1] > NOTES_BELOW * page.height and any(_middle(ln) > r[3] for ln in lines)]
     if rules:
         rule = max(rules, key=lambda r: r[1])
@@ -58,18 +60,29 @@ def foot(page: Page, line_h: float, pitch: float | None) -> list[Line]:
     return block if signs >= 2 else []
 
 
+def _footer(ln: Line, page: Page, headers: set[str]) -> bool:
+    """A line repeated in the margins of many pages (furniture.running_headers), such as a download site's address
+    stamped at the foot of a scan's pages, which a reader that reads Latin reads: left out of the footnotes (its small
+    type and a rule above the text's last line made notes of both). A line that starts like a note stays a candidate
+    ("۱ - همان", the same short note on page after page)."""
+    return (_in_margin(ln, page) and not NOTE_START.search(ln.text)
+            and _is_running_header(_margin_key(ln.text), headers))
+
+
 def find_notes(pages: list[Page]) -> int:
     """Move each page's footnote block from its lines to its notes (in reading order); the number of pages with
-    notes. The text's line height and spacing are the book's medians, over every page."""
+    notes. The text's line height and spacing are the book's medians, over every page. A footer repeated on many pages
+    stays in the page's lines, where build_paragraphs leaves it out as furniture."""
     from rtlbook.text import _line_pitch
 
     line_h = usual_line_height(pages)
     if line_h is None:
         return 0
     pitch = _line_pitch(pages)
+    headers = running_headers(pages)
     found = 0
     for page in pages:
-        block = foot(page, line_h, pitch)
+        block = foot(page, line_h, pitch, frozenset(id(ln) for ln in page.lines if _footer(ln, page, headers)))
         if block:
             ids = {id(ln) for ln in block}
             page.notes = [ln for ln in page.lines if id(ln) in ids]

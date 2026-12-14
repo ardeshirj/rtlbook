@@ -85,3 +85,26 @@ def test_note_marks_in_the_text():
     assert page.lines[1].text == f"بهر یک از سایر بندگان{ref(1)} حواشی خدمتی متعین{ref(2)} است"
     assert page.lines[2].text == f"که در سال ۹ آمد و هندوستان{ref(3)} در فضایل"  # no note ۹: a real number
     assert page.lines[3].text == f"{ref(4)}آغاز سطر"
+
+
+def test_a_footer_repeated_on_every_page_is_no_note():
+    """A download site's address stamped at the foot of a scan's pages, read by a reader that reads Latin: neither a
+    note itself nor, with a rule above the text's last line, a sign that makes notes of that line."""
+    footer = lambda: Line("PDF.example.org", (420, 1330, 580, 1355), 85.0)
+    ruled = _page(1, [_text(200 + 70 * i) for i in range(12)] + [_text(1150), footer()], rules=[(300, 1100, 700, 1104)])
+    body = [_text(200 + 70 * i) for i in range(12)]
+    notes = [Line("۱ - نسخه دیگر . ۲ - کلمه دیگر .", (300, 1220, 900, 1260), 80.0)]
+    noted = _page(2, body + notes + [footer()], rules=[(300, 1200, 900, 1204)])
+    plain = [_page(n, [_text(200 + 70 * i) for i in range(14)] + [footer()]) for n in range(3, 8)]
+    assert find_notes([ruled, noted] + plain) == 1
+    assert not ruled.notes and len(ruled.lines) == 14
+    assert noted.notes == notes and noted.lines[-1].text == "PDF.example.org"
+
+
+def test_a_short_note_repeated_on_page_after_page_stays_a_note():
+    pages = []
+    for n in range(1, 6):
+        note = Line("۱ - همان .", (600, 1220, 900, 1260), 80.0)
+        pages.append(_page(n, [_text(200 + 70 * i) for i in range(12)] + [note], rules=[(300, 1200, 900, 1204)]))
+    assert find_notes(pages) == 5
+    assert all(len(p.notes) == 1 for p in pages)

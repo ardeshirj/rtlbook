@@ -166,6 +166,13 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   numbered line of the run of small lines at the foot. Its lines leave the page's text for its notes. Golestan: notes
   found on 202 of 207 pages (the other 5 have none), lines that start like a note left in the text from 277 to 3 (all
   running heads, removed later); a typed novel: none found (a site banner under a rule has no note's start).
+  A line repeated in the margins of many pages (`furniture.running_headers`), unless it starts like a note, is no
+  part of a block and no sign of one (2026-12-14): a download site's Latin address stamped at the foot of a scan's
+  pages, which Tesseract skips and ParisaOCR reads, had made notes of itself and, with a rule low on the page, of the
+  text's last lines (its small type the second sign); it stays on the page, removed later as furniture. Golestan with
+  an address stamped on 25 of 31 pages: 24 notes held it, none now, the notes otherwise the same; the regression
+  books: the same but for Masnavi, whose footer on every other page had been added to two notes and read as a
+  couplet's half.
   A block is split into its notes where each one's number starts it (`split_notes`): the numbers run on from one to
   the next (Golestan starts at 1 on each page), so a number inside a note is no new one; a number with a dash may skip
   ahead (a note lost; so may one with ، . : for its dash) or repeat the one before (the next misread), and OCR's
