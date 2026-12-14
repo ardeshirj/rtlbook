@@ -1,11 +1,10 @@
 # RTL PDF → E-book Converter: Design
 
-**Status:** early (rtlbook 0.5). Exported Persian PDFs convert end to end to EPUB 3; scans convert with more
-errors and aren't supported yet. · **Updated:** 2026-10-08
+**Status:** rtlbook 0.17 (2026-12-14). Exported Persian PDFs and scans convert end to end to EPUB 3, scans read by
+ParisaOCR. · **Updated:** 2026-12-14
 
-> Each section says what is **built** and what was **dropped**; what's planned is in [ROADMAP.md](ROADMAP.md).
-> The dated decisions and measurements behind it are in §11 (first prototype, 2026-09-24), §12 (2026-10-01 – 10-02) and §13
-> (2026-10-08).
+> Each section says what is **built** and what was **dropped**, with the date and the measurement behind it; what's
+> planned is in [ROADMAP.md](ROADMAP.md). The first prototype's decisions: §8.
 
 ## 1. Goal
 
@@ -17,8 +16,8 @@ Support grows **one document type at a time**. Each type is finished, with measu
 | Type | What it is | Status |
 |---|---|---|
 | **Exported PDF** | Made by a word processor or layout tool: the PDF draws the text | **Supported** (phase 1) |
-| **Scan of modern print** | Page images of a 1970s+ book | Converts; to be measured and supported (phase 3) |
-| **Scan of old letterpress** | Page images of a 1900–1960s book | Converts with many errors; needs another engine (phase 4) |
+| **Scan of modern print** | Page images of a 1970s+ book | Converts, read by ParisaOCR; preprocessing to come (phase 3) |
+| **Scan of old letterpress** | Page images of a 1900–1960s book | Converts, read by ParisaOCR: 0.3–0.4% of letters wrong where measured (§4.5, §4.10) |
 | **Typewritten** | Uneven ink, broken letters | Later |
 | Handwriting, lithographs (چاپ سنگی) | Calligraphy, not type | Out of scope |
 
@@ -28,13 +27,13 @@ Content types follow the same idea: prose first, then verse (couplets), mixed pr
 
 **Why OCR even for exported PDFs:** their stored text looks right on screen but rarely copies out right in
 Persian: wrong character codes, words in reversed (visual) order, missing spaces, each PDF tool scrambling
-differently. rtlbook therefore OCRs every page (§4.1, §12).
+differently. rtlbook therefore OCRs every page (§4.1, §8).
 
 ### Non-goals (for now)
 - Keeping the exact visual layout (that's what the PDF is for). The output is reflowable text.
 - Handwriting recognition.
 - Complex tables, math, and multi-column magazine layouts.
-- Formats other than EPUB, and converting the EPUB for a device (Kindle, Kobo): other tools do that (§13).
+- Formats other than EPUB, and converting the EPUB for a device (Kindle, Kobo): other tools do that (§8).
 
 ---
 
@@ -43,8 +42,7 @@ differently. rtlbook therefore OCRs every page (§4.1, §12).
 | Format | Status | Notes |
 |---|---|---|
 | **EPUB 3** | **Built** | `page-progression-direction="rtl"`, `dir`/`lang` on every document, embedded Parastoo font, cover, chapter TOC and print page list. Made for Readium-based reading systems (Thorium). The only output. |
-| KFX (Kindle) | Dropped | Built 2026-09-24 – 10-08 (Kindle Previewer + calibre's KFX Output plugin); device formats are out of scope (§13). |
-| AZW3 | Dropped | Tested on a Kindle: renders Persian with heavy lag (§11). |
+| KFX, AZW3 (Kindle) | Dropped | KFX built 2026-09-24 – 10-08; device formats are out of scope (§8). |
 
 ---
 
@@ -109,10 +107,10 @@ Arabic in three styles including Nastaliq, Hebrew, Han, Devanagari, Thai; sidewa
 
 *Dropped:* a text-layer route that read the PDF's own text when quality checks passed (presentation forms,
 visual-order detection, garbage ratio, common-word score). None of 11 exported Persian PDFs had a text layer
-usable as is; rebuilding it needed rules per PDF tool, while OCR misread about 0.5% of letters (§12).
+usable as is; rebuilding it needed rules per PDF tool, while OCR misread about 0.5% of letters (§8).
 
 ### 4.2 Rendering — built
-- Pages render at **300 DPI** with `pypdfium2` (permissive license). 400 DPI was slower with no gain (§11).
+- Pages render at **300 DPI** with `pypdfium2` (permissive license). 400 DPI was slower with no gain (§8).
 - *Dropped (2026-10-06), to keep the input simple:* a folder of page images instead of a PDF (PNG, JPEG, TIFF,
   JP2, e.g. an unpacked Internet Archive JP2 ZIP). Scans still convert when they come as a PDF. Worth bringing back
   for scans ([ROADMAP.md](ROADMAP.md)).
@@ -419,54 +417,38 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   the readers side by side, with bar charts it draws itself as SVG (`bench/charts/`: Mermaid's bars start before
   their axis's zero). Tesseract and ParisaOCR are in rtlbook's image; the other readers run in their own
   (`make readers`).
-- **Regression check** (2026-12-11): `rtlbook regress` (`make regress`) converts a fixed set of books, each in its own
-  work folder under `output/regress/` (OCR cached there, so a change after OCR reruns in under a minute), and
-  compares each with its baseline: `report.json`'s counts (paragraphs, headings, poems, couplets, notes, slivers…) and
-  each paragraph's fingerprint, a hash of its text, matched in order so a change shows where it is. Footnotes count
-  too (2026-12-12): each note's text has a fingerprint after the paragraphs', and a note's mark is kept in its
-  paragraph's text (`[^N]` in `paragraphs.txt`; `notes.txt` lists the notes), so a mark moved to another word or a
-  note's text changed is a change; the accuracy score leaves the marks out. The scorecard
-  measures accuracy on a few checked pages; this shows what a change does to whole books of every kind, so a feature
-  for one (couplets) is seen to leave the others as they were, or its differences are looked at and accepted:
-  `output/regress/report.html` shows each changed paragraph, the baseline's and the new side by side (the baseline's
-  text is kept in `output/regress/baseline/`, never in git), and the command fails while anything differs.
-  `make regress SAVE=1` makes the run the new baseline. Books: public-domain ones in `bench/regress-books.json`, their
-  baselines in `bench/regress/` (committed, fingerprints and counts only); modern ones in
-  `input/regress-books.json`, their baselines local. A book whose PDF isn't here is skipped. A book a person has
-  checked names its checked text as `reference` (a FarsiEPUB library book at level `checked`, its EPUB fetched once
-  from farsiepub.org into `output/regress/references/`): its output is also scored, letters and words wrong (`eval`'s
-  measure), only the numbers kept in the baseline, and the check fails if either gets worse; it's scored only when
-  its paragraphs changed (about two minutes a book). The first, *Buried Alive* 1963 pp. 9–126 (1,399 lines checked
-  by a person): 0.44% of letters and 8.8% of words wrong (mostly spacing and the edition's own titles), the same in
-  0.14.1 and 0.16.0, whose paragraphs are identical.
-  **In CI, without PDFs:** the public-domain books' pages, as read from their PDFs, are kept in
-  `bench/regress/pages/` (377 pages of five books, 2.5 MB of JSON, one text line to a line so a refresh's diff reads
-  line by line; public domain only, checked before every commit, CLAUDE.md), with each PDF's page count, page kinds
-  and digest (`source.json`). `convert` takes such a folder in place of the PDF and runs everything after the OCR; it
-  refuses pages read with other OCR settings than the engine's. They are the **snapshot tests** (2026-12-14,
-  `tests/test_snapshots.py`, in `make test` and CI's test step, about 25 s; until then a step of CI of its own): each
-  book converted from its saved pages into a temporary folder must give its baseline, so nothing unaccepted is
-  pushed. A change to the OCR itself is seen only by `make regress` from the
-  PDFs here; `make regress-pages` then saves the pages again, in the same commit as the new baselines (stale pages
-  no longer match them, so CI fails until it's done). Kept here, not in a repository of their own (tried for a day,
-  2026-12-11): text, small, and like `tests/data/`'s pages, and an engine change, its pages and its baselines are
-  then one commit; in one folder, so moving it out later is one path to purge. A run from the saved pages, no PDFs
-  anywhere, gave exactly the baselines made from the PDFs (2026-12-11). Its first run, against
-  0.14.1's output, found the couplet work's differences on all seven books (two typed and exported books unchanged,
-  a junk rule that had joined two paragraphs, a list of works read as a couplet), which led to 0.16.0's fixes.
+- **Regression check** (2026-12-11): the scorecard measures a few checked pages; `rtlbook regress` (`make regress`)
+  shows what a change does to whole books of every kind, so a feature for one (couplets) is seen to leave the others
+  as they were. It converts a fixed set of books, each in its own work folder under `output/regress/` (OCR cached, so a
+  change after OCR reruns in under a minute), and compares each with its baseline: `report.json`'s counts
+  (paragraphs, headings, poems, couplets, notes, slivers…) and a fingerprint (hash) of each paragraph's text, then each
+  footnote's, matched in order; a note's mark stays in its paragraph's text (`[^N]`), so a moved mark is a change. It
+  fails while anything differs; `output/regress/report.html` shows each changed paragraph beside the baseline's (whose
+  text stays in `output/regress/baseline/`, never in git), and `make regress SAVE=1` accepts the run. Books:
+  public-domain ones in `bench/regress-books.json`, baselines in `bench/regress/` (counts and fingerprints only);
+  modern ones in `input/regress-books.json`, baselines local; a book whose PDF isn't here is skipped. A book with a
+  person-checked text (`reference`: a FarsiEPUB library EPUB, fetched once into `output/regress/references/`) is also
+  scored, letters and words wrong, when its paragraphs change, and fails if either gets worse: *Buried Alive* 1963
+  pp. 9–126 (1,399 checked lines), 0.44% and 8.8% (mostly spacing and the edition's own titles). Its first run, on
+  0.14.1's output, found the couplet work's side effects on all seven books, which led to 0.16.0's fixes.
+- **Snapshot tests** (2026-12-14, `tests/test_snapshots.py`, in `make test` and CI, about 25 s): the public-domain
+  books' pages as read from their PDFs are kept in `bench/regress/pages/` (377 pages of five books, 2.5 MB of JSON, a
+  text line to a line so a diff reads line by line; public domain only, CLAUDE.md), with each PDF's page count, kinds
+  and digest (`source.json`). `convert` takes such a folder in place of the PDF (refusing pages read with other OCR
+  settings) and each book must give its baseline, so nothing unaccepted is pushed; from the saved pages they give
+  exactly the baselines made from the PDFs. After an OCR change, `make regress-pages` saves the pages again in the
+  same commit as the baselines. Kept in this repository (a repository of their own was tried for a day): small text,
+  and an engine change, its pages and baselines are one commit; one folder to move out later.
 - **The full regression, before each release** (2026-12-14): the OCR itself, which the snapshot tests can't see,
-  read where a server would read it. `regress --bench FILE` reads each book from its PDF (`--fetch`: from the public
-  address in `bench/regress-books.json`, checked by its SHA-256; *Buried Alive* 1963 from Wikimedia Commons, 17.6 MB)
-  and writes `ocr-bench.json`: letters and words wrong against its checked text, seconds a page, peak memory (its
-  largest process), mean confidence, pages below 80, the CPU's model and count. It fails only when more letters or
-  words are wrong than in the last release (its Release's `ocr-bench.json`, `--previous`), else than the book's
-  baseline; a page 30% slower, or 30% more memory, only warns (shared runners vary by 10–20%). Changed text whose
-  score holds doesn't fail it: the snapshot tests and `make regress` are for that. It runs on GitHub
-  (`.github/workflows/regression.yml`, started by hand with the commit to read: the released image's build, `docker
-  --cpus 2`, ParisaOCR as the scan reader). `make tag` (a step of `make release`) starts it for the commit it tags (or takes a run that passed
-  for it already), waits, prints the numbers and tags only if it passed, the numbers in the tag's message; the tag's
-  CI checks that such a run passed (else no release) and attaches its `ocr-bench.json` to the Release, without
-  reading again.
+  read as a server would. `regress --bench FILE --fetch` downloads each book's public scan (`bench/regress-books.json`
+  gives its address and SHA-256; *Buried Alive* 1963 from Wikimedia Commons, 17.6 MB), reads it and writes
+  `ocr-bench.json`: letters and words wrong, seconds a page, peak memory, mean confidence, pages below 80, the CPU.
+  It fails only when more letters or words are wrong than in the last release (`--previous`, its Release's
+  `ocr-bench.json`; else the baseline); 30% slower or 30% more memory only warns (shared runners vary by 10–20%).
+  It runs on GitHub (`.github/workflows/regression.yml`, started by hand with a commit: the image's build, `docker
+  --cpus 2`, ParisaOCR). `make release` (its `make tag` step) starts it for the commit, or takes a run that passed,
+  prints the numbers and tags only if it passed; the tag's CI releases only a commit with such a run and attaches its
+  `ocr-bench.json` to the Release.
 
 ---
 
@@ -500,169 +482,36 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
 
 ## 5. CLI
 
-Runs in Docker through the `./rtlbook` wrapper, which only shares the repository folder with the container.
-
-```bash
-./rtlbook inspect input/book.pdf                       # exported PDF or scan? right script?
-./rtlbook convert input/book.pdf --title "…" --author "…"   # → output/book.epub
-./rtlbook eval output/book.rtlbook ref.txt --pages 24  # accuracy against a checked text
-./rtlbook regress                                      # the engine against its last output on a set of books
-./rtlbook lines input/book.pdf --pages 12-40 --split train --out lines/book --common words.txt  # training lines (docs/TRAINING-DATA.md)
-```
-
-Main `convert` options: `--pages`, `-j/--jobs`, `--drop-lines REGEX`, `--min-line-conf`, `--crop`, `--digits`,
-`--cover`, `--psm`, `--dpi`, `-o`, `--work`. Full list in the README.
-
-*Dropped from the original plan:* `bench` (replaced by `eval`), and separate `ocr`/`review`/`build` steps (not
-needed while each book is one `convert` with a page cache).
-
----
+Runs in Docker through the `./rtlbook` wrapper, which only shares the repository folder with the container:
+`inspect`, `convert`, `eval` (accuracy against a checked text), `lines` (training lines, docs/TRAINING-DATA.md),
+`bench` (the scorecard, §4.10), `regress` (the engine against its last output, §4.10). Options: the README.
 
 ## 6. Review page — prototype
 
 A local page for a person to settle what the engine can't: for each uncertain spot, a crop of the scan line, the
-candidate readings as buttons, and a box to type the right text. A "save" button writes the decisions to a JSON
-file, which a script applies to the text. A prototype was used to check OCR ground truth against scans: far quicker and more reliable than correcting OCR
-text by eye.
-
----
+candidate readings as buttons, and a box to type the right text; "save" writes the decisions to a JSON file. Used to
+check OCR ground truth against scans: far quicker and more reliable than correcting OCR text by eye.
 
 ## 7. Repository layout
 
-```
-rtlbook/
-├─ rtlbook                   # wrapper: runs the CLI in Docker
-├─ docker/Dockerfile         # Tesseract, ParisaOCR's model (made by parisaocr_onnx.py), epubcheck, fonts, word lists
-├─ src/rtlbook/
-│  ├─ cli.py                 # Typer commands: init, inspect, convert, eval
-│  ├─ doctype.py             # exported PDF or scan
-│  ├─ script.py              # script check: Tesseract OSD on a few random pages
-│  ├─ pdf.py                 # PDFs: rendering, page info, cover image
-│  ├─ preprocess.py          # binarize, crop
-│  ├─ ocr.py                 # Tesseract, line boxes, column-gap splitting
-│  ├─ readers.py             # line readers: ParisaOCR, Tesseract, and the scorecard's others
-│  ├─ bidi/                  # the Unicode bidi algorithm (Kraken's), for ParisaOCR's output
-│  ├─ pipeline.py            # parallel OCR with a per-page cache; sections
-│  ├─ layout.py              # reading order (rows, right to left)
-│  ├─ book.py                # the steps after OCR, shared by convert and the scorecard
-│  ├─ chars.py               # characters and classes several modules use (half-space, digits, letters)
-│  ├─ text.py                # normalization, OCR fixes, paragraphs, the contents page
-│  ├─ punctuation.py         # commas read wrong, marks, quotes, parentheses
-│  ├─ furniture.py           # running headers, footers and section heads
-│  ├─ verse.py               # verse lines set apart, couplets
-│  ├─ headings.py            # chapter headings
-│  ├─ model.py               # Page, Line, Paragraph, Section
-│  ├─ epub.py                # EPUB 3 writer
-│  ├─ evaluate.py            # accuracy against a checked text
-│  └─ validate.py            # epubcheck
-├─ tests/                    # unit tests; tests/data/ = public-domain ground truth
-├─ docs/                     # DESIGN.md (this file), ROADMAP.md (phases, planned work), LESSONS.md (troubleshooting)
-├─ input/                    # PDFs to convert (git-ignored)
-└─ output/                   # EPUBs, per-book OCR caches, experiment notes (git-ignored)
-```
+`rtlbook` (the wrapper), `Makefile` (every task), `tools/release` (versions and releases), `docker/` (the image:
+Tesseract, ParisaOCR's model exported by `parisaocr_onnx.py`, epubcheck, fonts, word lists; `Dockerfile.readers` the
+scorecard's other readers), `src/rtlbook/` (one module a stage: `doctype`, `pdf`, `preprocess`, `ocr`, `readers`,
+`pipeline`, `layout`, `text`, `punctuation`, `joined`, `halfspace`, `furniture`, `verse`, `notes`, `headings`,
+`frontmatter`, `book`, `epub`, `validate`; `evaluate`, `bench`, `regress`; `lines`, `fromset`, `suggest`; `bidi/`
+Kraken's bidi algorithm), `tests/` (`tests/data/`: public-domain ground truth), `bench/` (scorecard results, the
+regression's books, baselines and saved pages), `docs/`, and the git-ignored `input/` and `output/`.
 
----
+## 8. Early decisions (2026-09-24 – 10-08)
 
-## 8. Phases
-
-Moved to [ROADMAP.md](ROADMAP.md).
-
----
-
-## 9. Risks and decisions
-
-- **Licenses:** no AGPL dependencies (PyMuPDF and `ebooklib` avoided).
-- **Privacy and copyright:** books may be copyrighted or private. Everything runs locally; the container only sees
-  the repository folder. Outside services (AI vision) only ever opt-in. Book text is never committed, except
-  public-domain test pages.
-- **AI vision** can produce fluent but wrong text. Use it with an independent engine and review disagreements.
-
-### Questions answered
-1. Languages: **Persian first.**
-2. E-readers: **EPUB 3 for Readium-based reading systems (Thorium)**; device formats out of scope (§13; KFX
-   for Kindle until 2026-10-08).
-3. **A local tool.**
-4. Cloud OCR / AI: **opt-in only**; not used yet.
-5. GPU: **none** (Apple Silicon CPU). Tesseract runs on CPU.
-6. Typewriter books: **none found yet.**
-
----
-
-## 10. Key tools and references
-- OCR: Tesseract 5 + `tessdata_best` (`fas`, `ara`; `osd` for the script check)
-- PDF and images: pypdfium2, Pillow
-- E-book: EPUB 3.3 (W3C), epubcheck; reading systems: Readium, Thorium Reader
-- Font: Parastoo (OFL); Vazirmatn until 2026-10-05
-
----
-
-## 11. Decisions and POC results (2026-09-24)
-
-**Decisions**
-- **Runtime: Docker.** One image (`docker/Dockerfile`) with Tesseract 5 and `tessdata_best` (fas, ara, and osd for the script check), epubcheck 5.1, Java, the Parastoo font, and Python deps via uv. The `./rtlbook` wrapper runs the CLI with the current directory mounted.
-- **First language: Persian.**
-- **Kindle output: KFX, built locally** (dropped 2026-10-08, §13). Tested on the device: AZW3 (Calibre) renders Persian with heavy lag and multiple refreshes. KFX is much faster and has Persian reflow and real page numbers. The pipeline: EPUB (container) → **Kindle Previewer 4 on the Mac** (EPUB→KPF, macOS/Windows only) → calibre **KFX Output** plugin in the container (KPF→KFX). Run it with `./rtlbook kfx book.epub`. Nothing is uploaded to Amazon.
-- **Digits:** Persian ۰–۹ by default for Persian books (`--digits`).
-- **PDF library: pypdfium2.** **EPUB writer: our own** (§4.9). No AGPL dependencies.
-
-**POC book:** *Parichehr* (پریچهر), 472 pages, exported from Word 2007.
-- The text layer is **completely garbled** (a broken glyph→Unicode map). `inspect` detected this on every page (function-word score 0.009) and sent the pages to OCR. This confirmed §4.1: a born-digital PDF can't be trusted as-is. (That text-layer check was later removed: every page is OCR'd, §12.)
-- **OCR:** Tesseract `fas` at 300 DPI, **binarized first**, which was essential because the tinted page background broke some lines. The full book took **~2 minutes** on an M2 (8 workers), with 86.8% mean confidence. 400 DPI didn't help.
-- **Font-specific OCR quirks:** the Persian comma is read as `»`/`ء`, and closing parentheses come out mirrored. Both are fixed in post-processing, gated on book-level detection so books that OCR correctly aren't changed.
-- **Paragraph rebuilding:** uses dialogue markers (`Name- …`), sentence-final punctuation, full-width lines (the RTL line end reaches the left margin), and large vertical gaps. Paragraphs join across page breaks.
-- **Output:** a valid EPUB 3.3 (epubcheck: 0 errors, 0 warnings) with RTL page progression, the embedded font, a cover, and a print page list.
-
-**Batch of 8 novels (3,231 pages).** All 8 converted to valid EPUB and KFX, about 13 minutes of OCR in total.
-- **Not one had a usable text layer.** 3 had garbled glyph mappings. 5 stored words in **reversed (visual) order**: sentence punctuation started 28–52% of lines and ended ≤4%. One also split words at glyph boundaries. The per-page function-word score missed reversed order, so the checks were extended to the **book level** (punctuation position, share of one-letter words), before the text-layer route was dropped altogether (§12).
-- Mean OCR confidence was 81.6–86.8 per book. The output passes the order checks (≤0.4% of paragraphs start with sentence punctuation).
-- Added **fuzzy chapter headings** (edit distance on `فصل` + ordinals), and **running header/watermark removal** (lines repeated in the top/bottom 15% of ≥20% of pages, removed from 484–558 pages in 3 books).
-- Remaining quirk: a bold font where `!` without a following space OCRs as `ا` (Shirin). Fixable with corpus word statistics.
-
-**Next steps** (open ones have moved to [ROADMAP.md](ROADMAP.md))
-1. ✅ Kindle tested on the device: KFX is good (AZW3 too slow).
-2. ✅ Running header/footer removal and OCR-tolerant chapter headings.
-3. ✅ Ground truth and accuracy measurement: `rtlbook eval` and `tests/data/` (§12).
-4. ✅ Scanned books: collected and measured in experiments (§12).
-5. ✅ **Title and author** from the title page; title, credits and contents pages kept out of the text (§4.8).
-6. ✗ Repairing broken text layers: tried, and dropped in favour of OCR for every page (§12).
-
-Practical lessons and troubleshooting: [LESSONS.md](LESSONS.md).
-
----
-
-## 12. Decisions and results (2026-10-01 – 10-02)
-
-**Measuring accuracy.** `rtlbook eval` compares OCR output with a correct text of the same pages: character and
-word error rates (Persian spelling conventions such as ي/ی, digits, half-spaces and vowel marks count as equal),
-plus line-based scores that separate misread letters from reading-order problems. `tests/data/` holds two
-hand-checked, public-domain pages (Hedayat, *Three Drops of Blood*, 1932) and a test that fails if accuracy drops.
-
-**OCR every page; no text-layer route.** Three more exported PDFs were tested. Their stored text had the right
-letters but words in visual (reversed) order and missing spaces, scrambled differently by each PDF tool.
-Rebuilding the text from character positions worked for some tools but needed rules per tool. OCR scored
-**0.8% of letters wrong** on an exported story (measured against its own rebuilt text; ~0.5% real misreads,
-the rest spacing) in 5.5 s, so the text-layer route (`classify.py`, `--force-ocr`) was removed. One exception
-remains open: a decorative font OCRs badly (confidence ~55%) although its stored letters are right.
-
-**OCR settings.** Tesseract `--psm 4` (one column of lines of any size) instead of `--psm 3`: the automatic layout
-dropped lines in larger type. In that mode two-column verse comes back as one line, so lines are split where
-wide word gaps line up across the page, and side-by-side lines are read row by row, right to left. A `»` with
-no open `«` in its paragraph is read as a Persian comma.
-
-**Support grows by document type.** Phase 1 is exported PDFs (prose). Scans come later. Experiments on scans,
-for later phases: on 1932 letterpress, Kraken with OpenITI's Persian model misread 1.9% of letters against
-6–8% for Tesseract, but did worse on 1960s type; an AI vision model read a hard two-column verse page best
-and also handled its layout.
-
-**Removed:** AZW3 output (KFX replaced it), the Ganjoor download command (only needed for verse, later).
-
----
-
-## 13. Decisions (2026-10-08)
-
-**EPUB 3 is the only output.** rtlbook's job is a correct EPUB; the reading systems it targets are those built on
-Readium, such as Thorium Reader. Turning that EPUB into a device's own format is a separate problem with its own
-tools, and out of scope. Removed: the `kfx` command (`kindle.py`), the wrapper's Kindle Previewer step, calibre and
-the KFX Output plugin (the image is now what the `core` target was, about 680 MB smaller), and the Kindle-only
-`primary-writing-mode` hint in the OPF. KFX had been built and read on a Kindle (§11); the Kindle lessons left
-LESSONS.md and remain in git history.
+The first prototype's record in full: `git show c96c07a:docs/DESIGN.md` (§11–13).
+- **Docker, local, private:** one image; the container sees only the repository folder; outside services (AI vision)
+  opt-in only; no AGPL dependencies (PyMuPDF and `ebooklib` avoided: pypdfium2, our own EPUB writer). No GPU.
+- **OCR every page, no text-layer route** (2026-10-02): of 8 novels exported from Word, pdfFactory, iText and others
+  (3,231 pages), not one had usable stored text: 3 had garbled glyph maps, 5 stored words in visual (reversed)
+  order. Rebuilding it needed rules per PDF tool; OCR misread about 0.5% of letters. Tesseract `fas` at 300 DPI,
+  binarized first (a tinted background broke lines), `--psm 4` (the automatic layout dropped lines in larger type);
+  400 DPI didn't help. The whole 472-page first book: about 2 minutes on an M2.
+- **EPUB 3 the only output** (2026-10-08): KFX (Kindle Previewer, then calibre's KFX Output plugin) was built and read
+  on a Kindle, AZW3 rendered Persian with heavy lag; turning an EPUB into a device's format is another tool's job,
+  and dropping it made the image about 680 MB smaller. Device lessons remain in git history.

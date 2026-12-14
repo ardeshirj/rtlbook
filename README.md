@@ -109,7 +109,7 @@ Not yet done or known to be weak:
   reports and pass `--title`/`--author` when it's wrong or missing.
 - **No interface but the CLI here.** FarsiEPUB runs the same engine as a free converter online.
 
-See [DESIGN.md](docs/DESIGN.md) §11–13 for the dated decisions and measurements, and
+See [DESIGN.md](docs/DESIGN.md) for the dated decisions and measurements, and
 [ROADMAP.md](docs/ROADMAP.md) for what's next.
 Practical lessons and troubleshooting (OCR, EPUB, Docker on macOS) are in [LESSONS.md](docs/LESSONS.md).
 
