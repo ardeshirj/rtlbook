@@ -123,11 +123,11 @@ Every change to how a book is read passes four layers of checks, the last one ga
 | **Unit and ground-truth tests** (`make test`) | Every push and pull request (CI) | Made-up Persian sentences, and hand-checked public-domain pages in `tests/data/` | A rule breaks, or letters wrong on the checked pages rise above their baseline |
 | **Snapshot tests** (`tests/test_snapshots.py`, in `make test`) | Every push and pull request (CI) | Six public-domain books (1936–2006, 536 pages) from their saved OCR in `bench/regress/pages/` | Any paragraph, heading, couplet or footnote differs from its accepted baseline |
 | **Regression** (`make regress`) | Before and after a change to the OCR, on a developer's machine | The same books from their PDFs, and modern books kept locally | Anything differs: `output/regress/report.html` shows each changed paragraph beside the old one; `make regress SAVE=1` accepts them |
-| **Full regression** (`.github/workflows/regression.yml`) | Before each release, run by `make release` on GitHub | *Buried Alive* (1963), 118 pages fetched from its public scan, read on 2 CPUs and scored against a person-checked text | More letters or words are wrong than in the last release (slower or more memory only warns); then there is no tag and no release |
+| **Full regression** | In each release, before anything is pushed (`make release`, `.github/workflows/release.yml`) | *Buried Alive* (1963), 118 pages fetched from its public scan, read on 2 CPUs and scored against a person-checked text | More letters or words are wrong than in the last release, or a page is 30% slower or uses 30% more memory on the same processor (read twice to be sure, accepted only on purpose); then nothing is committed, tagged or published |
 
-From 0.18.0, each GitHub Release carries the full regression's numbers as `ocr-bench.json`: letters and words wrong,
-seconds a page, peak memory, mean confidence and the CPU it ran on (0.17.1's code: 0.44% of letters and 8.8% of words
-wrong, 1.7 s a page on 2 CPUs). Reader choices are measured on a separate scorecard (`make bench`,
+Each release's numbers are kept in the repository, `bench/releases/vX.Y.Z.json` (from 0.18.0), the next release's
+reference, and on its GitHub Release, in the notes and as `ocr-bench.json`: letters and words wrong, seconds a page,
+peak memory, mean confidence and the processor it ran on (0.18.0: 0.44% of letters and 8.8% of words wrong). Reader choices are measured on a separate scorecard (`make bench`,
 [bench/README.md](bench/README.md)). CI also fails if a PDF, EPUB, scan or anything in `input/`/`output/` is
 committed.
 
@@ -225,8 +225,8 @@ and how test lines are kept out of training: [docs/TRAINING-DATA.md](docs/TRAINI
 
 ## Versions
 
-`rtlbook version` prints the version; releases are git tags named `vX.Y.Z`, made with one command, `make release
-V=x.y.z` (it needs `gh`, logged in). When the version changes, how to release, and what changed in each version:
+`rtlbook version` prints the version; releases are git tags named `vX.Y.Z`, made by one GitHub Actions run that
+`make release V=x.y.z` starts (it needs `gh`, logged in; `DRY_RUN=1` tries it without publishing). When the version changes, how to release, and what changed in each version:
 [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits

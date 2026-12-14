@@ -23,7 +23,8 @@ Where things are: `README.md` (usage), `docs/DESIGN.md` (the engine as built, da
   `tests/data/*/README.md`. Run `make regress` before and after: every changed paragraph is looked at
   (`output/regress/report.html`) before `make regress SAVE=1`. The snapshot tests (`make test`, CI) run it from the
   saved pages in `bench/regress/pages/`: after an OCR change, `make regress-pages` too, in the same commit. Each
-  release is gated by the full regression on GitHub (`make release` runs it): more letters or words wrong fails it.
+  release is one GitHub Actions run (`make release`) gated by the full regression: more letters or words wrong, or a
+  confirmed slowdown, stops it before anything is pushed; each release's numbers are kept in `bench/releases/`.
 - **Saved pages** (`bench/regress/pages/`) are book text in this public repo: only public-domain books, checked before
   every commit that adds or changes one. Its PDF is in `input/public-domain/` (never `input/test/`); the author died
   70+ years ago, and so did every editor, translator or annotator whose text is on the saved pages (leave a later

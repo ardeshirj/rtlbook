@@ -439,16 +439,26 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   exactly the baselines made from the PDFs. After an OCR change, `make regress-pages` saves the pages again in the
   same commit as the baselines. Kept in this repository (a repository of their own was tried for a day): small text,
   and an engine change, its pages and baselines are one commit; one folder to move out later.
-- **The full regression, before each release** (2026-12-14): the OCR itself, which the snapshot tests can't see,
-  read as a server would. `regress --bench FILE --fetch` downloads each book's public scan (`bench/regress-books.json`
-  gives its address and SHA-256; *Buried Alive* 1963 from Wikimedia Commons, 17.6 MB), reads it and writes
-  `ocr-bench.json`: letters and words wrong, seconds a page, peak memory, mean confidence, pages below 80, the CPU.
-  It fails only when more letters or words are wrong than in the last release (`--previous`, its Release's
-  `ocr-bench.json`; else the baseline); 30% slower or 30% more memory only warns (shared runners vary by 10–20%).
-  It runs on GitHub (`.github/workflows/regression.yml`, started by hand with a commit: the image's build, `docker
-  --cpus 2`, ParisaOCR). `make release` (its `make tag` step) starts it for the commit, or takes a run that passed,
-  prints the numbers and tags only if it passed; the tag's CI releases only a commit with such a run and attaches its
-  `ocr-bench.json` to the Release.
+- **The full regression, in each release** (2026-12-14): the OCR itself, which the snapshot tests can't see, read as
+  a server would. `regress --bench FILE --fetch` downloads each book's public scan (`bench/regress-books.json` gives
+  its address and SHA-256; *Buried Alive* 1963 from Wikimedia Commons, 17.6 MB), checks its checked text against its
+  pinned SHA-256 (`reference_sha256`: a corrected text would shift the counts, so it stops the run until
+  re-baselined), reads it in a fresh work folder and writes `ocr-bench.json`: letters and words wrong, seconds a page,
+  peak memory, mean confidence, pages below 80, the processor. `--previous bench/releases` compares it with the
+  releases' results kept in the repository (`vX.Y.Z.json`; before the first, the book's baseline). More letters or
+  words wrong (counts, the pages and checked text being the same) fails it. A page 30% slower, or 30% more memory,
+  than the last release, or 50% more than the drift reference (the first release measured, or the last whose
+  slowdown was accepted, so small slowdowns can't add up unseen), fails it too, but only on the same processor and
+  after a second reading in the same run (the better of the two counts): GitHub's runners differ (0.18.0 took 3.08 s
+  a page on an AMD EPYC 9V74, the same code 1.68 s on an Intel Xeon 6975P-C) and vary by 10–20% on one. On another
+  processor speed isn't compared, and a note says so. `--accept-slower "why"` lets a slowdown through, recorded in
+  the file. A release is one Actions run (`.github/workflows/release.yml`, `make release`): the version set but not
+  committed, the tests, this regression; only then the commit "rtlbook x.y.z" with `bench/releases/vx.y.z.json`, its
+  tag, pushed together (`--atomic`: a main that moved meanwhile refuses both), the image and the Release, its notes
+  with the numbers. A release that stops leaves main, the tags and the registry as they were; nothing gets past it
+  unnoticed, and a tag pushed by hand publishes nothing. `regression.yml` runs the same regression on any commit by
+  hand. Until 0.18.0 (2026-12-14) the laptop drove it (`make tag`), the numbers came from the last Release's file, and
+  a slowdown only warned.
 
 ---
 

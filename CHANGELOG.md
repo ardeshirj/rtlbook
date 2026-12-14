@@ -292,31 +292,30 @@ Three files carry it, and they must agree:
 | `src/rtlbook/__init__.py` | `__version__`, what `rtlbook version` prints |
 | `uv.lock` | The lock file's entry for rtlbook itself; uv rewrites it on the next lock if it disagrees |
 
-`make bump` sets all three, and `make tag` refuses to tag when they differ. Reading the version from the installed
+`make bump` sets all three (a release does it itself), and a release stops if the image's `rtlbook version` differs. Reading the version from the installed
 package instead would leave one place to edit, but uv runs only inside the Docker build, so three copies set by one
 command are simpler.
 
 ### How to release
 
-Write the version's section at the top of this file as `## 0.6.0 (unreleased)` (it becomes the release's notes),
-commit it, then, with push rights and [gh](https://cli.github.com/) logged in:
+Write the version's section at the top of this file as `## 0.6.0 (unreleased)` (it becomes the release's notes) and
+push it to main, then, with [gh](https://cli.github.com/) logged in:
 
 ```bash
-make release V=0.6.0 NOTE="What changed"   # NOTE is optional
+make release V=0.6.0 DRY_RUN=1                 # optional: all of it but the push, to see the numbers first
+make release V=0.6.0                           # or Actions → Release → Run workflow, version 0.6.0
+make release V=0.6.0 ACCEPT_SLOWER="why"       # only after a release stopped for a slowdown worth having
 ```
 
-`tools/release release` does it all and stops at the first step that fails; run it again once that's fixed. It sets
-the version in the three files (`make bump`), dates the section, commits "rtlbook 0.6.0", pushes `main` and waits for
-its CI; then `make tag`: on a clean, pushed `main`, no such tag yet, the full regression on GitHub
-(`.github/workflows/regression.yml`, docs/DESIGN.md §4.10) for that commit, started or taken from a run that passed,
-its numbers printed, and only if it passed the tag, its message the note, the numbers and the commits since the last
-tag. Last it pushes the tag and waits for the release job. Each step also runs alone: `make bump V=…`, `make tag`
-(then `git push origin vX.Y.Z` by hand).
-A pushed `vX.Y.Z` tag runs CI (`.github/workflows/ci.yml`, since 2026-11-14) and, once the checks and tests pass: the
-`release` job checks the tag is `pyproject.toml`'s version and that the full regression passed for its commit
-(`tools/release passed-run`: a tag pushed by hand, without `make release`, is not released), then publishes the image as
-`ghcr.io/ardeshirj/rtlbook:vX.Y.Z` (the `core` target, linux/amd64; it stops if that tag is on the registry already,
-since a version's image never changes); then it makes the GitHub Release with `tools/release github`, its notes the
-version's section and the image's `name:tag@digest`. It refuses a version with no section in this file: fix the
-section, then `make github-release` (needs gh) does the same by hand, without the image line. The first push of the
-image makes a private package: set it to public once, in the package's settings on GitHub.
+A release is one GitHub Actions run (`.github/workflows/release.yml`); `make release` starts it and follows it. On
+main's latest commit it sets the version in the three files, dates the section, and checks there's no such tag, image
+or `bench/releases/v0.6.0.json` yet; nothing is committed. It builds the image, runs the tests (the snapshot tests
+among them) and the full regression (docs/DESIGN.md §4.10), compared with the last release's numbers in
+`bench/releases/`. Only if all of that passed: one commit "rtlbook 0.6.0" (the version, the date and
+`bench/releases/v0.6.0.json`), its tag (the numbers and the commits since the last tag), pushed together, so a main
+that moved meanwhile refuses both; then the image `ghcr.io/ardeshirj/rtlbook:v0.6.0` (the `core` target,
+linux/amd64) and the GitHub Release (this section, the numbers, the image's `name:tag@digest`, `ocr-bench.json`
+attached). A release that stops leaves main, the tags and the registry as they were: fix the cause and run it again.
+If only its last step failed, `make github-release V=0.6.0` makes the Release by hand. A tag pushed by hand publishes
+nothing. The first push of the image makes a private package: set it to public once, in the package's settings on
+GitHub.
