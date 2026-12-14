@@ -307,7 +307,28 @@ make release V=0.6.0                           # or Actions → Release → Run 
 make release V=0.6.0 ACCEPT_SLOWER="why"       # only after a release stopped for a slowdown worth having
 ```
 
-A release is one GitHub Actions run (`.github/workflows/release.yml`); `make release` starts it and follows it. On
+A release is one GitHub Actions run (`.github/workflows/release.yml`); `make release` starts it and follows it:
+
+```
+make release V=0.6.0                        (or Actions → Release → Run workflow)
+        │
+        ▼
+ 1. prepare      main's latest commit: version set, section dated     nothing committed
+        │
+ 2. test         image built; tests and snapshot tests                fail → stop
+        │
+ 3. regression   Buried Alive 1963, 2 CPUs, against bench/releases/   more errors → stop
+        │        slower on the same processor → read again            still slower → stop
+        │                                                             (unless ACCEPT_SLOWER)
+ 4. commit, tag  "rtlbook 0.6.0" + bench/releases/v0.6.0.json, tag    main moved → stop
+        │        both pushed at once                                  (DRY_RUN stops here)
+ 5. publish      image ghcr.io/…:v0.6.0, GitHub Release with the
+                 notes, the numbers and ocr-bench.json
+
+ stop = nothing committed, tagged or published: fix it and run again
+```
+
+In words: On
 main's latest commit it sets the version in the three files, dates the section, and checks there's no such tag, image
 or `bench/releases/v0.6.0.json` yet; nothing is committed. It builds the image, runs the tests (the snapshot tests
 among them) and the full regression (docs/DESIGN.md §4.10), compared with the last release's numbers in
