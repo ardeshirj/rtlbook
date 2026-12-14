@@ -463,7 +463,7 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   baseline; a page 30% slower, or 30% more memory, only warns (shared runners vary by 10–20%). Changed text whose
   score holds doesn't fail it: the snapshot tests and `make regress` are for that. It runs on GitHub
   (`.github/workflows/regression.yml`, started by hand with the commit to read: the released image's build, `docker
-  --cpus 2`, ParisaOCR as the scan reader). `make tag` starts it for the commit it tags (or takes a run that passed
+  --cpus 2`, ParisaOCR as the scan reader). `make tag` (a step of `make release`) starts it for the commit it tags (or takes a run that passed
   for it already), waits, prints the numbers and tags only if it passed, the numbers in the tag's message; the tag's
   CI then attaches that run's `ocr-bench.json` to the Release, without reading again.
 
