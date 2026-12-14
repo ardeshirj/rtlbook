@@ -1,9 +1,7 @@
-# The full regression, before each release (docs/DESIGN.md §4.10): Buried Alive 1963 read from its public scan by the
-# release's scan reader (ParisaOCR) on 2 CPUs, as a server would run it, and scored against its checked text. It fails
-# when more letters or words are wrong than in the last release (its Release's ocr-bench.json, else the book's
-# baseline); slower pages or more memory only warn (shared runners vary by 10-20%). ocr-bench.json is kept as an
-# artifact: the tag's CI attaches it to the Release. Started by make tag (tools/release) for the commit it tags, or by
-# hand: gh workflow run regression.yml -f ref=<commit>.
+# The full regression on any commit, by hand, to see its numbers without releasing (docs/DESIGN.md §4.10): Buried
+# Alive 1963 read from its public scan by ParisaOCR on 2 CPUs and scored against its checked text, compared with the
+# last release's numbers in bench/releases/, by the same rules as a release (release.yml, which runs it itself).
+# gh workflow run regression.yml -f ref=<commit>; ocr-bench.json is kept on the run (an artifact).
 name: Regression
 run-name: Regression ${{ inputs.ref }}
 
@@ -36,40 +34,16 @@ jobs:
           tags: rtlbook:dev
           load: true
           cache-from: type=gha,scope=rtlbook
-      - name: The last release's numbers, to compare with
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p previous
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern ocr-bench.json --dir previous \
-            || echo "No ocr-bench.json on the last release: each book's baseline score instead."
       - name: Read, score and measure (2 CPUs)
         run: |
           mkdir -p input output
-          prev=""
-          [ -f previous/ocr-bench.json ] && prev="--previous previous/ocr-bench.json"
           docker run --rm --cpus 2 -v "$PWD":/app -w /app -e GITHUB_SHA="$(git rev-parse HEAD)" \
-            --entrypoint rtlbook rtlbook:dev regress --book buried-alive-1963 --bench output/ocr-bench.json -j 0 $prev
+            --entrypoint rtlbook rtlbook:dev regress --book buried-alive-1963 --bench output/ocr-bench.json -j 0 --previous bench/releases
       - name: The numbers
         if: always()
         run: |
           [ -f output/ocr-bench.json ] || exit 0
-          python3 - output/ocr-bench.json >> "$GITHUB_STEP_SUMMARY" <<'EOF'
-          import json, sys
-          d = json.load(open(sys.argv[1]))
-          print(f"### {'Passed' if d['passed'] else 'Failed'}: rtlbook {d['version']} at {d['commit']}, against {d['compared_with']}")
-          print(f"{d['cpu']}, {d['cpus']} CPUs\n")
-          print("| Book | Letters wrong | Words wrong | Seconds a page | Peak MB | Confidence | Pages below 80 |")
-          print("|---|---|---|---|---|---|---|")
-          for name, b in d["books"].items():
-              s = b["score"] or {}
-              print(f"| {name} | {s.get('cer', 0):.2%} | {s.get('wer', 0):.1%} | {b['seconds_a_page']} | {b['peak_mb']} "
-                    f"| {b['mean_confidence']} | {b['low_confidence_pages']} of {b['page_count']} |")
-          for f in d["failures"]:
-              print(f"\n- worse: {f}")
-          for w in d["warnings"]:
-              print(f"\n- warning: {w}")
-          EOF
+          tools/release numbers output/ocr-bench.json md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
