@@ -13,8 +13,8 @@ what changed, old and new side by side.
 
 Where there are no PDFs (CI), a public-domain book is converted from its saved pages instead: the OCR results of its
 pages, with what the PDF would tell (page count, page kinds, digest), in bench/regress/pages/ (committed: public
-domain only, checked first, CLAUDE.md). Everything after the OCR is
-then checked on every push; a change to the OCR itself only by `make regress` here, from the PDFs, after which the
+domain only, checked first, CLAUDE.md). Everything after the OCR is then checked on every push, by the snapshot tests
+(tests/test_snapshots.py); a change to the OCR itself only by `make regress` here, from the PDFs, after which the
 pages are saved again (`make regress-pages`). Pages read with other OCR settings than the engine's are refused.
 
 A book whose text a person has checked names it as its `reference`: an EPUB's address (a FarsiEPUB library book at
@@ -91,12 +91,14 @@ def fingerprint(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 
-def convert(book: Book, jobs: int) -> tuple[dict, list[str]]:
-    """The book through `convert`, in its own work folder: the report's counts and the paragraphs' texts, then its
-    notes' (NOTES between them): a change to a note's text or a mark's place shows like any other."""
-    work = WORK / f"{book.name}.rtlbook"
-    cmd = [sys.executable, "-c", "from rtlbook.cli import app; app()", "convert", str(book.source()), "--work",
-           str(work), "-o", str(WORK / f"{book.name}.epub"), "-j", str(jobs), "--progress", "plain"]
+def convert(book: Book, jobs: int, source: Path | None = None, work: Path | None = None) -> tuple[dict, list[str]]:
+    """The book through `convert`, in its own work folder (under `work`, default WORK): the report's counts and the
+    paragraphs' texts, then its notes' (NOTES between them): a change to a note's text or a mark's place shows like
+    any other. `source`: what to convert, its PDF or its saved pages (default: Book.source)."""
+    out = work or WORK
+    work = out / f"{book.name}.rtlbook"
+    cmd = [sys.executable, "-c", "from rtlbook.cli import app; app()", "convert", str(source or book.source()), "--work",
+           str(work), "-o", str(out / f"{book.name}.epub"), "-j", str(jobs), "--progress", "plain"]
     if book.pages:
         cmd += ["--pages", book.pages]
     run = subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, "COLUMNS": "200"})
