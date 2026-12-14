@@ -4,7 +4,7 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
-## 0.18.0 (unreleased)
+## 0.18.0 (2026-12-14)
 - **Tested in two layers:** the snapshot tests (the public-domain books from their saved pages, against their
   baselines) are part of `make test` and CI's tests on every push; before each release, the full regression on GitHub
   reads *Buried Alive* (1963) from its public scan on 2 CPUs, scores it against its checked text and measures it
