@@ -284,7 +284,7 @@ command are simpler.
 ### How to release
 
 Write the version's section at the top of this file as `## 0.6.0 (unreleased)` (it becomes the release's notes),
-commit it, then:
+commit it, then, with push rights and [gh](https://cli.github.com/) logged in:
 
 ```bash
 make release V=0.6.0 NOTE="What changed"   # NOTE is optional

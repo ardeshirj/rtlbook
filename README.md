@@ -232,8 +232,9 @@ no more letters or words are wrong than in the last one, and its numbers (`ocr-b
 
 ## Versions
 
-`rtlbook version` prints the version; releases are git tags named `vX.Y.Z`. When the version changes, how to
-release, and what changed in each version: [CHANGELOG.md](CHANGELOG.md).
+`rtlbook version` prints the version; releases are git tags named `vX.Y.Z`, made with one command, `make release
+V=x.y.z` (it needs `gh`, logged in). When the version changes, how to release, and what changed in each version:
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 
