@@ -7,8 +7,9 @@ ENV UV_CACHE_DIR=/tmp/uv-cache HF_HOME=/opt/hf RTLBOOK_MODELS=/opt/models
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends curl libgl1 libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
-# --torch-backend cpu: PyTorch from its CPU-only index, for every package that asks for it (else a GPU build, gigabytes)
-RUN uv pip install --python /opt/venv/bin/python --torch-backend cpu torch torchvision hezar==1.0.0 \
+# --torch-backend cpu: PyTorch from its CPU-only index, for every package that asks for it (else a GPU build, gigabytes).
+# requests: Hezar imports it without listing it (rtlbook:dev no longer brings it)
+RUN uv pip install --python /opt/venv/bin/python --torch-backend cpu torch torchvision hezar==1.0.0 requests \
     && rm -rf /tmp/uv-cache
 # Not Tesseract's fas_print (tessdata_contrib pull request #19, 4.75% letters wrong against fas's 6.38% on the
 # 1932 lines): an unreviewed pull request, from a branch that can change. Back when tessdata_contrib merges it.
