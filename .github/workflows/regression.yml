@@ -1,4 +1,4 @@
-# The full regression, before each release (docs/DESIGN.md §4.12): Buried Alive 1963 read from its public scan by the
+# The full regression, before each release (docs/DESIGN.md §4.10): Buried Alive 1963 read from its public scan by the
 # release's scan reader (ParisaOCR) on 2 CPUs, as a server would run it, and scored against its checked text. It fails
 # when more letters or words are wrong than in the last release (its Release's ocr-bench.json, else the book's
 # baseline); slower pages or more memory only warn (shared runners vary by 10-20%). ocr-bench.json is kept as an
