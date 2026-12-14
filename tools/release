@@ -81,7 +81,7 @@ bump)
   subst "s/^__version__ = \"$old\"\$/__version__ = \"$new\"/" src/rtlbook/__init__.py
   subst "/^name = \"rtlbook\"\$/{n;s/^version = \"$old\"\$/version = \"$new\"/;}" uv.lock
   [ "$(in_init)" = "$new" ] && [ "$(in_lock)" = "$new" ] || { echo "Not all three changed: check by hand." >&2; exit 1; }
-  echo "$old → $new in pyproject.toml, src/rtlbook/__init__.py and uv.lock. Commit it, then: make tag"
+  echo "$old → $new in pyproject.toml, src/rtlbook/__init__.py and uv.lock. Commit it with the CHANGELOG section, push main, then: make tag"
   ;;
 tag)
   [ $# -le 2 ] || usage
@@ -110,7 +110,7 @@ tag)
     echo
     if [ -n "$last" ]; then echo "Since $last:"; git log --format='- %s' "$last..HEAD"; fi
   } | git tag -a "$t" -F -
-  echo "Tagged $t on $(git rev-parse --short HEAD). Check it with git show $t; once main is pushed and CI passed: git push origin $t"
+  echo "Tagged $t on $(git rev-parse --short HEAD). Check it with git show $t, then: git push origin $t"
   echo "CI then publishes the image and makes the GitHub Release (by hand, if that fails: make github-release)"
   ;;
 github)
