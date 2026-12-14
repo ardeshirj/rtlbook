@@ -13,6 +13,8 @@ notes. How versions are numbered and released is at the end, under "Versions and
 - **One command to release:** `make release V=x.y.z` bumps, dates the version's section here, commits, pushes and
   waits for CI, runs the full regression, tags and pushes the tag. CI's release job refuses a tag whose commit has
   no full regression that passed.
+- **Scorecard:** Bina 0.4 Microscopy measured (`rtlbook bench --reader bina`, the readers image only); not used, its
+  weights being CC BY-NC 4.0 (docs/ROADMAP.md). The page marks the readers rtlbook ships.
 
 ## 0.17.1 (2026-12-14)
 - **A footer repeated on many pages is no footnote.** A line in the margins of most pages, such as a download site's
