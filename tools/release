@@ -6,8 +6,10 @@
 #                                    entry in CHANGELOG.md (default: the committed version). CI's release job
 #                                    (.github/workflows/ci.yml) runs it on each pushed vX.Y.Z tag, with
 #                                    RTLBOOK_IMAGE_REF set to the published image (name:tag@digest) for the notes.
-# tag checks first: on main, nothing uncommitted, the three versions agree, no such tag yet. Its message is the note
-# and the commits since the last tag. It doesn't push: push main first and let CI pass, then git push origin vX.Y.Z.
+# tag checks first: on main, nothing uncommitted, the three versions agree, no such tag yet, the commit pushed; then
+# the full regression on GitHub (regression.yml, gh needed): it tags only if that passed. Its message is the note, the
+# regression's numbers and the commits since the last tag. It doesn't push the tag: once CI passed on main,
+# git push origin vX.Y.Z.
 # When to bump, and the version history: CHANGELOG.md.
 set -e
 cd "$(dirname "$0")/.."
@@ -16,6 +18,55 @@ usage() { echo "usage: tools/release bump X.Y.Z | tag [note] | github [X.Y.Z]" >
 current() { sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml; }
 in_init() { sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/rtlbook/__init__.py; }
 in_lock() { sed -n '/^name = "rtlbook"$/{n;s/^version = "\(.*\)"$/\1/p;}' uv.lock; }
+# The full regression's numbers (ocr-bench.json), one book to a line
+numbers() {
+  python3 - "$1" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+print(f"Regression: {'passed' if d['passed'] else 'failed'} against {d['compared_with']} ({d['cpu']}, {d['cpus']} CPUs)")
+for name, b in d["books"].items():
+    s = b["score"] or {}
+    print(f"  {name}: letters wrong {s.get('cer', 0):.2%}, words wrong {s.get('wer', 0):.1%}, {b['seconds_a_page']} s a page, "
+          f"peak {b['peak_mb']} MB, confidence {b['mean_confidence']}, {b['low_confidence_pages']} of {b['page_count']} pages below 80")
+for f in d["failures"]:
+    print(f"  worse: {f}")
+for w in d["warnings"]:
+    print(f"  warning: {w}")
+PY
+}
+
+# The full regression (.github/workflows/regression.yml) for this commit on GitHub: a run that passed already, or a new
+# one, watched to its end. Prints its numbers; fails when it failed.
+regression() {
+  sha=$1
+  find_run() {
+    gh run list --workflow regression.yml --limit 50 --json databaseId,displayTitle,conclusion,status \
+      --jq "[.[] | select(.displayTitle == \"Regression $sha\" and $1)][0].databaseId // empty"
+  }
+  run=$(find_run '.conclusion == "success"')
+  if [ -n "$run" ]; then
+    echo "The full regression passed for this commit already (run $run)."
+  else
+    echo "The full regression for $(git rev-parse --short "$sha") on GitHub: Buried Alive 1963 read on 2 CPUs, about 10 minutes…"
+    gh workflow run regression.yml --ref main -f ref="$sha" >/dev/null
+    run=""
+    i=0
+    while [ -z "$run" ] && [ $i -lt 30 ]; do
+      sleep 4
+      i=$((i + 1))
+      run=$(find_run '.status != "completed"')
+    done
+    [ -n "$run" ] || { echo "Its run didn't start: see gh run list --workflow regression.yml" >&2; return 1; }
+    echo "Run $run: gh run view $run --web"
+    gh run watch "$run" --exit-status >/dev/null 2>&1 || true
+  fi
+  dir=$(mktemp -d)
+  gh run download "$run" -n ocr-bench -D "$dir" >/dev/null 2>&1 || { echo "No ocr-bench.json in run $run." >&2; return 1; }
+  numbers "$dir/ocr-bench.json" | tee "$dir/summary.txt"
+  [ "$(gh run view "$run" --json conclusion --jq .conclusion)" = success ] || return 1
+  cp "$dir/summary.txt" "${TMPDIR:-/tmp}/rtlbook-regression.txt"
+}
+
 # sed -i differs between macOS and Linux: write a copy and move it over
 subst() { sed "$1" "$2" >"$2.tmp" && mv "$2.tmp" "$2"; }
 
@@ -46,11 +97,17 @@ tag)
     echo "$t exists already (on $(git rev-list -n 1 --abbrev-commit "$t")). Bump the version first." >&2
     exit 1
   fi
+  sha=$(git rev-parse HEAD)
+  git fetch -q origin main
+  git merge-base --is-ancestor "$sha" origin/main || { echo "Push main first: the regression reads this commit on GitHub." >&2; exit 1; }
+  regression "$sha" || { echo "No tag: the full regression failed (its numbers above)." >&2; exit 1; }
   last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
   {
     echo "rtlbook $v"
     echo
     if [ -n "$2" ]; then echo "$2"; echo; fi
+    cat "${TMPDIR:-/tmp}/rtlbook-regression.txt"
+    echo
     if [ -n "$last" ]; then echo "Since $last:"; git log --format='- %s' "$last..HEAD"; fi
   } | git tag -a "$t" -F -
   echo "Tagged $t on $(git rev-parse --short HEAD). Check it with git show $t; once main is pushed and CI passed: git push origin $t"

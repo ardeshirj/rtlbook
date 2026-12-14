@@ -1,6 +1,7 @@
 # On every push and pull request: no book files in git, then build the image and run the tests in it. On a pushed
 # version tag (vX.Y.Z), once both pass, the release job: the image published as ghcr.io/<owner>/rtlbook:vX.Y.Z, then
-# the GitHub Release, its notes the version's entry in CHANGELOG.md and the image's digest.
+# the GitHub Release, its notes the version's entry in CHANGELOG.md and the image's digest, and the full regression's
+# ocr-bench.json from the run make tag started for the same commit (regression.yml).
 # The tests use only what's in the repository (tests/data: public-domain pages and their OCR results); tests that
 # need real books in input/ skip themselves here. Among them the snapshot tests (tests/test_snapshots.py): the
 # public-domain books converted from their saved pages (bench/regress/pages/) and compared with their baselines
@@ -74,6 +75,7 @@ jobs:
     permissions:
       contents: write
       packages: write
+      actions: read  # the full regression's run, for its ocr-bench.json
     env:
       IMAGE: ghcr.io/${{ github.repository }}
     steps:
@@ -119,3 +121,16 @@ jobs:
         run: |
           echo "$RTLBOOK_IMAGE_REF" >> "$GITHUB_STEP_SUMMARY"
           tools/release github "${GITHUB_REF_NAME#v}"
+      - name: The full regression's numbers on the Release (ocr-bench.json, from make tag's run for this commit)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --workflow regression.yml --limit 100 --json databaseId,displayTitle,conclusion \
+            --jq "[.[] | select(.displayTitle == \"Regression $GITHUB_SHA\" and .conclusion == \"success\")][0].databaseId // empty")
+          if [ -z "$run" ]; then
+            echo "::warning::No full regression passed for $GITHUB_SHA: the Release has no ocr-bench.json (make tag runs it)."
+            exit 0
+          fi
+          gh run download "$run" -n ocr-bench -D regression
+          gh release upload "$GITHUB_REF_NAME" regression/ocr-bench.json
+          echo "ocr-bench.json from regression run $run" >> "$GITHUB_STEP_SUMMARY"
