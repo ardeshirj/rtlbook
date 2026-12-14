@@ -226,8 +226,11 @@ Before a change to how text or layout is read, and after it: `make regress` conv
 `bench/regress-books.json` (and `input/regress-books.json`, for books that aren't public domain), compares each with
 its last saved output paragraph by paragraph, and writes `output/regress/report.html`, the old and new text of every
 changed paragraph side by side. `make regress SAVE=1` saves the run as the new baseline once the changes are right.
-CI runs the same check on the public-domain books from their saved pages (`bench/regress/pages/`); after a change to
-the OCR, `make regress-pages` saves them again, in the same commit.
+The snapshot tests (`make test`, and CI on every push) run the same check on the public-domain books from their saved
+pages (`bench/regress/pages/`); after a change to the OCR, `make regress-pages` saves them again, in the same commit.
+Before each release, `make tag` runs the full regression on GitHub (`.github/workflows/regression.yml`): *Buried
+Alive* (1963) read from its public scan on 2 CPUs and scored against its checked text; the release is tagged only if
+no more letters or words are wrong than in the last one, and its numbers (`ocr-bench.json`) go on the GitHub Release.
 
 ## Versions
 

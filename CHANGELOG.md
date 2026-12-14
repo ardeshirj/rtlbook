@@ -4,6 +4,13 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
+## 0.18.0 (unreleased)
+- **Tested in two layers:** the snapshot tests (the public-domain books from their saved pages, against their
+  baselines) are part of `make test` and CI's tests on every push; before each release, the full regression on GitHub
+  reads *Buried Alive* (1963) from its public scan on 2 CPUs, scores it against its checked text and measures it
+  (`rtlbook regress --fetch --bench ocr-bench.json`, `.github/workflows/regression.yml`). `make tag` runs it and tags
+  only if no more letters or words are wrong than in the last release; the Release carries its `ocr-bench.json`.
+
 ## 0.17.1 (2026-12-14)
 - **A footer repeated on many pages is no footnote.** A line in the margins of most pages, such as a download site's
   address stamped at the foot of a scan, which ParisaOCR reads (Tesseract skipped it), was taken into the footnotes:
@@ -278,12 +285,15 @@ make bump V=0.6.0                  # set the version in the three files
 # add the version at the top of this file (its section is the release's notes)
 git commit -am "…"                 # commit both
 git push origin main               # then wait for CI to pass on it
-make tag NOTE="What changed"       # tag v0.6.0: the note, then the commits since the last tag
+make tag NOTE="What changed"       # the full regression on GitHub (gh), then, if it passed, tag v0.6.0: the note, its
+                                   # numbers, then the commits since the last tag
 git show v0.6.0                    # check it
 git push origin v0.6.0             # CI runs the checks again, publishes the image, then makes the GitHub Release
 ```
 
-`make tag` (`tools/release`) only tags a clean `main` with no tag for that version yet, and never pushes.
+`make tag` (`tools/release`) only tags a clean, pushed `main` with no tag for that version yet, only after the full
+regression (`.github/workflows/regression.yml`, docs/DESIGN.md §4.12) passed for that commit (it starts it, or takes
+a run that passed already, and prints its numbers), and never pushes.
 A pushed `vX.Y.Z` tag runs CI (`.github/workflows/ci.yml`, since 2026-11-14) and, once the checks and tests pass: the
 `release` job checks the tag is `pyproject.toml`'s version and publishes the image as
 `ghcr.io/ardeshirj/rtlbook:vX.Y.Z` (the `core` target, linux/amd64; it stops if that tag is on the registry already,

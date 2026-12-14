@@ -443,8 +443,10 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   `bench/regress/pages/` (377 pages of five books, 2.5 MB of JSON, one text line to a line so a refresh's diff reads
   line by line; public domain only, checked before every commit, CLAUDE.md), with each PDF's page count, page kinds
   and digest (`source.json`). `convert` takes such a folder in place of the PDF and runs everything after the OCR; it
-  refuses pages read with other OCR settings than the engine's. CI runs `rtlbook regress` after the tests, so a
-  release can't go out with an unaccepted change. A change to the OCR itself is seen only by `make regress` from the
+  refuses pages read with other OCR settings than the engine's. They are the **snapshot tests** (2026-12-14,
+  `tests/test_snapshots.py`, in `make test` and CI's test step, about 25 s; until then a step of CI of its own): each
+  book converted from its saved pages into a temporary folder must give its baseline, so nothing unaccepted is
+  pushed. A change to the OCR itself is seen only by `make regress` from the
   PDFs here; `make regress-pages` then saves the pages again, in the same commit as the new baselines (stale pages
   no longer match them, so CI fails until it's done). Kept here, not in a repository of their own (tried for a day,
   2026-12-11): text, small, and like `tests/data/`'s pages, and an engine change, its pages and its baselines are
@@ -452,6 +454,18 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   anywhere, gave exactly the baselines made from the PDFs (2026-12-11). Its first run, against
   0.14.1's output, found the couplet work's differences on all seven books (two typed and exported books unchanged,
   a junk rule that had joined two paragraphs, a list of works read as a couplet), which led to 0.16.0's fixes.
+- **The full regression, before each release** (2026-12-14): the OCR itself, which the snapshot tests can't see,
+  read where a server would read it. `regress --bench FILE` reads each book from its PDF (`--fetch`: from the public
+  address in `bench/regress-books.json`, checked by its SHA-256; *Buried Alive* 1963 from Wikimedia Commons, 17.6 MB)
+  and writes `ocr-bench.json`: letters and words wrong against its checked text, seconds a page, peak memory (its
+  largest process), mean confidence, pages below 80, the CPU's model and count. It fails only when more letters or
+  words are wrong than in the last release (its Release's `ocr-bench.json`, `--previous`), else than the book's
+  baseline; a page 30% slower, or 30% more memory, only warns (shared runners vary by 10–20%). Changed text whose
+  score holds doesn't fail it: the snapshot tests and `make regress` are for that. It runs on GitHub
+  (`.github/workflows/regression.yml`, started by hand with the commit to read: the released image's build, `docker
+  --cpus 2`, ParisaOCR as the scan reader). `make tag` starts it for the commit it tags (or takes a run that passed
+  for it already), waits, prints the numbers and tags only if it passed, the numbers in the tag's message; the tag's
+  CI then attaches that run's `ocr-bench.json` to the Release, without reading again.
 
 ---
 
