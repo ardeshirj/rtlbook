@@ -35,7 +35,8 @@ who want to run the conversion themselves.
 ## Quick start (Docker)
 
 You need [Docker](https://docs.docker.com/get-docker/) and a Farsi PDF. Build the image once, put the PDF in `input/`,
-convert it, and open `output/<name>.epub` in [Thorium Reader](https://thorium.edrlab.org/) (Windows, macOS, Linux). To try
+convert it, and open `output/<name>.epub` in [Thorium Reader](https://thorium.edrlab.org/) (Windows, macOS, Linux) or
+another reading app built on Readium. To try
 it without installing anything, convert the PDF on [FarsiEPUB](https://farsiepub.org/) instead.
 No Farsi PDF at hand? Save any Farsi document as a PDF from a word processor: that is the kind RTLBook reads best.
 
@@ -66,7 +67,7 @@ code changes apply without a rebuild.
 
 ## The published image
 
-From the release after 0.12.2, each release `vX.Y.Z` is also a ready-built image (Linux, amd64), so you can pull it
+Since 0.13.0, each release `vX.Y.Z` is also a ready-built image (Linux, amd64), so you can pull it
 instead of building: `ghcr.io/ardeshirj/rtlbook:vX.Y.Z`, the `core` image above. A version's image never changes;
 its digest, for pinning, is in the release's notes on GitHub, or ask the registry for it.
 
@@ -94,7 +95,7 @@ others; `/usr/share/doc/*/copyright`, their sources in Debian's archive).
 What has been verified:
 - 8 Persian novels (3,231 pages, born-digital PDFs from Word, pdfFactory, iText and others) converted to
   EPUB 3 that passes epubcheck.
-- Apple Silicon Mac (M2) with Docker Desktop.
+- Apple Silicon Mac (M2) with Docker Desktop, and linux/amd64 on GitHub's runners (CI and the full regression).
 
 Not yet done or known to be weak:
 - **Scans and accuracy are measured on few books so far:** on hand-checked pages of a 1932 letterpress scan, 0.3% of
@@ -112,6 +113,25 @@ Not yet done or known to be weak:
 See [DESIGN.md](docs/DESIGN.md) for the dated decisions and measurements, and
 [ROADMAP.md](docs/ROADMAP.md) for what's next.
 Practical lessons and troubleshooting (OCR, EPUB, Docker on macOS) are in [LESSONS.md](docs/LESSONS.md).
+
+## How each release is checked
+
+Every change to how a book is read passes four layers of checks, the last one gating the release itself:
+
+| Layer | When | What it reads | Fails when |
+|---|---|---|---|
+| **Unit and ground-truth tests** (`make test`) | Every push and pull request (CI) | Made-up Persian sentences, and hand-checked public-domain pages in `tests/data/` | A rule breaks, or letters wrong on the checked pages rise above their baseline |
+| **Snapshot tests** (`tests/test_snapshots.py`, in `make test`) | Every push and pull request (CI) | Six public-domain books (1936–2006, 536 pages) from their saved OCR in `bench/regress/pages/` | Any paragraph, heading, couplet or footnote differs from its accepted baseline |
+| **Regression** (`make regress`) | Before and after a change to the OCR, on a developer's machine | The same books from their PDFs, and modern books kept locally | Anything differs: `output/regress/report.html` shows each changed paragraph beside the old one; `make regress SAVE=1` accepts them |
+| **Full regression** (`.github/workflows/regression.yml`) | Before each release, run by `make release` on GitHub | *Buried Alive* (1963), 118 pages fetched from its public scan, read on 2 CPUs and scored against a person-checked text | More letters or words are wrong than in the last release (slower or more memory only warns); then there is no tag and no release |
+
+From 0.18.0, each GitHub Release carries the full regression's numbers as `ocr-bench.json`: letters and words wrong,
+seconds a page, peak memory, mean confidence and the CPU it ran on (0.17.1's code: 0.44% of letters and 8.8% of words
+wrong, 1.7 s a page on 2 CPUs). Reader choices are measured on a separate scorecard (`make bench`,
+[bench/README.md](bench/README.md)). CI also fails if a PDF, EPUB, scan or anything in `input/`/`output/` is
+committed.
+
+To run the tests yourself: `make test` (tests needing PDFs in `input/` run when they are there).
 
 ## Folders
 
@@ -202,33 +222,6 @@ and how test lines are kept out of training: [docs/TRAINING-DATA.md](docs/TRAINI
 ./rtlbook lines input/book.pdf --pages 30,54 --split test --out lines/book --common words.txt
 ./rtlbook lines input/book.pdf --pages 1-29,31-53 --split train --out lines/book --common words.txt
 ```
-
-## Reading the output
-
-Open the EPUB in [Thorium Reader](https://thorium.edrlab.org/) (Windows, macOS, Linux) or another app built on
-Readium.
-
-## Tests
-
-`make test`, or:
-
-```bash
-docker run --rm -v "$PWD/src":/app/src:ro -v "$PWD/tests":/app/tests:ro -w /app \
-  --entrypoint python rtlbook:dev -m pytest -q -p no:cacheprovider tests
-```
-
-GitHub Actions (`.github/workflows/ci.yml`) runs them on every push and pull request, in the image built for
-linux/amd64, and fails if a PDF, EPUB, scan or anything in `input/`/`output/` has been committed.
-
-Before a change to how text or layout is read, and after it: `make regress` converts the books listed in
-`bench/regress-books.json` (and `input/regress-books.json`, for books that aren't public domain), compares each with
-its last saved output paragraph by paragraph, and writes `output/regress/report.html`, the old and new text of every
-changed paragraph side by side. `make regress SAVE=1` saves the run as the new baseline once the changes are right.
-The snapshot tests (`make test`, and CI on every push) run the same check on the public-domain books from their saved
-pages (`bench/regress/pages/`); after a change to the OCR, `make regress-pages` saves them again, in the same commit.
-Before each release, `make release` runs the full regression on GitHub (`.github/workflows/regression.yml`): *Buried
-Alive* (1963) read from its public scan on 2 CPUs and scored against its checked text; the release is tagged only if
-no more letters or words are wrong than in the last one, and its numbers (`ocr-bench.json`) go on the GitHub Release.
 
 ## Versions
 

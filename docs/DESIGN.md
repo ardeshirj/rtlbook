@@ -432,7 +432,7 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   pp. 9–126 (1,399 checked lines), 0.44% and 8.8% (mostly spacing and the edition's own titles). Its first run, on
   0.14.1's output, found the couplet work's side effects on all seven books, which led to 0.16.0's fixes.
 - **Snapshot tests** (2026-12-14, `tests/test_snapshots.py`, in `make test` and CI, about 25 s): the public-domain
-  books' pages as read from their PDFs are kept in `bench/regress/pages/` (377 pages of five books, 2.5 MB of JSON, a
+  books' pages as read from their PDFs are kept in `bench/regress/pages/` (536 pages of six books, 3.7 MB of JSON, a
   text line to a line so a diff reads line by line; public domain only, CLAUDE.md), with each PDF's page count, kinds
   and digest (`source.json`). `convert` takes such a folder in place of the PDF (refusing pages read with other OCR
   settings) and each book must give its baseline, so nothing unaccepted is pushed; from the saved pages they give
