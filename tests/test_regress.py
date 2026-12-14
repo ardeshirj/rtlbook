@@ -125,18 +125,35 @@ def test_a_book_s_pdf_fetched_from_its_public_address(tmp_path, monkeypatch):
         assert not wrong.pdf.exists()
 
 
-def test_the_full_regression_fails_on_more_letters_or_words_wrong_only(tmp_path, monkeypatch):
+def test_the_full_regression_stops_on_more_errors_and_on_a_slowdown_on_the_same_processor(tmp_path, monkeypatch):
     monkeypatch.setattr(rg, "SAVED", tmp_path / "saved")
     rec = lambda c, w, s=2.0, mb=600: {"pdf": "input/public-domain/a.pdf", "seconds_a_page": s, "peak_mb": mb,
                                         "score": {"char_errors": c, "word_errors": w}}
-    last = {"version": "0.17.1", "books": {"a": rec(400, 2000)}}
-    assert rg.check({"books": {"a": rec(400, 2000)}}, last) == ([], [])
-    assert rg.check({"books": {"a": rec(390, 1990)}}, last) == ([], [])  # better
-    failures, _ = rg.check({"books": {"a": rec(401, 2000)}}, last)
-    assert failures == ["a: more letters wrong, 400 -> 401"]
-    failures, warnings = rg.check({"books": {"a": rec(400, 2000, s=3.0, mb=900)}}, last)  # slower, bigger: warned
-    assert not failures and len(warnings) == 2
-    # no last release's numbers: the book's baseline score
+    run = lambda book, cpu="X", **kw: {"version": kw.get("version", "0.19.0"), "cpu": cpu, "cpus": 2,
+                                        "books": {"a": book}, **({"accepted_slower": kw["ok"]} if "ok" in kw else {})}
+    first = run(rec(400, 2000), version="0.18.0")
+    assert rg.check(run(rec(400, 2000)), [first]) == ([], [], [])
+    assert rg.check(run(rec(390, 1990)), [first]) == ([], [], [])  # better
+    assert rg.check(run(rec(401, 2000)), [first])[0] == ["a: more letters wrong, 400 -> 401"]
+    _, slower, _ = rg.check(run(rec(400, 2000, s=2.7, mb=900)), [first])  # 35% slower, 50% bigger
+    assert len(slower) == 2
+    assert rg.check(run(rec(400, 2000, s=2.5)), [first])[1] == []  # within the 30%
+    # another processor: speed not compared, said so
+    _, slower, notes = rg.check(run(rec(400, 2000, s=5.0), cpu="Y"), [first])
+    assert not slower and len(notes) == 1
+    # many small slowdowns add up: 2.0 -> 2.5 -> 3.1 is within 30% of the last, over 50% of the first
+    second = run(rec(400, 2000, s=2.5), version="0.18.1")
+    assert any("drift" in x for x in rg.check(run(rec(400, 2000, s=3.1)), [first, second])[1])
+    # an accepted slowdown becomes the drift reference
+    accepted = run(rec(400, 2000, s=2.5), version="0.18.1", ok="a more accurate reader")
+    assert rg.check(run(rec(400, 2000, s=3.1)), [first, accepted])[1] == []
+    # no release's numbers: the book's baseline score
     (tmp_path / "saved").mkdir()
     (tmp_path / "saved" / "a.json").write_text(json.dumps({"score": {"char_errors": 400, "word_errors": 2000}}))
-    assert rg.check({"books": {"a": rec(400, 2001)}}, None)[0] == ["a: more words wrong, 2000 -> 2001"]
+    assert rg.check(run(rec(400, 2001)), [])[0] == ["a: more words wrong, 2000 -> 2001"]
+
+
+def test_the_releases_results_are_read_oldest_first_below_a_version(tmp_path):
+    for v in ("0.18.0", "0.9.1", "0.18.10", "0.19.0"):
+        (tmp_path / f"v{v}.json").write_text(json.dumps({"version": v}))
+    assert [r["version"] for r in rg.release_results(tmp_path, below="0.19.0")] == ["0.9.1", "0.18.0", "0.18.10"]

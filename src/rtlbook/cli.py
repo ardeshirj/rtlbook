@@ -515,7 +515,8 @@ def regress(
     jobs: Annotated[int, typer.Option("-j", "--jobs", help="Parallel pages (0: the CPUs it may use)")] = 4,
     fetch: Annotated[bool, typer.Option("--fetch", help="Download a book's PDF from its public address when it isn't here (checked by its SHA-256)")] = False,
     bench: Annotated[Optional[Path], typer.Option(help="The full regression: read each book from its PDF and write how right, fast and big to this file (ocr-bench.json); fails only if more letters or words are wrong than before")] = None,
-    previous: Annotated[Optional[Path], typer.Option(help="With --bench: the last release's ocr-bench.json, to compare with (else each book's baseline score)")] = None,
+    previous: Annotated[Optional[Path], typer.Option(help="With --bench: the releases' results to compare with, a folder of vX.Y.Z.json (bench/releases) or one ocr-bench.json (else each book's baseline score)")] = None,
+    accept_slower: Annotated[Optional[str], typer.Option(help="With --bench: release although slower or bigger, and why (kept in ocr-bench.json)")] = None,
 ) -> None:
     """The engine against its own last output on a fixed set of books: what a change does to each, paragraph by
     paragraph (bench/regress-books.json, and input/regress-books.json for books not public domain). With --bench, the
@@ -526,8 +527,13 @@ def regress(
     from rtlbook import regress as rg
     from rtlbook.pipeline import cpus
 
+    import tempfile
+
     jobs = jobs or cpus()
     benched: dict = {}
+    fresh = Path(tempfile.mkdtemp(prefix="rtlbook-bench-")) if bench else None  # measured without a cached page
+    for n in ("1", "2") if fresh else ():
+        (fresh / n).mkdir()
 
     found = rg.books(only)
     if not found:
@@ -555,7 +561,7 @@ def regress(
         console.print(f"{book.name}: converting {source} {book.pages or ''}…")
         measure: dict | None = {} if bench else None
         try:
-            counts, paras = rg.convert(book, jobs, measure=measure)
+            counts, paras = rg.convert(book, jobs, work=fresh / "1" if fresh else None, measure=measure)
         except RuntimeError as e:
             results.append(rg.Result(book, {}, 0, [], missing=str(e)))
             console.print(f"  [red]{e}[/]")
@@ -602,17 +608,39 @@ def regress(
     rg.write_page(results, page)
     console.print(f"What changed, old and new side by side: {page}")
     if bench:
-        now = {"version": __version__, "commit": os.environ.get("GITHUB_SHA"), "date": datetime.date.today().isoformat(),
+        from rtlbook import __version__ as version
+
+        if previous and previous.is_dir():
+            releases = rg.release_results(previous, below=version)
+        else:
+            releases = [json.loads(previous.read_text("utf-8"))] if previous and previous.exists() else []
+        now = {"version": version, "commit": os.environ.get("GITHUB_SHA"), "date": datetime.date.today().isoformat(),
                "cpu": rg.cpu_model(), "cpus": cpus(), "books": benched}
-        prev = json.loads(previous.read_text("utf-8")) if previous and previous.exists() else None
-        failures, warnings = rg.check(now, prev)
+        failures, slower, notes = rg.check(now, releases)
+        if slower and not failures:  # once more on the same machine: it stops only if both readings are slower
+            console.print("[yellow]slower:[/] " + "; ".join(slower) + ". Reading again…")
+            for name in list(benched):
+                book = next(b for b in found if b.name == name)
+                again: dict = {}
+                _, paras2 = rg.convert(book, jobs, work=fresh / "2", measure=again)
+                second = rg.bench_record(book, paras2, again)
+                first = benched[name]
+                first["readings"] = [{k: r[k] for k in ("seconds_a_page", "peak_mb")} for r in (first, second)]
+                first["seconds_a_page"] = min(first["seconds_a_page"], second["seconds_a_page"])
+                first["peak_mb"] = min(first["peak_mb"], second["peak_mb"])
+            failures, slower, notes = rg.check(now, releases)
         failures += [] if benched else ["no book read"]
-        now.update(passed=not failures and not failed, failures=failures, warnings=warnings,
-                   compared_with=(prev or {}).get("version") or "the baselines")
+        last = releases[-1] if releases else None
+        now.update(passed=not failures and not failed and (not slower or bool(accept_slower)), failures=failures,
+                   slower=slower, notes=notes, compared_with=(last or {}).get("version") or "the baselines")
+        if slower and accept_slower:
+            now["accepted_slower"] = accept_slower
         bench.parent.mkdir(parents=True, exist_ok=True)
         bench.write_text(json.dumps(now, ensure_ascii=False, indent=1) + "\n", "utf-8")
-        for w in warnings:
-            console.print(f"[yellow]warning:[/] {w}")
+        for n in notes:
+            console.print(f"note: {n}")
+        for w in slower:
+            console.print(f"[yellow]slower:[/] {w}" + (" (accepted)" if accept_slower else ""))
         for f in failures:
             console.print(f"[red]worse:[/] {f}")
         console.print(f"{'Passed' if now['passed'] else 'Failed'} against {now['compared_with']} ({now['cpu']}, "

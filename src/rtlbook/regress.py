@@ -56,6 +56,7 @@ class Book:
     reference: str | None = None  # a checked text of the same pages: an EPUB's URL or a local path
     url: str | None = None  # where its PDF can be fetched (a public scan), and the file's SHA-256
     sha256: str | None = None
+    reference_sha256: str | None = None  # the checked text's file, pinned: a changed one is a new baseline
 
     @property
     def public(self) -> bool:
@@ -86,7 +87,8 @@ def books(only: list[str] | None = None) -> list[Book]:
     found = []
     for path in (BOOKS, LOCAL_BOOKS):
         if path.exists():
-            found += [Book(b["name"], Path(b["pdf"]), b.get("pages"), b.get("reference"), b.get("url"), b.get("sha256"))
+            found += [Book(b["name"], Path(b["pdf"]), b.get("pages"), b.get("reference"), b.get("url"), b.get("sha256"),
+                           b.get("reference_sha256"))
                       for b in json.loads(path.read_text("utf-8"))]
     return [b for b in found if not only or b.name in only]
 
@@ -218,11 +220,16 @@ def reference_text(book: Book) -> str | None:
         path = Path(book.reference)
         return epub_text(path.read_bytes()) if path.suffix == ".epub" else path.read_text("utf-8")
     kept = WORK / "references" / f"{book.name}.epub"
-    if not kept.exists():
+    pinned = lambda: not book.reference_sha256 or hashlib.sha256(kept.read_bytes()).hexdigest() == book.reference_sha256
+    if not kept.exists() or not pinned():
         kept.parent.mkdir(parents=True, exist_ok=True)
         req = urllib.request.Request(book.reference, headers={"User-Agent": "rtlbook regress"})
         with urllib.request.urlopen(req, timeout=60) as r:
             kept.write_bytes(r.read())
+        if not pinned():
+            raise RuntimeError(f"{book.name}: its checked text ({book.reference}) changed: its errors would count "
+                               "differently. Re-baseline it: make regress SAVE=1, then its new reference_sha256 in "
+                               f"{BOOKS.name}")
     return epub_text(kept.read_bytes())
 
 
@@ -304,8 +311,10 @@ def compare(book: Book, counts: dict, paras: list[str]) -> Result:
     return r
 
 
-SLOWER = 1.3  # the full regression warns when a page takes this much longer, or memory grows this much: shared
-             # runners vary by 10-20% from run to run
+SLOWER = 1.3  # the full regression stops a release when a page takes this much longer than the last release's, or
+             # memory grows this much: on the same processor (shared runners vary by 10-20% from run to run)
+DRIFT = 1.5  # … or this much more than the reference for drift: the first release measured, or the last one whose
+             # slowdown was accepted, so that many small slowdowns add up to one that stops a release
 
 
 def cpu_model() -> str:
@@ -334,13 +343,29 @@ def bench_record(book: Book, paras: list[str], measure: dict) -> dict:
             "low_confidence_pages": len(rep.get("low_confidence_pages") or []), "paragraphs": rep.get("paragraphs")}
 
 
-def check(now: dict, previous: dict | None) -> tuple[list[str], list[str]]:
-    """The full regression's verdict on ocr-bench.json's books: (failures, warnings). It fails when a book has more
-    letters or words wrong than before: the last release's numbers (`previous`, its ocr-bench.json), else the book's
-    baseline's score; slower pages or more memory than the last release's by SLOWER only warn."""
-    failures, warnings = [], []
+def release_results(folder: Path, below: str | None = None) -> list[dict]:
+    """The releases' full-regression results kept in the repository (bench/releases/vX.Y.Z.json), oldest first; only
+    versions below `below` when given."""
+    key = lambda v: tuple(int(x) for x in v.split("."))
+    found = []
+    for path in folder.glob("v*.json") if folder.is_dir() else []:
+        v = path.stem[1:]
+        if v.replace(".", "").isdigit() and (below is None or key(v) < key(below)):
+            found.append((key(v), json.loads(path.read_text("utf-8"))))
+    return [d for _, d in sorted(found, key=lambda x: x[0])]
+
+
+def check(now: dict, releases: list[dict]) -> tuple[list[str], list[str], list[str]]:
+    """The full regression's verdict on ocr-bench.json's books: (failures, slower, notes). Failures: more letters or
+    words wrong than the last release (the newest of `releases`, oldest first), else than the book's baseline. Slower:
+    a page more than SLOWER times the last release's seconds, or peak memory more than SLOWER times its, or more than
+    DRIFT times the drift reference's (the last release whose slowdown was accepted, else the first); compared only on
+    the same processor, which a note says otherwise. A slowdown stops a release unless it is accepted."""
+    failures, slower, notes = [], [], []
+    last = releases[-1] if releases else None
+    drift = next((r for r in reversed(releases) if r.get("accepted_slower")), releases[0] if releases else None)
     for name, b in now["books"].items():
-        prev = (previous or {}).get("books", {}).get(name)
+        prev = (last or {}).get("books", {}).get(name)
         was = (prev or {}).get("score")
         if was is None:
             base = Book(name, Path(b["pdf"]))
@@ -352,11 +377,22 @@ def check(now: dict, previous: dict | None) -> tuple[list[str], list[str]]:
                     failures.append(f"{name}: more {what} wrong, {was[k]} -> {s[k]}")
         elif not s:
             failures.append(f"{name}: not scored (no checked text)")
-        if prev:
+        refs = [(last, SLOWER, "the last release")] + ([(drift, DRIFT, "the drift reference")] if drift is not last else [])
+        for ref, limit, label in refs:
+            if not ref:
+                continue
+            r = ref.get("books", {}).get(name)
+            if not r:
+                continue
+            if (ref.get("cpu"), ref.get("cpus")) != (now.get("cpu"), now.get("cpus")):
+                notes.append(f"{name}: speed and memory not compared with {ref.get('version')}: read on "
+                             f"{ref.get('cpu')}, {ref.get('cpus')} CPUs; now {now.get('cpu')}, {now.get('cpus')}")
+                continue
             for k, what in (("seconds_a_page", "seconds a page"), ("peak_mb", "peak memory, MB")):
-                if prev.get(k) and b[k] > SLOWER * prev[k]:
-                    warnings.append(f"{name}: {what} {prev[k]} -> {b[k]} (runners vary; a warning only)")
-    return failures, warnings
+                if r.get(k) and b[k] > limit * r[k]:
+                    slower.append(f"{name}: {what} {r[k]} -> {b[k]} (+{b[k] / r[k] - 1:.0%} over "
+                                  f"{ref.get('version')}, {label}; at most +{limit - 1:.0%})")
+    return failures, slower, list(dict.fromkeys(notes))
 
 
 def write_page(results: list[Result], path: Path) -> None:
