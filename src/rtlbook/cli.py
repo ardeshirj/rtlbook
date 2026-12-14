@@ -120,7 +120,7 @@ def convert(
     psm: Annotated[int, typer.Option(help="Tesseract page segmentation mode (4: one column of lines of any size; column gaps are split afterwards)")] = 4,
     binarize: Annotated[bool, typer.Option(help="Otsu-binarize pages before OCR")] = True,
     crop: Annotated[float, typer.Option(help="Fraction to cut off each page edge (e.g. 0.075 for framed pages)")] = 0.0,
-    jobs: Annotated[int, typer.Option("-j", "--jobs", help="Parallel pages")] = os.cpu_count() or 4,
+    jobs: Annotated[int, typer.Option("-j", "--jobs", help="Parallel pages (default: the CPUs it may use)")] = 0,
     cover: Annotated[Optional[Path], typer.Option(help="Cover image (default: largest image on page 1)")] = None,
     no_cover: Annotated[bool, typer.Option("--no-cover", help="No cover page or cover image")] = False,
     work: Annotated[Optional[Path], typer.Option(help="Work/cache dir (default: <output>.rtlbook)")] = None,
@@ -140,8 +140,10 @@ def convert(
 ) -> None:
     """Convert a PDF into an RTL EPUB 3."""
     from rtlbook import book, epub, fromset, frontmatter, notes, readers
-    from rtlbook.pipeline import OcrSettings, claim_cache, extract_pages, reader_for, saved_pages, saved_source
+    from rtlbook.pipeline import OcrSettings, claim_cache, cpus, extract_pages, reader_for, saved_pages, saved_source
     from rtlbook.validate import epubcheck
+
+    jobs = jobs or cpus()  # docker --cpus 2: 2, not the machine's count
 
     timings: dict[str, float] = {}
     output = output or DEFAULT_OUTPUT_DIR / f"{pdf_path.stem}.epub"

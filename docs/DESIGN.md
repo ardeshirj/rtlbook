@@ -237,7 +237,17 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
     pixels, so the padding was most of the time. Deep in the padding every column is the same, so the exported model
     runs the line with a margin of 128 white columns and adds the rest of the padding to each average by
     calculation: the same characters on all 531 lines (64 columns of margin were too few), 2.2 times faster. Quantized
-    to 8 bits it would be 1.8 times faster again, but with 0.91% letters wrong instead of 0.71%: not used.
+    to 8 bits it would be 1.8 times faster again, but with 0.91% letters wrong instead of 0.71%: not used (and on
+    whole 1960s books, 2026-12-14: 0.44% → 0.76% letters wrong on Buried Alive, many more pages below 80, only 1.2–1.5
+    times faster).
+  - *Pages side by side on the CPUs it has* (2026-12-14): `-j` defaults to the CPUs the process may use, its
+    container's quota included (`pipeline.cpus`: cgroup v2's `cpu.max`, then the affinity), not `os.cpu_count()`,
+    which counts the machine's inside `docker --cpus 2` too; each page worker's ONNX Runtime gets its share of them
+    (`RTLBOOK_READER_THREADS`, the CPUs over the workers; Tesseract stays on one thread). Buried Alive 1963, pp.
+    9–126, `--cpus 2` on an 8-CPU machine: 730 s → 322 s (8 workers had crowded 2 CPUs), the text and every line's
+    confidence the same on all nine regression books. Reading a page's lines in batches (one ONNX call for 8 lines
+    of like width, the export's SE averages made per line) gave the same text but was 15% slower: a batch pads its
+    lines to its widest, and those columns are computed. Not used.
   - *One confidence scale:* ParisaOCR's confidence (its letters' probabilities, averaged by word, then by line)
     crowds near 100: on the training lines, its lines below 96 have 12% or more letters wrong, as Tesseract's do below
     70, and from 98 up almost none. `convert`'s thresholds are tuned to Tesseract (the low-confidence warning, pages

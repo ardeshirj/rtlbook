@@ -112,3 +112,20 @@ def test_a_failing_page_loses_no_other_page(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="page 1"):
         pl.extract_pages(tmp_path / "x.pdf", [1, 2, 3], tmp_path, pl.OcrSettings(), 1)
     assert sorted(f.name for f in tmp_path.glob("*.json")) == ["0002.json", "0003.json"]  # finished after it, kept
+
+
+def test_a_container_s_cpu_quota_sets_the_pages_read_side_by_side(tmp_path, monkeypatch):
+    """docker --cpus 2 on an 8-core machine: 2 pages at a time, not 8 crowding 2 CPUs; no quota: every CPU."""
+    from rtlbook import pipeline
+
+    quota = tmp_path / "cpu.max"
+    monkeypatch.setattr(pipeline, "CPU_MAX", quota)
+    monkeypatch.setattr(pipeline.os, "sched_getaffinity", lambda pid: set(range(8)), raising=False)
+    quota.write_text("200000 100000\n")
+    assert pipeline.cpus() == 2
+    quota.write_text("max 100000\n")
+    assert pipeline.cpus() == 8
+    quota.write_text("50000 100000\n")  # half a CPU: still one page at a time
+    assert pipeline.cpus() == 1
+    quota.unlink()  # no cgroup v2 file (macOS, cgroup v1): the affinity alone
+    assert pipeline.cpus() == 8
