@@ -4,6 +4,19 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
+## 0.17.1 (2026-12-14)
+- **A footer repeated on many pages is no footnote.** A line in the margins of most pages, such as a download site's
+  address stamped at the foot of a scan, which ParisaOCR reads (Tesseract skipped it), was taken into the footnotes:
+  as a note of its own, added to the page's real notes, or, with a rule low on the page, with the text's last lines
+  pulled into a note beside it. Footnotes are now looked for without such lines, which are then removed as page
+  furniture. A short note repeated page after page ("1 - the same") stays a note. Of the regression books only
+  Masnavi changes: its running footer had been added to two notes and read as half a couplet.
+- **Faster in a container:** `-j` defaults to the CPUs rtlbook may use, a container's limit included
+  (`docker --cpus 2`: 2 pages at a time, not as many as the machine has CPUs), and each page's line reader gets its
+  share of them. Buried Alive 1963 (118 pages) at `--cpus 2` on an 8-CPU machine: 730 s → 322 s, the text the same.
+- **Scorecard:** Ketab OCR's reader measured against ParisaOCR (`make readers`, `rtlbook bench --reader ketab`);
+  not used, the numbers in docs/ROADMAP.md. The readers image builds again (Hezar's `requests`).
+
 ## 0.17.0 (2026-12-12)
 - **A work folder's cached pages belong to their PDF.** The folder remembers the PDF's digest: another PDF with the
   same name, or a better scan of the same book, is read again instead of quietly giving a book built from the old
