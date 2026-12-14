@@ -222,9 +222,53 @@ and how test lines are kept out of training: [docs/TRAINING-DATA.md](docs/TRAINI
 
 ## Versions
 
-`rtlbook version` prints the version; releases are git tags named `vX.Y.Z`, made by one GitHub Actions run that
-`make release V=x.y.z` starts (it needs `gh`, logged in; `DRY_RUN=1` tries it without publishing). When the version changes, how to release, and what changed in each version:
-[CHANGELOG.md](CHANGELOG.md).
+`rtlbook version` prints the version; releases are git tags named `vX.Y.Z`. What changed in each version, and when
+the version changes: [CHANGELOG.md](CHANGELOG.md).
+
+### How to release
+
+Write the version's section at the top of [CHANGELOG.md](CHANGELOG.md) as `## 0.6.0 (unreleased)` (it becomes the
+release's notes) and push it to main, then, with [gh](https://cli.github.com/) logged in:
+
+```bash
+make release V=0.6.0 DRY_RUN=1                 # optional: all of it but the push, to see the numbers first
+make release V=0.6.0                           # or Actions → Release → Run workflow, version 0.6.0
+make release V=0.6.0 ACCEPT_SLOWER="why"       # only after a release stopped for a slowdown worth having
+```
+
+A release is one GitHub Actions run (`.github/workflows/release.yml`); `make release` starts it and follows it:
+
+```
+make release V=0.6.0                        (or Actions → Release → Run workflow)
+        │
+        ▼
+ 1. prepare      main's latest commit: version set, section dated     nothing committed
+        │
+ 2. test         image built; tests and snapshot tests                fail → stop
+        │
+ 3. regression   Buried Alive 1963, 2 CPUs, against bench/releases/   more errors → stop
+        │        slower on the same processor → read again            still slower → stop
+        │                                                             (unless ACCEPT_SLOWER)
+ 4. commit, tag  "rtlbook 0.6.0" + bench/releases/v0.6.0.json, tag    main moved → stop
+        │        both pushed at once                                  (DRY_RUN stops here)
+ 5. publish      image ghcr.io/…:v0.6.0, GitHub Release with the
+                 notes, the numbers and ocr-bench.json
+
+ stop = nothing committed, tagged or published: fix it and run again
+```
+
+In words: on
+main's latest commit it sets the version in the three files, dates the section, and checks there's no such tag, image
+or `bench/releases/v0.6.0.json` yet; nothing is committed. It builds the image, runs the tests (the snapshot tests
+among them) and the full regression (docs/DESIGN.md §4.10), compared with the last release's numbers in
+`bench/releases/`. Only if all of that passed: one commit "rtlbook 0.6.0" (the version, the date and
+`bench/releases/v0.6.0.json`), its tag (the numbers and the commits since the last tag), pushed together, so a main
+that moved meanwhile refuses both; then the image `ghcr.io/ardeshirj/rtlbook:v0.6.0` (the `core` target,
+linux/amd64) and the GitHub Release (this section, the numbers, the image's `name:tag@digest`, `ocr-bench.json`
+attached). A release that stops leaves main, the tags and the registry as they were: fix the cause and run it again.
+If only its last step failed, `make github-release V=0.6.0` makes the Release by hand. A tag pushed by hand publishes
+nothing. The first push of the image makes a private package: set it to public once, in the package's settings on
+GitHub.
 
 ## Credits
 
