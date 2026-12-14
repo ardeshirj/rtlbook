@@ -32,8 +32,9 @@ import json
 import os
 import re
 import subprocess
-import urllib.request
 import sys
+import time
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -53,6 +54,8 @@ class Book:
     pdf: Path
     pages: str | None = None  # e.g. "1-60"; all when None
     reference: str | None = None  # a checked text of the same pages: an EPUB's URL or a local path
+    url: str | None = None  # where its PDF can be fetched (a public scan), and the file's SHA-256
+    sha256: str | None = None
 
     @property
     def public(self) -> bool:
@@ -83,28 +86,63 @@ def books(only: list[str] | None = None) -> list[Book]:
     found = []
     for path in (BOOKS, LOCAL_BOOKS):
         if path.exists():
-            found += [Book(b["name"], Path(b["pdf"]), b.get("pages"), b.get("reference")) for b in json.loads(path.read_text("utf-8"))]
+            found += [Book(b["name"], Path(b["pdf"]), b.get("pages"), b.get("reference"), b.get("url"), b.get("sha256"))
+                      for b in json.loads(path.read_text("utf-8"))]
     return [b for b in found if not only or b.name in only]
+
+
+def fetch(book: Book) -> None:
+    """The book's PDF from its public address into its place (input/public-domain/), when it isn't there: the full
+    regression can then read it anywhere (CI's runners). The file must be the one named, by its SHA-256."""
+    if book.pdf.exists() or not book.url:
+        return
+    book.pdf.parent.mkdir(parents=True, exist_ok=True)
+    req = urllib.request.Request(book.url, headers={"User-Agent": "rtlbook-regress (https://github.com/ardeshirj/rtlbook)"})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        data = r.read()
+    if book.sha256 and hashlib.sha256(data).hexdigest() != book.sha256:
+        raise RuntimeError(f"{book.url} isn't the file named: its SHA-256 differs")
+    tmp = book.pdf.with_suffix(".part")
+    tmp.write_bytes(data)
+    tmp.replace(book.pdf)
 
 
 def fingerprint(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 
-def convert(book: Book, jobs: int, source: Path | None = None, work: Path | None = None) -> tuple[dict, list[str]]:
+# runs a command and prints, last, its peak memory (the largest of its processes) and its exit code
+_MEASURED = ("import json, resource, subprocess, sys; r = subprocess.run(sys.argv[1:]); "
+             "print(json.dumps({'rc': r.returncode, 'peak_mb': resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss // 1024}))")
+
+
+def convert(book: Book, jobs: int, source: Path | None = None, work: Path | None = None,
+            measure: dict | None = None) -> tuple[dict, list[str]]:
     """The book through `convert`, in its own work folder (under `work`, default WORK): the report's counts and the
     paragraphs' texts, then its notes' (NOTES between them): a change to a note's text or a mark's place shows like
-    any other. `source`: what to convert, its PDF or its saved pages (default: Book.source)."""
+    any other. `source`: what to convert, its PDF or its saved pages (default: Book.source). `measure`, a dict, gets
+    the run's seconds and peak memory (MB, its largest process: `convert` or a page worker) and its report."""
     out = work or WORK
     work = out / f"{book.name}.rtlbook"
     cmd = [sys.executable, "-c", "from rtlbook.cli import app; app()", "convert", str(source or book.source()), "--work",
            str(work), "-o", str(out / f"{book.name}.epub"), "-j", str(jobs), "--progress", "plain"]
     if book.pages:
         cmd += ["--pages", book.pages]
+    if measure is not None:
+        cmd = [sys.executable, "-c", _MEASURED] + cmd
+    start = time.perf_counter()
     run = subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, "COLUMNS": "200"})
-    if run.returncode:
+    seconds = time.perf_counter() - start
+    rc = run.returncode
+    if measure is not None and rc == 0:
+        tail = json.loads(run.stdout.strip().splitlines()[-1])
+        rc = tail["rc"]
+        measure.update(seconds=round(seconds, 1), peak_mb=tail["peak_mb"])
+    if rc:
         raise RuntimeError("convert failed: " + " ".join((run.stdout + run.stderr).split()[-60:]))
     report = json.loads((work / "report.json").read_text("utf-8"))
+    if measure is not None:
+        measure["report"] = report
     paras = [p for p in (work / "paragraphs.txt").read_text("utf-8").split("\n\n") if p]
     found = [n for n in (work / "notes.txt").read_text("utf-8").split("\n\n") if n]
     return {k: report.get(k) for k in COUNTS}, paras + ([NOTES] + found if found else [])
@@ -264,6 +302,61 @@ def compare(book: Book, counts: dict, paras: list[str]) -> Result:
     if book.reference and (changes or not base.get("score")):  # unchanged text scores the same: skip the minutes
         r.score = (base.get("score"), score(book, paras))
     return r
+
+
+SLOWER = 1.3  # the full regression warns when a page takes this much longer, or memory grows this much: shared
+             # runners vary by 10-20% from run to run
+
+
+def cpu_model() -> str:
+    """The processor, as Linux names it (CI's runners differ from run to run): its speed means nothing without it."""
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    import platform
+
+    return platform.processor() or platform.machine()
+
+
+def bench_record(book: Book, paras: list[str], measure: dict) -> dict:
+    """What the full regression keeps of a book (ocr-bench.json): how right (against its checked text), how fast and
+    how big, and how sure the reader was."""
+    rep = measure["report"]
+    pages = rep.get("pages") or 1
+    return {"pdf": str(book.pdf), "pages": book.pages, "page_count": pages, "read_by": rep["engine"].get("read_by"),
+            "jobs": rep["ocr_settings"].get("jobs"), "score": score(book, paras),
+            "seconds_a_page": round(measure["seconds"] / pages, 2),
+            "seconds_a_page_one_thread": rep.get("ocr_seconds_per_page_single_thread"),
+            "peak_mb": measure["peak_mb"], "mean_confidence": rep.get("mean_confidence"),
+            "low_confidence_pages": len(rep.get("low_confidence_pages") or []), "paragraphs": rep.get("paragraphs")}
+
+
+def check(now: dict, previous: dict | None) -> tuple[list[str], list[str]]:
+    """The full regression's verdict on ocr-bench.json's books: (failures, warnings). It fails when a book has more
+    letters or words wrong than before: the last release's numbers (`previous`, its ocr-bench.json), else the book's
+    baseline's score; slower pages or more memory than the last release's by SLOWER only warn."""
+    failures, warnings = [], []
+    for name, b in now["books"].items():
+        prev = (previous or {}).get("books", {}).get(name)
+        was = (prev or {}).get("score")
+        if was is None:
+            base = Book(name, Path(b["pdf"]))
+            was = json.loads(base.baseline.read_text("utf-8")).get("score") if base.baseline.exists() else None
+        s = b.get("score")
+        if s and was:
+            for k, what in (("char_errors", "letters"), ("word_errors", "words")):
+                if s[k] > was[k]:
+                    failures.append(f"{name}: more {what} wrong, {was[k]} -> {s[k]}")
+        elif not s:
+            failures.append(f"{name}: not scored (no checked text)")
+        if prev:
+            for k, what in (("seconds_a_page", "seconds a page"), ("peak_mb", "peak memory, MB")):
+                if prev.get(k) and b[k] > SLOWER * prev[k]:
+                    warnings.append(f"{name}: {what} {prev[k]} -> {b[k]} (runners vary; a warning only)")
+    return failures, warnings
 
 
 def write_page(results: list[Result], path: Path) -> None:

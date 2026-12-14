@@ -512,11 +512,22 @@ def regress(
     save: Annotated[bool, typer.Option("--save", help="Make this run the books' baselines (after checking what changed)")] = False,
     save_pages: Annotated[bool, typer.Option("--save-pages", help="Save the public-domain books' pages, as read from their PDFs, into bench/regress/pages/ (what CI converts from)")] = False,
     only: Annotated[Optional[list[str]], typer.Option("--book", help="Only this book (its name; can repeat)")] = None,
-    jobs: Annotated[int, typer.Option("-j", "--jobs", help="Parallel pages")] = 4,
+    jobs: Annotated[int, typer.Option("-j", "--jobs", help="Parallel pages (0: the CPUs it may use)")] = 4,
+    fetch: Annotated[bool, typer.Option("--fetch", help="Download a book's PDF from its public address when it isn't here (checked by its SHA-256)")] = False,
+    bench: Annotated[Optional[Path], typer.Option(help="The full regression: read each book from its PDF and write how right, fast and big to this file (ocr-bench.json); fails only if more letters or words are wrong than before")] = None,
+    previous: Annotated[Optional[Path], typer.Option(help="With --bench: the last release's ocr-bench.json, to compare with (else each book's baseline score)")] = None,
 ) -> None:
     """The engine against its own last output on a fixed set of books: what a change does to each, paragraph by
-    paragraph (bench/regress-books.json, and input/regress-books.json for books not public domain)."""
+    paragraph (bench/regress-books.json, and input/regress-books.json for books not public domain). With --bench, the
+    full regression before a release: the OCR too, from the PDFs, scored against the books' checked texts."""
+    import datetime
+
+    from rtlbook import __version__
     from rtlbook import regress as rg
+    from rtlbook.pipeline import cpus
+
+    jobs = jobs or cpus()
+    benched: dict = {}
 
     found = rg.books(only)
     if not found:
@@ -524,6 +535,16 @@ def regress(
         raise typer.Exit(2)
     results, failed = [], False
     for book in found:
+        if fetch or bench:
+            try:
+                rg.fetch(book)
+            except (OSError, RuntimeError) as e:
+                console.print(f"{book.name}: [red]couldn't fetch its PDF: {e}[/]")
+                failed = True
+                continue
+        if bench and not book.pdf.exists():
+            console.print(f"{book.name}: skipped, the full regression reads PDFs and {book.pdf} isn't here")
+            continue
         source = book.source()
         if save_pages and not (book.public and book.pdf.exists()):
             continue  # only public-domain books' pages are saved, from their PDFs
@@ -532,8 +553,9 @@ def regress(
             console.print(f"{book.name}: skipped, neither {book.pdf} nor {book.saved} is here")
             continue
         console.print(f"{book.name}: converting {source} {book.pages or ''}…")
+        measure: dict | None = {} if bench else None
         try:
-            counts, paras = rg.convert(book, jobs)
+            counts, paras = rg.convert(book, jobs, measure=measure)
         except RuntimeError as e:
             results.append(rg.Result(book, {}, 0, [], missing=str(e)))
             console.print(f"  [red]{e}[/]")
@@ -550,6 +572,13 @@ def regress(
                 console.print(f"  against its checked text: letters wrong {s['cer']:.2%} ({s['char_errors']} of "
                               f"{s['ref_chars']}), words wrong {s['wer']:.1%}")
             continue
+        if bench:
+            benched[book.name] = rg.bench_record(book, paras, measure)
+            b = benched[book.name]
+            console.print(f"  {b['seconds_a_page']} s a page ({b['jobs']} at a time), peak {b['peak_mb']} MB, confidence "
+                          f"{b['mean_confidence']}, {b['low_confidence_pages']} pages below 80"
+                          + (f"; letters wrong {b['score']['cer']:.2%}, words wrong {b['score']['wer']:.1%}"
+                             if b["score"] else ""))
         r = rg.compare(book, counts, paras)
         results.append(r)
         if r.missing:
@@ -572,6 +601,23 @@ def regress(
     page = rg.WORK / "report.html"
     rg.write_page(results, page)
     console.print(f"What changed, old and new side by side: {page}")
+    if bench:
+        now = {"version": __version__, "commit": os.environ.get("GITHUB_SHA"), "date": datetime.date.today().isoformat(),
+               "cpu": rg.cpu_model(), "cpus": cpus(), "books": benched}
+        prev = json.loads(previous.read_text("utf-8")) if previous and previous.exists() else None
+        failures, warnings = rg.check(now, prev)
+        failures += [] if benched else ["no book read"]
+        now.update(passed=not failures and not failed, failures=failures, warnings=warnings,
+                   compared_with=(prev or {}).get("version") or "the baselines")
+        bench.parent.mkdir(parents=True, exist_ok=True)
+        bench.write_text(json.dumps(now, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        for w in warnings:
+            console.print(f"[yellow]warning:[/] {w}")
+        for f in failures:
+            console.print(f"[red]worse:[/] {f}")
+        console.print(f"{'Passed' if now['passed'] else 'Failed'} against {now['compared_with']} ({now['cpu']}, "
+                      f"{now['cpus']} CPUs): {bench}")
+        raise typer.Exit(0 if now["passed"] else 1)  # changed text alone doesn't fail it: its score decides
     if failed or any(not r.same and not r.missing for r in results):
         raise typer.Exit(1)
 

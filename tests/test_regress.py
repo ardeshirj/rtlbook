@@ -105,3 +105,38 @@ def test_note_marks_are_not_scored():
     from rtlbook import evaluate
 
     assert evaluate.read_text("## فصل[^2]\nباد آمد[^12] و رفت.") == "فصل\nباد آمد و رفت."
+
+
+def test_a_book_s_pdf_fetched_from_its_public_address(tmp_path, monkeypatch):
+    import hashlib
+    import io
+
+    data = b"%PDF-1.4 a made-up scan"
+    monkeypatch.setattr(rg.urllib.request, "urlopen", lambda req, timeout: io.BytesIO(data))
+    book = rg.Book("a", tmp_path / "public-domain" / "a.pdf", url="https://example.org/a.pdf",
+                   sha256=hashlib.sha256(data).hexdigest())
+    rg.fetch(book)
+    assert book.pdf.read_bytes() == data
+    wrong = rg.Book("b", tmp_path / "b.pdf", url="https://example.org/b.pdf", sha256="0" * 64)
+    try:
+        rg.fetch(wrong)
+        raise AssertionError("a file with another SHA-256 was kept")
+    except RuntimeError:
+        assert not wrong.pdf.exists()
+
+
+def test_the_full_regression_fails_on_more_letters_or_words_wrong_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(rg, "SAVED", tmp_path / "saved")
+    rec = lambda c, w, s=2.0, mb=600: {"pdf": "input/public-domain/a.pdf", "seconds_a_page": s, "peak_mb": mb,
+                                        "score": {"char_errors": c, "word_errors": w}}
+    last = {"version": "0.17.1", "books": {"a": rec(400, 2000)}}
+    assert rg.check({"books": {"a": rec(400, 2000)}}, last) == ([], [])
+    assert rg.check({"books": {"a": rec(390, 1990)}}, last) == ([], [])  # better
+    failures, _ = rg.check({"books": {"a": rec(401, 2000)}}, last)
+    assert failures == ["a: more letters wrong, 400 -> 401"]
+    failures, warnings = rg.check({"books": {"a": rec(400, 2000, s=3.0, mb=900)}}, last)  # slower, bigger: warned
+    assert not failures and len(warnings) == 2
+    # no last release's numbers: the book's baseline score
+    (tmp_path / "saved").mkdir()
+    (tmp_path / "saved" / "a.json").write_text(json.dumps({"score": {"char_errors": 400, "word_errors": 2000}}))
+    assert rg.check({"books": {"a": rec(400, 2001)}}, None)[0] == ["a: more words wrong, 2000 -> 2001"]
