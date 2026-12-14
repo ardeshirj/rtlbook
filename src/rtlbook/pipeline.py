@@ -36,9 +36,26 @@ class OcrSettings:
     reader: str = PAGE  # PAGE, or a line reader (readers.READERS) for lines cut from the page
 
 
-def _init_worker(pdf_path: str) -> None:
+CPU_MAX = Path("/sys/fs/cgroup/cpu.max")  # a container's CPU quota (cgroup v2): "200000 100000" for docker --cpus 2
+
+
+def cpus() -> int:
+    """The CPUs this process may use: the machine's, or fewer when its affinity or its container's quota
+    (`docker --cpus 2`: cgroup v2's cpu.max) says so; os.cpu_count() counts the machine's in a container too."""
+    n = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
+    try:
+        quota, period = CPU_MAX.read_text().split()[:2]
+        if quota != "max":
+            n = min(n, max(1, int(quota) // int(period)))
+    except (OSError, ValueError):
+        pass
+    return n
+
+
+def _init_worker(pdf_path: str, threads: int = 1) -> None:
     global _DOC
     _DOC = pdf.open_book(Path(pdf_path))
+    os.environ["RTLBOOK_READER_THREADS"] = str(threads)  # the line reader's share of the CPUs (readers.ParisaOCR)
 
 
 def _process_page(number: int, settings: dict) -> dict:
@@ -225,7 +242,9 @@ def extract_pages(
             continue
         todo.append(number)
 
-    with ProcessPoolExecutor(max_workers=jobs, initializer=_init_worker, initargs=(str(pdf_path),)) as ex:
+    workers = max(1, min(jobs, len(todo)))  # each reads its pages' lines on its share of the CPUs, none idle
+    with ProcessPoolExecutor(max_workers=workers, initializer=_init_worker,
+                             initargs=(str(pdf_path), max(1, cpus() // workers))) as ex:
         futures = [ex.submit(_process_page, n, s) for n in todo]
         failed = None
         for fut in as_completed(futures):  # each page cached as it's done: one failing doesn't lose the others

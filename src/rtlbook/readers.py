@@ -72,7 +72,9 @@ class ParisaOCR:
 
         folder = folder or self.folder()
         options = ort.SessionOptions()
-        options.intra_op_num_threads = int(os.environ.get("OMP_THREAD_LIMIT", "0"))  # pages run side by side
+        # pages run side by side, each worker on its share of the CPUs (pipeline.extract_pages)
+        options.intra_op_num_threads = int(os.environ.get("RTLBOOK_READER_THREADS")
+                                           or os.environ.get("OMP_THREAD_LIMIT", "0"))
         options.inter_op_num_threads = 1
         self._session = ort.InferenceSession(str(folder / "parisaocr.onnx"), options,
                                              providers=["CPUExecutionProvider"])
