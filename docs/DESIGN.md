@@ -465,7 +465,8 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   (`.github/workflows/regression.yml`, started by hand with the commit to read: the released image's build, `docker
   --cpus 2`, ParisaOCR as the scan reader). `make tag` (a step of `make release`) starts it for the commit it tags (or takes a run that passed
   for it already), waits, prints the numbers and tags only if it passed, the numbers in the tag's message; the tag's
-  CI then attaches that run's `ocr-bench.json` to the Release, without reading again.
+  CI checks that such a run passed (else no release) and attaches its `ocr-bench.json` to the Release, without
+  reading again.
 
 ---
 

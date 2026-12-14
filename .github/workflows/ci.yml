@@ -1,7 +1,8 @@
 # On every push and pull request: no book files in git, then build the image and run the tests in it. On a pushed
 # version tag (vX.Y.Z), once both pass, the release job: the image published as ghcr.io/<owner>/rtlbook:vX.Y.Z, then
 # the GitHub Release, its notes the version's entry in CHANGELOG.md and the image's digest, and the full regression's
-# ocr-bench.json from the run make tag started for the same commit (regression.yml).
+# ocr-bench.json from the run make tag started for the same commit (regression.yml); without a run that passed, no
+# release.
 # The tests use only what's in the repository (tests/data: public-domain pages and their OCR results); tests that
 # need real books in input/ skip themselves here. Among them the snapshot tests (tests/test_snapshots.py): the
 # public-domain books converted from their saved pages (bench/regress/pages/) and compared with their baselines
@@ -66,9 +67,11 @@ jobs:
         run: docker run --rm -v "$PWD":/app -w /app --entrypoint python rtlbook:dev -m pytest -q -p no:cacheprovider tests
 
   release:
-    # On a version tag only, after the checks and tests: the engine as an image for anyone to pull instead of building
+    # On a version tag only, after the checks and tests, and only if the full regression passed for the commit
+    # (regression.yml; make release runs it before tagging): the engine as an image for anyone to pull instead of building
     # it (the core target, linux/amd64, tagged as the git tag, never replaced), then the GitHub Release, its notes the
-    # version's entry in CHANGELOG.md (tools/release github, as make github-release by hand) and the image's digest.
+    # version's entry in CHANGELOG.md (tools/release github, as make github-release by hand) and the image's digest,
+    # with that run's ocr-bench.json.
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [no-book-files, test]
     runs-on: ubuntu-24.04
@@ -85,6 +88,12 @@ jobs:
           want=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)
           echo "tag $GITHUB_REF_NAME, pyproject.toml $want"
           [ "$GITHUB_REF_NAME" = "v$want" ]
+      - name: The full regression passed for this commit (make release runs it before tagging)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(tools/release passed-run "$GITHUB_SHA")
+          echo "REGRESSION_RUN=$run" >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
@@ -121,16 +130,10 @@ jobs:
         run: |
           echo "$RTLBOOK_IMAGE_REF" >> "$GITHUB_STEP_SUMMARY"
           tools/release github "${GITHUB_REF_NAME#v}"
-      - name: The full regression's numbers on the Release (ocr-bench.json, from make tag's run for this commit)
+      - name: The full regression's ocr-bench.json on the Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run=$(gh run list --workflow regression.yml --limit 100 --json databaseId,displayTitle,conclusion \
-            --jq "[.[] | select(.displayTitle == \"Regression $GITHUB_SHA\" and .conclusion == \"success\")][0].databaseId // empty")
-          if [ -z "$run" ]; then
-            echo "::warning::No full regression passed for $GITHUB_SHA: the Release has no ocr-bench.json (make tag runs it)."
-            exit 0
-          fi
-          gh run download "$run" -n ocr-bench -D regression
+          gh run download "$REGRESSION_RUN" -n ocr-bench -D regression
           gh release upload "$GITHUB_REF_NAME" regression/ocr-bench.json
-          echo "ocr-bench.json from regression run $run" >> "$GITHUB_STEP_SUMMARY"
+          echo "ocr-bench.json from regression run $REGRESSION_RUN" >> "$GITHUB_STEP_SUMMARY"

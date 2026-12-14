@@ -11,7 +11,8 @@ notes. How versions are numbered and released is at the end, under "Versions and
   (`rtlbook regress --fetch --bench ocr-bench.json`, `.github/workflows/regression.yml`). `make tag` (and so `make release`) runs it and tags
   only if no more letters or words are wrong than in the last release; the Release carries its `ocr-bench.json`.
 - **One command to release:** `make release V=x.y.z` bumps, dates the version's section here, commits, pushes and
-  waits for CI, runs the full regression, tags and pushes the tag.
+  waits for CI, runs the full regression, tags and pushes the tag. CI's release job refuses a tag whose commit has
+  no full regression that passed.
 
 ## 0.17.1 (2026-12-14)
 - **A footer repeated on many pages is no footnote.** A line in the margins of most pages, such as a download site's
@@ -297,7 +298,8 @@ its numbers printed, and only if it passed the tag, its message the note, the nu
 tag. Last it pushes the tag and waits for the release job. Each step also runs alone: `make bump V=…`, `make tag`
 (then `git push origin vX.Y.Z` by hand).
 A pushed `vX.Y.Z` tag runs CI (`.github/workflows/ci.yml`, since 2026-11-14) and, once the checks and tests pass: the
-`release` job checks the tag is `pyproject.toml`'s version and publishes the image as
+`release` job checks the tag is `pyproject.toml`'s version and that the full regression passed for its commit
+(`tools/release passed-run`: a tag pushed by hand, without `make release`, is not released), then publishes the image as
 `ghcr.io/ardeshirj/rtlbook:vX.Y.Z` (the `core` target, linux/amd64; it stops if that tag is on the registry already,
 since a version's image never changes); then it makes the GitHub Release with `tools/release github`, its notes the
 version's section and the image's `name:tag@digest`. It refuses a version with no section in this file: fix the

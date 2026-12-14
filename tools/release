@@ -9,6 +9,7 @@
 #                                    entry in CHANGELOG.md (default: the committed version). CI's release job
 #                                    (.github/workflows/ci.yml) runs it on each pushed vX.Y.Z tag, with
 #                                    RTLBOOK_IMAGE_REF set to the published image (name:tag@digest) for the notes.
+#   tools/release passed-run SHA     the full regression's run that passed for SHA (CI's release job checks it first)
 # tag checks first: on main, nothing uncommitted, the three versions agree, no such tag yet, the commit pushed; then
 # the full regression on GitHub (regression.yml, gh needed): it tags only if that passed. Its message is the note, the
 # regression's numbers and the commits since the last tag. It doesn't push the tag: once CI passed on main,
@@ -16,7 +17,7 @@
 # When to bump, and the version history: CHANGELOG.md.
 set -e
 cd "$(dirname "$0")/.."
-usage() { echo "usage: tools/release release X.Y.Z [note] | bump X.Y.Z | tag [note] | github [X.Y.Z]" >&2; exit 2; }
+usage() { echo "usage: tools/release release X.Y.Z [note] | bump X.Y.Z | tag [note] | github [X.Y.Z] | passed-run SHA" >&2; exit 2; }
 
 current() { sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml; }
 in_init() { sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/rtlbook/__init__.py; }
@@ -38,15 +39,17 @@ for w in d["warnings"]:
 PY
 }
 
+# The newest full-regression run for a commit (its run-name is "Regression SHA") that matches a jq filter
+find_run() {
+  gh run list --workflow regression.yml --limit 100 --json databaseId,displayTitle,conclusion,status \
+    --jq "[.[] | select(.displayTitle == \"Regression $1\" and $2)][0].databaseId // empty"
+}
+
 # The full regression (.github/workflows/regression.yml) for this commit on GitHub: a run that passed already, or a new
 # one, watched to its end. Prints its numbers; fails when it failed.
 regression() {
   sha=$1
-  find_run() {
-    gh run list --workflow regression.yml --limit 50 --json databaseId,displayTitle,conclusion,status \
-      --jq "[.[] | select(.displayTitle == \"Regression $sha\" and $1)][0].databaseId // empty"
-  }
-  run=$(find_run '.conclusion == "success"')
+  run=$(find_run "$sha" '.conclusion == "success"')
   if [ -n "$run" ]; then
     echo "The full regression passed for this commit already (run $run)."
   else
@@ -57,7 +60,7 @@ regression() {
     while [ -z "$run" ] && [ $i -lt 30 ]; do
       sleep 4
       i=$((i + 1))
-      run=$(find_run '.status != "completed"')
+      run=$(find_run "$sha" '.status != "completed"')
     done
     [ -n "$run" ] || { echo "Its run didn't start: see gh run list --workflow regression.yml" >&2; return 1; }
     echo "Run $run: gh run view $run --web"
@@ -153,6 +156,13 @@ tag)
     echo "Check it with git show $t, then: git push origin $t"
     echo "CI then publishes the image and makes the GitHub Release (by hand, if that fails: make github-release)"
   }
+  ;;
+passed-run)
+  # The full regression's run that passed for a commit, for CI's release job; fails if there is none
+  [ $# -eq 2 ] || usage
+  run=$(find_run "$2" '.conclusion == "success"')
+  [ -n "$run" ] || { echo "No full regression passed for $2: release with make release (or make tag), which runs it." >&2; exit 1; }
+  echo "$run"
   ;;
 github)
   [ $# -le 2 ] || usage
