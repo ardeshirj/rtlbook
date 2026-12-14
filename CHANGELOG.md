@@ -328,7 +328,7 @@ make release V=0.6.0                        (or Actions → Release → Run work
  stop = nothing committed, tagged or published: fix it and run again
 ```
 
-In words: On
+In words: on
 main's latest commit it sets the version in the three files, dates the section, and checks there's no such tag, image
 or `bench/releases/v0.6.0.json` yet; nothing is committed. It builds the image, runs the tests (the snapshot tests
 among them) and the full regression (docs/DESIGN.md §4.10), compared with the last release's numbers in
