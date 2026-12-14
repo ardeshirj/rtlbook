@@ -1,7 +1,7 @@
 # Common commands. `make` alone lists them. Everything runs in Docker (nothing to install).
 
 .DEFAULT_GOAL := help
-.PHONY: help build core core-amd64 test regress regress-pages readers bench bump tag github-release
+.PHONY: help build core core-amd64 test regress regress-pages readers bench release bump tag github-release
 
 help: ## List the commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z0-9-]+:.*## / {printf "  make %-11s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -40,6 +40,9 @@ bench: ## The scorecard (ROADMAP.md), added to bench/results.jsonl and bench/REA
 		$(if $(SET),--set /sets/$(notdir $(abspath $(SET)))) --save bench/results.jsonl \
 		--image-mb $$(docker image inspect $(BENCH_SIZE) --format '{{.Size}}' | awk '{print int($$1 / 1e6)}') \
 		--commit $$(git describe --always --dirty)
+
+release: ## The whole release: make release V=0.6.0 (NOTE="…"); its CHANGELOG section first, as "## 0.6.0 (unreleased)"
+	tools/release release $(V) "$(NOTE)"
 
 bump: ## Set the version in pyproject.toml, __init__.py and uv.lock: make bump V=0.6.0
 	tools/release bump $(V)

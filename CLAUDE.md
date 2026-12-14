@@ -5,7 +5,7 @@ readers (such as Thorium); device formats (Kindle, Kobo) are out of scope. This 
 
 Where things are: `README.md` (usage), `docs/DESIGN.md` (the engine as built, dated decisions), `docs/ROADMAP.md`
 (plans, in FarsiEPUB's shared sections), `docs/LESSONS.md` (troubleshooting), `CHANGELOG.md` (versions, when to bump,
-`make bump` / `make tag`), `make` (targets: build, test, core, …).
+`make release`), `make` (targets: build, test, core, …).
 
 ## Running things
 - Everything runs in Docker: `make build`, then the `./rtlbook` wrapper, which sees only this folder, so inputs go in
@@ -23,7 +23,7 @@ Where things are: `README.md` (usage), `docs/DESIGN.md` (the engine as built, da
   `tests/data/*/README.md`. Run `make regress` before and after: every changed paragraph is looked at
   (`output/regress/report.html`) before `make regress SAVE=1`. The snapshot tests (`make test`, CI) run it from the
   saved pages in `bench/regress/pages/`: after an OCR change, `make regress-pages` too, in the same commit. Each
-  release is gated by the full regression on GitHub (`make tag` runs it): more letters or words wrong fails it.
+  release is gated by the full regression on GitHub (`make release` runs it): more letters or words wrong fails it.
 - **Saved pages** (`bench/regress/pages/`) are book text in this public repo: only public-domain books, checked before
   every commit that adds or changes one. Its PDF is in `input/public-domain/` (never `input/test/`); the author died
   70+ years ago, and so did every editor, translator or annotator whose text is on the saved pages (leave a later

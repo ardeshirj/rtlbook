@@ -8,8 +8,10 @@ notes. How versions are numbered and released is at the end, under "Versions and
 - **Tested in two layers:** the snapshot tests (the public-domain books from their saved pages, against their
   baselines) are part of `make test` and CI's tests on every push; before each release, the full regression on GitHub
   reads *Buried Alive* (1963) from its public scan on 2 CPUs, scores it against its checked text and measures it
-  (`rtlbook regress --fetch --bench ocr-bench.json`, `.github/workflows/regression.yml`). `make tag` runs it and tags
+  (`rtlbook regress --fetch --bench ocr-bench.json`, `.github/workflows/regression.yml`). `make tag` (and so `make release`) runs it and tags
   only if no more letters or words are wrong than in the last release; the Release carries its `ocr-bench.json`.
+- **One command to release:** `make release V=x.y.z` bumps, dates the version's section here, commits, pushes and
+  waits for CI, runs the full regression, tags and pushes the tag.
 
 ## 0.17.1 (2026-12-14)
 - **A footer repeated on many pages is no footnote.** A line in the margins of most pages, such as a download site's
@@ -280,20 +282,20 @@ command are simpler.
 
 ### How to release
 
+Write the version's section at the top of this file as `## 0.6.0 (unreleased)` (it becomes the release's notes),
+commit it, then:
+
 ```bash
-make bump V=0.6.0                  # set the version in the three files
-# add the version at the top of this file (its section is the release's notes)
-git commit -am "…"                 # commit both
-git push origin main               # then wait for CI to pass on it
-make tag NOTE="What changed"       # the full regression on GitHub (gh), then, if it passed, tag v0.6.0: the note, its
-                                   # numbers, then the commits since the last tag
-git show v0.6.0                    # check it
-git push origin v0.6.0             # CI runs the checks again, publishes the image, then makes the GitHub Release
+make release V=0.6.0 NOTE="What changed"   # NOTE is optional
 ```
 
-`make tag` (`tools/release`) only tags a clean, pushed `main` with no tag for that version yet, only after the full
-regression (`.github/workflows/regression.yml`, docs/DESIGN.md §4.12) passed for that commit (it starts it, or takes
-a run that passed already, and prints its numbers), and never pushes.
+`tools/release release` does it all and stops at the first step that fails; run it again once that's fixed. It sets
+the version in the three files (`make bump`), dates the section, commits "rtlbook 0.6.0", pushes `main` and waits for
+its CI; then `make tag`: on a clean, pushed `main`, no such tag yet, the full regression on GitHub
+(`.github/workflows/regression.yml`, docs/DESIGN.md §4.10) for that commit, started or taken from a run that passed,
+its numbers printed, and only if it passed the tag, its message the note, the numbers and the commits since the last
+tag. Last it pushes the tag and waits for the release job. Each step also runs alone: `make bump V=…`, `make tag`
+(then `git push origin vX.Y.Z` by hand).
 A pushed `vX.Y.Z` tag runs CI (`.github/workflows/ci.yml`, since 2026-11-14) and, once the checks and tests pass: the
 `release` job checks the tag is `pyproject.toml`'s version and publishes the image as
 `ghcr.io/ardeshirj/rtlbook:vX.Y.Z` (the `core` target, linux/amd64; it stops if that tag is on the registry already,

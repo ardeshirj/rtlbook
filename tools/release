@@ -1,5 +1,8 @@
 #!/bin/sh
 # Versions and tags. The version lives in pyproject.toml, src/rtlbook/__init__.py and uv.lock; bump sets all three.
+#   tools/release release 0.6.0 ["note"]  (make release V=0.6.0 NOTE="…")  all of it, in order: bump, date the
+#                                    version's CHANGELOG.md section, commit "rtlbook 0.6.0", push main, wait for its CI,
+#                                    tag (below, the full regression first), push the tag, wait for the release job
 #   tools/release bump 0.6.0         (make bump V=0.6.0)  then commit
 #   tools/release tag ["note"]       (make tag NOTE="…")  tags the committed version on this commit as vX.Y.Z
 #   tools/release github [X.Y.Z]     (make github-release) a GitHub Release for a pushed tag, its notes the version's
@@ -13,7 +16,7 @@
 # When to bump, and the version history: CHANGELOG.md.
 set -e
 cd "$(dirname "$0")/.."
-usage() { echo "usage: tools/release bump X.Y.Z | tag [note] | github [X.Y.Z]" >&2; exit 2; }
+usage() { echo "usage: tools/release release X.Y.Z [note] | bump X.Y.Z | tag [note] | github [X.Y.Z]" >&2; exit 2; }
 
 current() { sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml; }
 in_init() { sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/rtlbook/__init__.py; }
@@ -67,10 +70,45 @@ regression() {
   cp "$dir/summary.txt" "${TMPDIR:-/tmp}/rtlbook-regression.txt"
 }
 
+# Waits for the CI run (ci.yml) of a pushed commit or tag; fails when it failed
+ci() {
+  run=""
+  i=0
+  while [ -z "$run" ] && [ $i -lt 30 ]; do
+    sleep 4
+    i=$((i + 1))
+    run=$(gh run list --workflow ci.yml --commit "$1" --event push --limit 5 --json databaseId,headBranch \
+      --jq "[.[] | select(.headBranch == \"$2\")][0].databaseId // empty")
+  done
+  [ -n "$run" ] || { echo "No CI run for $2 at $(git rev-parse --short "$1"): see gh run list --workflow ci.yml" >&2; return 1; }
+  echo "CI for $2 (run $run)…"
+  gh run watch "$run" --exit-status >/dev/null 2>&1 || { echo "CI failed: gh run view $run --web" >&2; return 1; }
+}
+
 # sed -i differs between macOS and Linux: write a copy and move it over
 subst() { sed "$1" "$2" >"$2.tmp" && mv "$2.tmp" "$2"; }
 
 case "$1" in
+release)
+  [ $# -ge 2 ] && [ $# -le 3 ] || usage
+  v=$2
+  [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "Release from main." >&2; exit 1; }
+  [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "Commit or stash your changes first." >&2; exit 1; }
+  ! git rev-parse -q --verify "refs/tags/v$v" >/dev/null || { echo "v$v exists already." >&2; exit 1; }
+  grep -q "^## $v (" CHANGELOG.md || { echo "CHANGELOG.md has no section for $v: add \"## $v (unreleased)\" first." >&2; exit 1; }
+  [ "$(current)" = "$v" ] || "$0" bump "$v" >/dev/null
+  subst "s/^## $v (unreleased)\$/## $v ($(date +%Y-%m-%d))/" CHANGELOG.md
+  if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    git commit -q -am "rtlbook $v"
+    echo "Committed rtlbook $v ($(git rev-parse --short HEAD))."
+  fi
+  git push -q origin main
+  ci "$(git rev-parse HEAD)" main
+  RTLBOOK_RELEASING=1 "$0" tag "$3"
+  git push -q origin "v$v"
+  ci "$(git rev-parse HEAD)" "v$v" || { echo "The tag is pushed; fix the release by hand (make github-release)." >&2; exit 1; }
+  echo "Released: $(gh release view "v$v" --json url --jq .url)"
+  ;;
 bump)
   [ $# -eq 2 ] || usage
   new=$2
@@ -110,8 +148,11 @@ tag)
     echo
     if [ -n "$last" ]; then echo "Since $last:"; git log --format='- %s' "$last..HEAD"; fi
   } | git tag -a "$t" -F -
-  echo "Tagged $t on $(git rev-parse --short HEAD). Check it with git show $t, then: git push origin $t"
-  echo "CI then publishes the image and makes the GitHub Release (by hand, if that fails: make github-release)"
+  echo "Tagged $t on $(git rev-parse --short HEAD)."
+  [ -n "${RTLBOOK_RELEASING:-}" ] || {
+    echo "Check it with git show $t, then: git push origin $t"
+    echo "CI then publishes the image and makes the GitHub Release (by hand, if that fails: make github-release)"
+  }
   ;;
 github)
   [ $# -le 2 ] || usage
