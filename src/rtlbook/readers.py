@@ -284,7 +284,33 @@ class Ketab:
         return r.text.replace("\n", " "), ParisaOCR.tesseract_scale(round(100 * r.confidence, 1))
 
 
+class Bina:
+    """Bina 0.4 Microscopy's line reader (Reza2kn/Bina-0.4-Microscopy, ONNX; weights CC BY-NC 4.0, so measured on the
+    scorecard only, never in rtlbook's image): a 19-block CTC reader of 64-pixel-high lines, 8.13M parameters, through
+    its own code (its crop of a line, padded by a fifth of its height above and below, and bidi). The cut line is
+    given as one box, the whole image. Confidence: its letters' mean probability, on its own scale (0-100)."""
+
+    def __init__(self):
+        import sys
+
+        folder = Path(os.environ.get("RTLBOOK_MODELS", "/opt/models")) / "bina"
+        sys.path.insert(0, str(folder))
+        from microscopy import Microscopy  # the readers image only
+
+        threads = int(os.environ.get("RTLBOOK_READER_THREADS") or os.environ.get("OMP_THREAD_LIMIT", "0")) or 1
+        self._ocr = Microscopy(threads=threads, single=True, parallel=False, backend="onnx")
+        self.name = "bina 0.4 microscopy"
+
+    def read(self, image: Image.Image) -> tuple[str, float | None]:
+        import numpy as np
+
+        gray = np.asarray(image.convert("L"))
+        [(text, conf)] = self._ocr.read(gray, [(0, 0, gray.shape[1], gray.shape[0])])
+        return (text.strip(), round(100 * conf, 1)) if text.strip() else ("", None)
+
+
 READERS = {  # each made for the book's OCR language(s), which only Tesseract uses
+    "bina": lambda lang: Bina(),
     "ketab": lambda lang: Ketab(),
     "ketab-split": lambda lang: Ketab(split=True),
     "ketab-asis": lambda lang: Ketab(crop=False),

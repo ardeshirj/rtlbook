@@ -26,3 +26,9 @@ RUN uv pip install --python /opt/venv/bin/python ketab-ocr==1.8.1 && rm -rf /tmp
 RUN python -c "from huggingface_hub import snapshot_download as d; \
 d('iw4p/ketab-ocr', revision='v1.8.1', allow_patterns=['config.json', 'models/v10.onnx', 'models/v7.onnx', 'models/v8.onnx', 'book/*.onnx'])" \
     && chmod -R a+rX /opt/hf
+# Bina 0.4 Microscopy (Reza2kn/Bina-0.4-Microscopy, ONNX, 9.55M): its weights are CC BY-NC 4.0, non-commercial, so it
+# is only measured here, never part of rtlbook's image (docs/ROADMAP.md, "Not used"). Pinned to the commit measured.
+RUN uv pip install --python /opt/venv/bin/python rapidfuzz && rm -rf /tmp/uv-cache \
+    && python -c "from huggingface_hub import snapshot_download as d; \
+d('Reza2kn/Bina-0.4-Microscopy', revision='78886cef0ba985b47f9807a0a059f60be94087bc', local_dir='/opt/models/bina', \
+allow_patterns=['*.py', '*.onnx', 'vocab.json', 'README.md'])" && chmod -R a+rX /opt/models/bina

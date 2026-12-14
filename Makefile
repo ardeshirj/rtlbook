@@ -26,7 +26,7 @@ regress-pages: ## The public-domain books' pages, read from their PDFs, into ben
 	docker run --rm -v "$$PWD":/app -w /app --user "$$(id -u):$$(id -g)" --entrypoint rtlbook rtlbook:dev regress \
 		--save-pages $(if $(BOOK),--book $(BOOK))
 
-readers: ## The scorecard's other readers (Hezar, WeightedAI, Ketab OCR): rtlbook:readers, on rtlbook:dev
+readers: ## The scorecard's other readers (Hezar, WeightedAI, Ketab OCR, Bina): rtlbook:readers, on rtlbook:dev
 	docker build -f docker/Dockerfile.readers -t rtlbook:readers .
 
 # Tesseract and ParisaOCR run in rtlbook's own image; the other readers in rtlbook:readers (its size counts all of them)
