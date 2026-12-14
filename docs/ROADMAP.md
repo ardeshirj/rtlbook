@@ -124,6 +124,7 @@ flowchart LR
      | WeightedAI Persian_OCR | 13.18% | 0 of 109 | 11.7% | 0.55 | 1,097 MB |
      | Hezar `crnn-fa-printed-96-long` | 36.77% | 6 of 109 | 8.6% | 0.17 | 577 MB |
      | Ketab OCR 1.8.1 v10 (2026-12-14) | 1.81% (0.80% letters alone) | 83 of 109 | 13.5% | 0.06 | 401 MB |
+     | Bina 0.4 Microscopy (2026-12-14, not used: CC BY-NC 4.0) | 4.84% (3.89% letters alone) | 31 of 109 | 12.8% | 0.02 | 511 MB |
 
      Letters wrong count a reader's joined words too: the words are aligned first, and a joined word shifts the
      alignment (Ketab joins 149 word gaps, ParisaOCR 38); the letters alone, spaces taken out of each line, are in
@@ -178,6 +179,12 @@ flowchart LR
   note numbers and marks (Golestan's five marked pages: 18 of 29 notes, 11 of 30 marks, against 28 and 25). Its v7
   and v8 do no better. Revisit if fine-tuned on our checked lines (it ships its training script). Nor its layout
   model and couplet pairing: 2–6 s a page, no better than rtlbook's rules on footnotes or couplets.
+  Bina 0.4 Microscopy (2026-12-14, Reza2kn/Bina-0.4-Microscopy, an 8M CTC line reader in ONNX): its weights are
+  CC BY-NC 4.0, non-commercial, so it can never ship in rtlbook whatever it scores; measured in the readers image
+  only. Weaker than ParisaOCR besides: 3.89% letters wrong on the checked 1932 lines (letters alone; ParisaOCR
+  0.60%); pages 30, 54, 76 in the reader slot 3.20% (its own line finder 2.55%) against 0.32%; Buried Alive 1963
+  0.76% letters and 11.1% words wrong in the slot (its own pipeline 1.68% and 14.0%) against 0.44% and 8.8%. Fast:
+  0.02 s a line, 1.0 s a page in the slot.
 - **Open:** ParisaOCR on 1960s type has no checked text yet: on a 1963 printing, judged against Tesseract where the
   two disagreed, it was right or closer on all 18 lines a person could decide (Kraken's stock Persian model misread
   20–30% of the same type).
