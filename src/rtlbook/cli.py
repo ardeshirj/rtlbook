@@ -395,7 +395,7 @@ def eval_cmd(
 
 @app.command()
 def bench(
-    reader: Annotated[str, typer.Option(help="The line reader to score: tesseract, parisaocr (in rtlbook's image), hezar-crnn, weightedai (the readers image)")] = "tesseract",
+    reader: Annotated[str, typer.Option(help="The line reader to score: tesseract, parisaocr (in rtlbook's image), hezar-crnn, weightedai, ketab (ketab-v7, ketab-v8, ketab-split, ketab-asis) (the readers image)")] = "tesseract",
     set_dir: Annotated[Optional[Path], typer.Option("--set", file_okay=False, help="A training set's folder (docs/TRAINING-DATA.md): its checked test lines")] = None,
     scan: Annotated[Path, typer.Option(help="The scan the set and the page texts are from")] = Path("input/public-domain/three-drops-1932.pdf"),
     page_texts: Annotated[Path, typer.Option(help="Checked whole pages, p<N>.txt, used without --set (the set's pages follow its spacing rules; these may not)")] = Path("tests/data/three-drops"),

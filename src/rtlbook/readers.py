@@ -254,7 +254,40 @@ class WeightedAI:
         return "".join(chars).strip(), round(100 * sum(confs) / len(confs), 1) if confs else None
 
 
+class Ketab:
+    """Ketab OCR's line reader (Apache-2.0, iw4p/ketab-ocr 1.8.1): a CNN + transformer read by CTC, 5.6M parameters,
+    lines 48 pixels high, ONNX; through its own package (its framing of a line, bidi and clean-up), the files of its
+    release's Hub tag. `crop`: its own framing of the line in the image (trimmed to the text, as it was trained);
+    `split`: an image of several lines read as several (its line finder); `version`: v10 (its default), v7 or v8.
+    Confidence: its letters' mean probability, put on Tesseract's scale as ParisaOCR's is (not tuned for it). On the
+    scorecard: 0.80% letters wrong without spaces (ParisaOCR 0.60%), 13.5% word gaps wrong, 3 times faster
+    (ROADMAP.md, "Not used")."""
+
+    VERSION, RELEASE = "v10", "v1.8.1"
+
+    def __init__(self, crop: bool = True, split: bool = False, version: str = VERSION):
+        os.environ.setdefault("HF_HUB_OFFLINE", "1")  # the readers image holds the files
+        from ketab_ocr import KetabOCR  # the readers image only
+
+        threads = int(os.environ.get("OMP_THREAD_LIMIT", "0")) or None
+        self._ocr = KetabOCR.from_hub(version, revision=self.RELEASE, threads=threads)
+        self.crop, self.split = crop, split
+        mode = "" if (crop, split) == (True, False) else f" crop={crop} split={split}"
+        self.name = f"ketab-ocr {self.RELEASE[1:]} {self._ocr.version}{mode}"
+
+    def read(self, image: Image.Image) -> tuple[str, float | None]:
+        r = self._ocr.recognize([image.convert("L")], crop=self.crop, split=self.split)[0]
+        if not r.text:
+            return "", None
+        return r.text.replace("\n", " "), ParisaOCR.tesseract_scale(round(100 * r.confidence, 1))
+
+
 READERS = {  # each made for the book's OCR language(s), which only Tesseract uses
+    "ketab": lambda lang: Ketab(),
+    "ketab-split": lambda lang: Ketab(split=True),
+    "ketab-asis": lambda lang: Ketab(crop=False),
+    "ketab-v7": lambda lang: Ketab(version="v7"),
+    "ketab-v8": lambda lang: Ketab(version="v8"),
     "tesseract": Tesseract,
     "parisaocr": lambda lang: ParisaOCR(),
     "hezar-crnn": lambda lang: Hezar(),

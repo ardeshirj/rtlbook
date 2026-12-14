@@ -1,5 +1,6 @@
 # The scorecard's other line readers (rtlbook bench --reader …): open models measured against Tesseract, not part of
-# rtlbook's image (ParisaOCR is in it). On top of rtlbook:dev: PyTorch (CPU), Hezar and WeightedAI's Persian_OCR.
+# rtlbook's image (ParisaOCR is in it). On top of rtlbook:dev: PyTorch (CPU), Hezar, WeightedAI's Persian_OCR and
+# Ketab OCR.
 # Build with `make readers`.
 FROM rtlbook:dev
 COPY --from=ghcr.io/astral-sh/uv:0.8 /uv /usr/local/bin/uv
@@ -19,3 +20,9 @@ RUN python -c "from hezar.models import Model; Model.load('hezarai/crnn-fa-print
 # WeightedAI/Persian_OCR (Apache-2.0): its weights, vocabulary and model definition (model.py, plain PyTorch)
 RUN python -c "from huggingface_hub import snapshot_download as d; \
 d('WeightedAI/Persian_OCR', local_dir='/opt/models/weightedai-persian-ocr', allow_patterns=['*.json', 'model.py', '*.bin'])"
+# Ketab OCR 1.8.1 (Apache-2.0, code and models, iw4p/ketab-ocr): ONNX, its readers v10 (its default), v7 and v8 and
+# its book models (line finder, layout, couplets), from the Hub tag of the same release
+RUN uv pip install --python /opt/venv/bin/python ketab-ocr==1.8.1 && rm -rf /tmp/uv-cache
+RUN python -c "from huggingface_hub import snapshot_download as d; \
+d('iw4p/ketab-ocr', revision='v1.8.1', allow_patterns=['config.json', 'models/v10.onnx', 'models/v7.onnx', 'models/v8.onnx', 'book/*.onnx'])" \
+    && chmod -R a+rX /opt/hf
