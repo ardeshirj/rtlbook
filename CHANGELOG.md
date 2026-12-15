@@ -4,7 +4,7 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## 0.18.2 (unreleased)
+## 0.18.2 (2026-12-15)
 - **The full regression reads every book with a public scan** (`bench/regress-books.json`: a book joins there, no
   workflow to change), so line finding and cutting are checked on more than one book: *The Blind Owl* (1936, the
   handwritten Bombay edition, from Wikimedia Commons) joins *Buried Alive*. A book with a checked text is scored and
