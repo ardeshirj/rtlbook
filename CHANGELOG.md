@@ -4,7 +4,7 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## 0.18.4 (unreleased)
+## 0.18.4 (2026-12-15)
 - **The version is the tag:** written into the image when it's built (`rtlbook version` prints the tag's, or between
   releases git describe's, such as `0.18.3-2-gabc1234`), so a release makes no version commit. `make tag` tags the
   commit with the dated section once CI has passed on it; then `git push origin vX.Y.Z`. `make bump` is gone.
