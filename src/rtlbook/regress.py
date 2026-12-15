@@ -408,7 +408,7 @@ def check(now: dict, releases: list[dict]) -> tuple[list[str], list[str], list[s
                 continue
             if (ref.get("cpu"), ref.get("cpus")) != (now.get("cpu"), now.get("cpus")):
                 notes.append(f"{name}: speed and memory not compared with {ref.get('version')}: read on "
-                             f"{ref.get('cpu')}, {ref.get('cpus')} CPUs; now {now.get('cpu')}, {now.get('cpus')}")
+                             f"{ref.get('cpu')}, {ref.get('cpus')} CPUs; now {now.get('cpu')}, {now.get('cpus')} CPUs")
                 continue
             for k, what in (("seconds_a_page", "seconds a page"), ("peak_mb", "peak memory, MB")):
                 if r.get(k) and b[k] > limit * r[k]:
