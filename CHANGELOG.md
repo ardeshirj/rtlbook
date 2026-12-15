@@ -4,7 +4,7 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## 0.19.0
+## 0.19.0 (2026-12-15)
 - **A page after the text** (an "About this book" page, say): `rtlbook convert … --back-matter about.xhtml
   [--back-matter-css about.css]`, or for a finished EPUB, without converting it again, `rtlbook append book.epub
   about.xhtml [--css about.css] [-o out.epub]`. The page is an XHTML document, or only what goes in its body; it is
@@ -325,16 +325,9 @@ While the version is below 1.0, any release may break how rtlbook is used; its s
 
 ### Where the number is
 
-Three files carry it, and they must agree:
-
-| File | What it's for |
-|---|---|
-| `pyproject.toml` | The package version, and the one the tag is named from |
-| `src/rtlbook/__init__.py` | `__version__`, what `rtlbook version` prints |
-| `uv.lock` | The lock file's entry for rtlbook itself; uv rewrites it on the next lock if it disagrees |
-
-`make bump` sets all three (a release does it itself), and a release stops if the image's `rtlbook version` differs. Reading the version from the installed
-package instead would leave one place to edit, but uv runs only inside the Docker build, so three copies set by one
-command are simpler.
+Only in the tag. `make build` writes `git describe`'s version into the image (`RTLBOOK_VERSION`: `0.18.4`, or between
+releases `0.18.4-2-gabc1234`), which `rtlbook version` prints; a tag's CI build writes the tag's. `pyproject.toml`
+says `0` and `src/rtlbook/__init__.py` reads the image's, so no file is edited to release and there's no version
+commit.
 
 How to release: the README's "Versions" section.
