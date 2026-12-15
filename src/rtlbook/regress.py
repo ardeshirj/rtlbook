@@ -343,6 +343,28 @@ def bench_record(book: Book, paras: list[str], measure: dict) -> dict:
             "low_confidence_pages": len(rep.get("low_confidence_pages") or []), "paragraphs": rep.get("paragraphs")}
 
 
+def scored(found: list[Book]) -> list[Book]:
+    """The books the full regression reads: those with a public scan to fetch and a checked text to score against."""
+    return [b for b in found if b.url and b.reference]
+
+
+def total(books: dict) -> dict | None:
+    """All the books of an ocr-bench.json as one: errors summed over the checked text, seconds over the pages, the
+    highest peak memory. For reading at a glance: a release passes or fails book by book, since a total can hide one
+    book's loss behind another's gain."""
+    s = [b for b in books.values() if b.get("score")]
+    if not s:
+        return None
+    chars, words = sum(b["score"]["ref_chars"] for b in s), sum(b["score"]["ref_words"] for b in s)
+    c_err, w_err = sum(b["score"]["char_errors"] for b in s), sum(b["score"]["word_errors"] for b in s)
+    pages = sum(b["page_count"] for b in books.values())
+    return {"books": len(books), "pages": pages, "char_errors": c_err, "ref_chars": chars,
+            "cer": round(c_err / chars, 4), "word_errors": w_err, "ref_words": words, "wer": round(w_err / words, 4),
+            "seconds_a_page": round(sum(b["seconds_a_page"] * b["page_count"] for b in books.values()) / pages, 2),
+            "peak_mb": max(b["peak_mb"] for b in books.values()),
+            "low_confidence_pages": sum(b["low_confidence_pages"] for b in books.values())}
+
+
 def release_results(folder: Path, below: str | None = None) -> list[dict]:
     """The releases' full-regression results kept in the repository (bench/releases/vX.Y.Z.json), oldest first; only
     versions below `below` when given."""

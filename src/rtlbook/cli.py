@@ -536,6 +536,8 @@ def regress(
         (fresh / n).mkdir()
 
     found = rg.books(only)
+    if bench and not only:
+        found = rg.scored(found)  # the full regression: every book with a public scan and a checked text
     if not found:
         console.print(f"No books: list them in {rg.BOOKS} or {rg.LOCAL_BOOKS}")
         raise typer.Exit(2)
@@ -630,6 +632,7 @@ def regress(
                 first["peak_mb"] = min(first["peak_mb"], second["peak_mb"])
             failures, slower, notes = rg.check(now, releases)
         failures += [] if benched else ["no book read"]
+        now["total"] = rg.total(benched)
         last = releases[-1] if releases else None
         now.update(passed=not failures and not failed and (not slower or bool(accept_slower)), failures=failures,
                    slower=slower, notes=notes, compared_with=(last or {}).get("version") or "the baselines")

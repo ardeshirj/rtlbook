@@ -123,7 +123,7 @@ Four layers, the last one gating each release:
 | **Tests** (`make test`) | Every push (CI) | Made-up sentences; hand-checked pages | A broken rule, or lower accuracy |
 | **Snapshot tests** (in `make test`) | Every push (CI) | 6 public-domain books, saved OCR | Any changed paragraph, heading, couplet or note |
 | **Regression** (`make regress`) | Before and after an OCR change | The same books from their PDFs, plus local ones | Any change, until a person accepts it |
-| **Full regression** (`make release`) | In each release, before anything is pushed | *Buried Alive* (1963), from its public scan | More errors, or a confirmed slowdown |
+| **Full regression** (`make release`) | In each release, before anything is pushed | Every book with a public scan and a checked text (*Buried Alive*, 1963, so far) | More errors in any book, or a confirmed slowdown |
 
 A failed full regression stops the release: nothing is committed, tagged or published. A slowdown means a page 30%
 slower or 30% more memory than the last release on the same processor, read twice; it can be accepted on purpose.

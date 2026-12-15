@@ -1,7 +1,7 @@
-# The full regression on any commit, by hand, to see its numbers without releasing (docs/DESIGN.md §4.10): Buried
-# Alive 1963 read from its public scan by ParisaOCR on 2 CPUs and scored against its checked text, compared with the
-# last release's numbers in bench/releases/, by the same rules as a release (release.yml, which runs it itself).
-# gh workflow run regression.yml -f ref=<commit>; ocr-bench.json is kept on the run (an artifact).
+# The full regression on any commit, by hand, to see its numbers without releasing (docs/DESIGN.md §4.10): every
+# book with a public scan and a checked text (Buried Alive 1963 so far) read by ParisaOCR on 2 CPUs and scored, then
+# compared book by book with the last release's numbers in bench/releases/, by a release's rules (release.yml runs it
+# itself). gh workflow run regression.yml -f ref=<commit>; ocr-bench.json is kept on the run (an artifact).
 name: Regression
 run-name: Regression ${{ inputs.ref }}
 
@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p input output
           docker run --rm --cpus 2 -v "$PWD":/app -w /app -e GITHUB_SHA="$(git rev-parse HEAD)" \
-            --entrypoint rtlbook rtlbook:dev regress --book buried-alive-1963 --bench output/ocr-bench.json -j 0 --previous bench/releases
+            --entrypoint rtlbook rtlbook:dev regress --bench output/ocr-bench.json -j 0 --previous bench/releases
       - name: The numbers
         if: always()
         run: |

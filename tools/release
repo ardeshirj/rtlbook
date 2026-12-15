@@ -37,6 +37,10 @@ head = "**Full regression**" if md else "Full regression"
 print(f"{head}: {'passed' if d['passed'] else 'failed'} against {d['compared_with']} ({d['cpu']}, {d['cpus']} CPUs)")
 if md:
     print()
+t = d.get("total")
+if t and t["books"] > 1:
+    print(f"{item}together, {t['books']} books, {t['pages']} pages: letters wrong {t['cer']:.2%}, words wrong {t['wer']:.1%}, "
+          f"{t['seconds_a_page']} s a page, peak {t['peak_mb']} MB, {t['low_confidence_pages']} pages below 80")
 for name, b in d["books"].items():
     s = b["score"] or {}
     reads = b.get("readings")

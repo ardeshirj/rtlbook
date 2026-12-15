@@ -440,7 +440,10 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   same commit as the baselines. Kept in this repository (a repository of their own was tried for a day): small text,
   and an engine change, its pages and baselines are one commit; one folder to move out later.
 - **The full regression, in each release** (2026-12-14): the OCR itself, which the snapshot tests can't see, read as
-  a server would. `regress --bench FILE --fetch` downloads each book's public scan (`bench/regress-books.json` gives
+  a server would, on every book with a public scan and a checked text (Buried Alive 1963 so far; a book joins by its
+  two addresses and checksums in `bench/regress-books.json`). Each book is reported and decided alone, and all of
+  them as one total (errors summed, seconds over all pages) for reading only: a total can hide one book's loss behind
+  another's gain. `regress --bench FILE --fetch` downloads each book's public scan (`bench/regress-books.json` gives
   its address and SHA-256; *Buried Alive* 1963 from Wikimedia Commons, 17.6 MB), checks its checked text against its
   pinned SHA-256 (`reference_sha256`: a corrected text would shift the counts, so it stops the run until
   re-baselined), reads it in a fresh work folder and writes `ocr-bench.json`: letters and words wrong, seconds a page,
