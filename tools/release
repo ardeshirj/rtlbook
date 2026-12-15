@@ -14,11 +14,11 @@
 #                                    name:tag@digest); CI runs it, and by hand if that step failed
 # CI's own steps: regression [ci] (the full regression; ci: a slowdown reported only), check X.Y.Z (a release can go
 # ahead), keep X.Y.Z FILE (its numbers into bench/releases/), prepare X.Y.Z (the version set, its section dated),
-# numbers FILE [md] (an ocr-bench.json in words), tag-message X.Y.Z FILE.
+# numbers FILE [md|table|mdtable|annotate] (an ocr-bench.json in words, a table, or annotations), tag-message X.Y.Z FILE.
 # When to bump, and the version history: CHANGELOG.md.
 set -e
 cd "$(dirname "$0")/.."
-usage() { echo "usage: tools/release release X.Y.Z [why] | bump X.Y.Z | github [X.Y.Z] | regression [ci] | check X.Y.Z | keep X.Y.Z FILE | prepare X.Y.Z | numbers FILE [md] | tag-message X.Y.Z FILE" >&2; exit 2; }
+usage() { echo "usage: tools/release release X.Y.Z [why] | bump X.Y.Z | github [X.Y.Z] | regression [ci] | check X.Y.Z | keep X.Y.Z FILE | prepare X.Y.Z | numbers FILE [md|table|mdtable|annotate] | tag-message X.Y.Z FILE" >&2; exit 2; }
 
 current() { sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml; }
 in_init() { sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/rtlbook/__init__.py; }
@@ -27,39 +27,84 @@ valid() { echo "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Version: X.
 # sed -i differs between macOS and Linux: write a copy and move it over
 subst() { sed "$1" "$2" >"$2.tmp" && mv "$2.tmp" "$2"; }
 
-# The full regression's ocr-bench.json in words, one book to a line (markdown when $2 is md)
+# The full regression's ocr-bench.json in words: one book to a line (plain, or md: markdown), or a table (table: the
+# log's, mdtable: markdown's), or GitHub's annotations (annotate: errors and warnings on the run's page)
 numbers() {
   python3 - "$1" "${2:-}" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
-md = sys.argv[2] == "md"
-item = "- " if md else "  "
-head = "**Full regression**" if md else "Full regression"
-print(f"{head}: {'passed' if d['passed'] else 'failed'} against {d['compared_with']} ({d['cpu']}, {d['cpus']} CPUs)")
-if md:
-    print()
-t = d.get("total")
-if t and t["books"] > 1:
-    print(f"{item}together, {t['books']} books, {t['pages']} pages: letters wrong {t['cer']:.2%}, words wrong {t['wer']:.1%} (the scored ones), "
-          f"{t['seconds_a_page']} s a page, peak {t['peak_mb']} MB, {t['low_confidence_pages']} pages below 80")
-for name, b in d["books"].items():
-    s = b["score"]
-    reads = b.get("readings")
-    twice = f" (read twice: {', '.join(str(r['seconds_a_page']) for r in reads)})" if reads else ""
-    right = (f"letters wrong {s['cer']:.2%}, words wrong {s['wer']:.1%}" if s else "not scored (no checked text)")
-    changed = b.get("changed_paragraphs")
-    text = "" if changed is None else ("; text as its baseline" if not changed else
-                                       f"; {changed} paragraphs changed from its baseline")
-    print(f"{item}{name}: {right}, {b['seconds_a_page']} s a page{twice}, peak {b['peak_mb']} MB, confidence "
-          f"{b['mean_confidence']}, {b['low_confidence_pages']} of {b['page_count']} pages below 80{text}")
-for f in d["failures"]:
-    print(f"{item}worse: {f}")
-for w in d.get("slower") or d.get("warnings") or []:
-    print(f"{item}slower: {w}")
-if d.get("accepted_slower"):
-    print(f"{item}accepted slower: {d['accepted_slower']}")
-for n in d.get("notes") or []:
-    print(f"{item}note: {n}")
+mode = sys.argv[2]
+head = f"{'passed' if d['passed'] else 'failed'} against {d['compared_with']} ({d['cpu']}, {d['cpus']} CPUs)"
+books, t = d["books"], d.get("total")
+changed = lambda b: ("" if b.get("changed_paragraphs") is None else
+                     "as baseline" if not b["changed_paragraphs"] else f"{b['changed_paragraphs']} changed")
+extra = ([f"worse: {f}" for f in d["failures"]] + [f"slower: {w}" for w in d.get("slower") or d.get("warnings") or []]
+         + ([f"accepted slower: {d['accepted_slower']}"] if d.get("accepted_slower") else [])
+         + [f"note: {n}" for n in d.get("notes") or []])
+if mode == "annotate":
+    for f in d["failures"]:
+        print(f"::error title=Full regression::{f}")
+    for w in d.get("slower") or []:
+        print(f"::warning title=Slower::{w}" + (" (accepted)" if d.get("accepted_slower") else ""))
+    for name, b in books.items():
+        if b.get("changed_paragraphs"):
+            print(f"::warning title=Text changed::{name}: {b['changed_paragraphs']} paragraphs changed from its baseline")
+    for n in d.get("notes") or []:
+        print(f"::notice title=Not compared::{n}")
+elif mode in ("table", "mdtable"):
+    rows = []
+    for name, b in books.items():
+        s = b["score"]
+        reads = b.get("readings")
+        rows.append([name, f"{s['cer']:.2%}" if s else "—", f"{s['wer']:.1%}" if s else "—",
+                     f"{b['seconds_a_page']}" + (f" ({', '.join(str(r['seconds_a_page']) for r in reads)})" if reads else ""),
+                     str(b["peak_mb"]), str(b["mean_confidence"]), f"{b['low_confidence_pages']} of {b['page_count']}",
+                     changed(b)])
+    if t and t["books"] > 1:
+        rows.append(["together", f"{t['cer']:.2%}", f"{t['wer']:.1%}", str(t["seconds_a_page"]), str(t["peak_mb"]), "",
+                     f"{t['low_confidence_pages']} of {t['pages']}", ""])
+    cols = ["Book", "Letters wrong", "Words wrong", "s/page", "Peak MB", "Confidence", "Below 80", "Text"]
+    if mode == "mdtable":
+        print(f"**Full regression**: {head}\n")
+        print("| " + " | ".join(cols) + " |")
+        print("|" + "---|" * len(cols))
+        for r in rows:
+            print("| " + " | ".join(f"**{c}**" if r[0] == "together" and c else c for c in r) + " |")
+        if extra:
+            print()
+            for e in extra:
+                print(f"- {e}")
+    else:
+        w = [max(len(c), *(len(r[i]) for r in rows)) for i, c in enumerate(cols)]
+        line = lambda r: "  ".join(c.ljust(w[i]) if i == 0 else c.rjust(w[i]) for i, c in enumerate(r)).rstrip()
+        print(f"Full regression: {head}\n")
+        print(line(cols))
+        print(line(["-" * x for x in w]))
+        for r in rows:
+            print(line(r))
+        for e in extra:
+            print(f"  {e}")
+else:
+    md = mode == "md"
+    item = "- " if md else "  "
+    print(f"{'**Full regression**' if md else 'Full regression'}: {head}")
+    if md:
+        print()
+    if t and t["books"] > 1:
+        print(f"{item}together, {t['books']} books, {t['pages']} pages: letters wrong {t['cer']:.2%}, words wrong "
+              f"{t['wer']:.1%} (the scored ones), {t['seconds_a_page']} s a page, peak {t['peak_mb']} MB, "
+              f"{t['low_confidence_pages']} pages below 80")
+    for name, b in books.items():
+        s = b["score"]
+        reads = b.get("readings")
+        twice = f" (read twice: {', '.join(str(r['seconds_a_page']) for r in reads)})" if reads else ""
+        right = f"letters wrong {s['cer']:.2%}, words wrong {s['wer']:.1%}" if s else "not scored (no checked text)"
+        text = changed(b)
+        print(f"{item}{name}: {right}, {b['seconds_a_page']} s a page{twice}, peak {b['peak_mb']} MB, confidence "
+              f"{b['mean_confidence']}, {b['low_confidence_pages']} of {b['page_count']} pages below 80"
+              + (f"; text {text}" if text else ""))
+    for e in extra:
+        print(f"{item}{e}")
 PY
 }
 
@@ -77,8 +122,13 @@ regression)
   docker run --rm --cpus 2 -v "$PWD":/app -w /app -e GITHUB_SHA="${BASE:-$(git rev-parse HEAD)}" \
     --entrypoint rtlbook rtlbook:dev regress --bench output/ocr-bench.json -j 0 --previous bench/releases $speed \
     ${ACCEPT:+--accept-slower "$ACCEPT"} || rc=$?
-  if [ -f output/ocr-bench.json ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-    numbers output/ocr-bench.json md >>"$GITHUB_STEP_SUMMARY"
+  if [ -f output/ocr-bench.json ]; then
+    echo
+    numbers output/ocr-bench.json table
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+      numbers output/ocr-bench.json annotate
+      numbers output/ocr-bench.json mdtable >>"$GITHUB_STEP_SUMMARY"
+    fi
   fi
   exit $rc
   ;;
@@ -183,7 +233,7 @@ github)
   [ -n "$(printf '%s' "$notes" | tr -d '[:space:]')" ] || { echo "No entry for $v in CHANGELOG.md." >&2; exit 1; }
   bench=${RTLBOOK_BENCH:-bench/releases/v$v.json}
   if [ -f "$bench" ]; then
-    notes=$(printf '%s\n\n%s\n' "$notes" "$(numbers "$bench" md)")
+    notes=$(printf '%s\n\n%s\n' "$notes" "$(numbers "$bench" mdtable)")
   fi
   if [ -n "${RTLBOOK_IMAGE_REF:-}" ]; then
     # a code block, not inline code: GitHub gives it a copy button
