@@ -171,6 +171,7 @@ Useful `convert` options:
 |---|---|
 | `--digits keep` | Keep digits as printed (default `auto`: Persian ۰–۹ for `fas`) |
 | `--pages 1-120` | Convert part of a book |
+| `--lang fas+ara` | Tesseract's language(s) (default `fas`; the image has `fas` and `ara`): `fas+ara` for a Persian book with Arabic passages. Tesseract reads with them, and the script check expects them; ParisaOCR reads Persian whatever this says |
 | `-j 8` | Pages OCR'd in parallel (default: the CPUs it may use, a container's `--cpus` limit included) |
 | `--progress json` | Progress as JSON lines on stderr (`start`, one `page` per page, `done`), for other programs |
 | `--crop 0.075` | Cut page frames/borders before OCR |
@@ -180,6 +181,7 @@ Useful `convert` options:
 | `--scan-reader tesseract` | With `--reader auto`, read a scan's lines with Tesseract instead of ParisaOCR; exported PDFs keep Tesseract's whole-page call |
 | `--finder tesseract` | What finds a scan's lines before a line reader reads them (default and, so far, the only one: Tesseract's layout analysis); not used with `--reader page` |
 | `--no-split-joined` | Keep words run together as read (scans only; see below) |
+| `--cover IMAGE` | The cover, a PNG or JPEG (default: the largest image on page 1) |
 | `--no-cover` | No cover image |
 | `--lines SET` | Build from a checked set of lines (`rtlbook lines`' format, docs/TRAINING-DATA.md) instead of OCR |
 | `--no-half-spaces` | Keep the spaces before endings and after prefixes as read (see below) |
