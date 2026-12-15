@@ -54,7 +54,7 @@ flowchart TD
     B --> P
     subgraph P [Each page · parallel · cached]
         direction LR
-        C[Render<br/>300 DPI] --> D[Preprocess<br/>binarize] --> E1[Find lines<br/>Tesseract] --> E2[Read lines<br/>reader slot]
+        C[Render<br/>300 DPI] --> D[Preprocess<br/>binarize] --> E1[Find lines<br/>finder slot] --> E2[Read lines<br/>reader slot]
     end
     P --> T
     subgraph T [Text]
@@ -68,9 +68,9 @@ flowchart TD
     end
 ```
 
-Tesseract finds the lines. In a scan it finds them by layout analysis alone, and each line is then cut from the page
-and read alone by a line reader, the reader slot (`readers.py`; ParisaOCR's model by default); in an exported PDF
-finding and reading stay one Tesseract call (§4.5). The
+In a scan a line finder, the finder slot (`finders.py`; Tesseract's layout analysis, the only one yet), finds the
+lines, and each line is then cut from the page and read alone by a line reader, the reader slot (`readers.py`;
+ParisaOCR's model by default); in an exported PDF finding and reading stay one Tesseract call (§4.5). The
 scorecard (§4.10) scores the readers on checked lines.
 
 Each page's OCR result is cached in the book's work folder (`output/<name>.rtlbook/pages/`), keyed by the OCR
@@ -210,6 +210,15 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   chosen differently on every try. "Lines" under 12 pixels (specks) or over 400 (pictures) are skipped, and so is a
   line read as nothing. An exported PDF gains nothing from cut lines (0.52% either way), so `auto` reads its whole
   pages in one call (`--reader page`). The reader joins the cache key.
+- **The finder slot** (2026-12-15, `--finder`, default `tesseract`): what finds the lines a line reader reads is
+  pluggable as the reader is. A finder (`finders.Finder`) gives a binarized page's lines, each a box and, where it
+  has them, its words' boxes; `finders.FINDERS` registers them. Tesseract's is the layout analysis above with its own
+  repairs: lines split at column gaps (`ocr.split_columns`) and the lines under a page's foot rule found again
+  (`finders._with_foot`, §4.4). Each reader and finder names itself with its version, without loading a model
+  (`named`), for report.json's `lines_found_by` and `read_by` and the cache key. A pure refactor: the same lines and
+  text, so `OCR_REVISION` stayed; the cache key names the finder only when it isn't the default one, so the pages
+  cached and saved before it (`bench/regress/pages/`) still match. `--reader page` uses no finder (Tesseract finds
+  and reads in one call), so its key never names one.
 - **ParisaOCR reads a scan's lines** (2026-10-16, `--reader auto`; `--scan-reader tesseract` for Tesseract on scans
   only, exported PDFs keeping the whole-page call; `--reader tesseract` cuts every PDF's lines): ParisaOCR's
   recognizer (Apache-2.0, ParisaOCR 0.7.2: PaddleOCR's PP-OCRv6 design trained with Kraken on Persian print, 3.0M

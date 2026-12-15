@@ -4,6 +4,11 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
+## 0.20.0
+- **The line finder is pluggable, as the line reader is:** `rtlbook convert --finder` (default `tesseract`, the only
+  one yet) picks what finds a scan's lines before a line reader reads them. The same lines and text as before: pages
+  already cached are reused.
+
 ## 0.19.0 (2026-12-15)
 - **A page after the text** (an "About this book" page, say): `rtlbook convert … --back-matter about.xhtml
   [--back-matter-css about.css]`, or for a finished EPUB, without converting it again, `rtlbook append book.epub
