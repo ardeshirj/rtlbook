@@ -1,34 +1,57 @@
-# On every push and pull request: no book files in git; the image built and the tests run in it (the snapshot tests
-# among them: the public-domain books converted from their saved pages, bench/regress/pages/, against their
-# baselines); and beside them the full regression (docs/DESIGN.md §4.10): every book with a public scan read from its
-# PDF on 2 CPUs, line finding and cutting included, which the saved pages can't show. More letters or words wrong in a
-# scored book fails it; a slowdown is only reported here (runners differ), changed paragraphs too. Releases are made by
-# release.yml (make release), which runs all of it again and stops on a confirmed slowdown; a tag pushed by hand
-# publishes nothing.
+# One pipeline: build → test and regression, side by side → release (only when started with a version).
+#   build       the image (the core target, linux/amd64), once; the others load it. Before it, no book files in git.
+#   test        the tests, the snapshot tests among them (the public-domain books from their saved pages,
+#               bench/regress/pages/, against their baselines)
+#   regression  the full regression (docs/DESIGN.md §4.10): every book with a public scan read from its PDF on 2 CPUs,
+#               line finding and cutting included, which the saved pages can't show, against the last release in
+#               bench/releases/. More letters or words wrong in a scored book fails it. On a push a slowdown is only
+#               reported; in a release run, a page 30% slower or 30% more memory on the same processor, read twice,
+#               fails it unless accept_slower says why.
+#   release     Actions → CI → Run workflow with a version (make release V=x.y.z), after test and regression passed
+#               on main's latest commit: the version set and its CHANGELOG.md section dated, one commit "rtlbook x.y.z"
+#               with bench/releases/vx.y.z.json, its tag, both pushed at once (a main that moved meanwhile refuses
+#               them), then the image and the GitHub Release (its notes: the section, the numbers, the image;
+#               ocr-bench.json attached). dry_run: all of it but the push (only tried) and what follows.
+# A stage that fails skips the ones after it: a release that stops leaves main, the tags and the registry as they
+# were. A tag pushed by hand publishes nothing.
 name: CI
+run-name: ${{ inputs.version && format('Release {0}{1}', inputs.version, inputs.dry_run && ' (dry run)' || '') || github.event.pull_request.title || github.event.head_commit.message || 'CI' }}
 
 on:
   push:
     branches: ["**"]
-    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to release (x.y.z), its CHANGELOG.md section on main as "## x.y.z (unreleased)"
+        required: true
+      accept_slower:
+        description: To release although slower or bigger, why (empty, a slowdown stops the release)
+        required: false
+        default: ""
+      dry_run:
+        description: Everything but the push (only tried) and what follows
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-# A newer push to the same branch cancels the older run; a tag's run, which publishes the image and the release, is
-# never cancelled (one cut off between the two would leave an image without its release).
+# A newer push to the same branch cancels the older checks; a release run is never cancelled by one.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
-  no-book-files:
-    # .gitignore keeps books out, but not a forced add or a renamed folder: this repository is public.
+  build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: ${{ inputs.version && '0' || '1' }}  # a release checks the tags
       - name: No PDFs, EPUBs, scans or input/output files are committed
+        # .gitignore keeps books out, but not a forced add or a renamed folder: this repository is public.
         run: |
           found=$(git ls-files | grep -Ei '^(input|output)/|\.(pdf|epub|kfx|kpf|azw3|mobi|djvu|png|jpe?g|jp2|tiff?|webp|gif)$' || true)
           if [ -n "$found" ]; then
@@ -36,14 +59,11 @@ jobs:
             echo "$found"
             exit 1
           fi
-
-  test:
-    # linux/amd64, native here: the same image other projects deploy (--target core).
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
+      - name: The release can go ahead (a section for it, no such tag, numbers or image yet)
+        if: inputs.version
+        run: tools/release check "${{ inputs.version }}"
       - uses: docker/setup-buildx-action@v4
-      - name: Build the image
+      - name: Build the image (linux/amd64, the core target other projects deploy)
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -51,9 +71,25 @@ jobs:
           target: core
           platforms: linux/amd64
           tags: rtlbook:dev
-          load: true
+          outputs: type=docker,dest=${{ runner.temp }}/image.tar
           cache-from: type=gha,scope=rtlbook
           cache-to: type=gha,mode=max,scope=rtlbook
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 1
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - run: docker load -i "$RUNNER_TEMP/image.tar"
       - name: The version the CLI prints is pyproject.toml's
         run: |
           want=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)
@@ -64,27 +100,94 @@ jobs:
         run: docker run --rm -v "$PWD":/app -w /app --entrypoint python rtlbook:dev -m pytest -q -p no:cacheprovider tests
 
   regression:
-    # The full regression on every push (tools/release regression ci), the same as a release runs it: about 15 minutes
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
-      - uses: docker/setup-buildx-action@v4
-      - name: Build the image
-        uses: docker/build-push-action@v7
+      - uses: actions/download-artifact@v7
         with:
-          context: .
-          file: docker/Dockerfile
-          target: core
-          platforms: linux/amd64
-          tags: rtlbook:dev
-          load: true
-          cache-from: type=gha,scope=rtlbook
+          name: image
+          path: ${{ runner.temp }}
+      - run: docker load -i "$RUNNER_TEMP/image.tar"
       - name: Full regression (2 CPUs), against the last release in bench/releases/
-        run: tools/release regression ci
+        env:
+          ACCEPT: ${{ inputs.accept_slower }}
+        run: tools/release regression ${{ !inputs.version && 'ci' || '' }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ocr-bench
           path: output/ocr-bench.json
           if-no-files-found: ignore
+
+  release:
+    needs: [test, regression]
+    if: inputs.version
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    env:
+      V: ${{ inputs.version }}
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v7
+        with:
+          name: ocr-bench
+          path: output
+      - name: Commit and tag, both pushed at once (the version set, its section dated, the numbers kept)
+        run: |
+          tools/release prepare "$V"
+          tools/release keep "$V" output/ocr-bench.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pyproject.toml src/rtlbook/__init__.py uv.lock CHANGELOG.md "bench/releases/v$V.json"
+          git commit -q -m "rtlbook $V"
+          tools/release tag-message "$V" "bench/releases/v$V.json" | git tag -a "v$V" -F -
+          git push --atomic ${{ inputs.dry_run && '--dry-run' || '' }} origin HEAD:main "v$V"
+          git show --stat HEAD | head -20
+      - uses: docker/setup-buildx-action@v4
+        if: ${{ !inputs.dry_run }}
+      - uses: docker/login-action@v4
+        if: ${{ !inputs.dry_run }}
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        if: ${{ !inputs.dry_run }}
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: type=raw,value=v${{ inputs.version }}
+      - id: build
+        name: Publish the image (the tested build, with the release's version)
+        if: ${{ !inputs.dry_run }}
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: core
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=rtlbook
+      - name: The published image prints the release's version
+        if: ${{ !inputs.dry_run }}
+        run: '[ "$(docker run --rm "$IMAGE@${{ steps.build.outputs.digest }}" version)" = "$V" ]'
+      - name: The GitHub Release (its notes, the numbers, the image; ocr-bench.json attached)
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RTLBOOK_IMAGE_REF: ${{ env.IMAGE }}:v${{ inputs.version }}@${{ steps.build.outputs.digest }}
+        run: |
+          echo "$RTLBOOK_IMAGE_REF" >> "$GITHUB_STEP_SUMMARY"
+          tools/release github "$V"
