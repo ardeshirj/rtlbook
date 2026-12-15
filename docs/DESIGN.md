@@ -460,12 +460,12 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   1.27 to 3.08 s a page for the same code) and vary by 10–20% on one. On another processor speed isn't compared,
   and a note says so. Releases gated on a slowdown from 0.18.1 to 0.18.2, after a second reading and unless
   `--accept-slower "why"`; since 0.18.3 a release only reports it (`--speed-reported`, as a push), until speed can be
-  compared reliably (the last release's image read on the same machine, or a machine of our own). A release is CI's pipeline started with a version (`.github/workflows/ci.yml`, `make release`): build,
-  then the tests and this regression side by side; only then, in its release stage, the version set and the commit
-  "rtlbook x.y.z" with `bench/releases/vx.y.z.json`, its
-  tag, pushed together (`--atomic`: a main that moved meanwhile refuses both), the image and the Release, its notes
-  with the numbers. A release that stops leaves main, the tags and the registry as they were; nothing gets past it
-  unnoticed, and a tag pushed by hand publishes nothing. CI runs the same regression on every push (a job beside the
+  compared reliably (the last release's image read on the same machine, or a machine of our own). A release is a pushed version tag (`make tag`, as in FarsiEPUB's projects) running CI's pipeline: build, then the
+  tests and this regression side by side on the tagged commit; only if both pass, the image and the Release, its notes
+  with the numbers, then the numbers committed to main as `bench/releases/vx.y.z.json`. A tag whose checks fail is
+  deleted again by CI, so no tag is left without its release. From 0.18.1 to 0.18.2 a release was started with a
+  version instead and CI made the tag only after the checks (one atomic push); aligned with the other projects'
+  `make tag` in 0.18.3, keeping the regression as the gate. CI runs the same regression on every push (a job beside the
   tests, `tools/release regression ci`, about 15 minutes): more errors fail it there too, while a slowdown is only
   reported (`--speed-reported`: runners differ, and a push isn't a release), so a change to line finding or reading
   shows on the push that makes it, not at the next release. Until 0.18.0 (2026-12-14) the laptop drove it (`make tag`), the numbers came from the last Release's file, and

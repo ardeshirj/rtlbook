@@ -132,19 +132,17 @@ Each release's numbers are kept in `bench/releases/vX.Y.Z.json` and on its GitHu
 and 8.8% of words wrong). Readers are compared on a separate scorecard ([bench/README.md](bench/README.md)).
 
 CI is one pipeline ([Actions → CI](https://github.com/ardeshirj/rtlbook/actions/workflows/ci.yml) draws it); each
-stage runs only if the ones before it passed. Every push runs the first three; a release (`make release`, or Run
-workflow with a version) runs all four:
+stage runs only if the ones before it passed. Every push runs the first three; a pushed version tag runs all four:
 
-1. **build:** no book files in git; the image built once (a release also checks its CHANGELOG section is there and
-   no such tag or image exists yet).
+1. **build:** no book files in git; the image built once (on a tag, also: the tag is the version in the code, with
+   its CHANGELOG section, and no image for it yet).
 2. **test:** the tests and snapshot tests.
 3. **regression,** beside test: each book with a public scan read from its PDF, against the last release in
    `bench/releases/`. More errors in a scored book stop it; a slowdown is reported.
-4. **release,** only when started with a version: the version set and its section dated, one commit "rtlbook x.y.z"
-   with its numbers and its tag, pushed together (refused if main moved meanwhile; `DRY_RUN` stops here), then the
-   image and the GitHub Release.
+4. **release,** on a version tag only: the image and the GitHub Release, then the regression's numbers kept on main
+   as `bench/releases/vX.Y.Z.json`.
 
-A stop anywhere leaves main, the tags and the registry as they were: fix it and run again.
+On a tag, a failed check publishes nothing and CI deletes the tag again: fix it and tag again.
 
 ## Folders
 
@@ -244,25 +242,26 @@ the version changes: [CHANGELOG.md](CHANGELOG.md).
 ### How to release
 
 Write the version's section at the top of [CHANGELOG.md](CHANGELOG.md) as `## 0.6.0 (unreleased)` (it becomes the
-release's notes) and push it to main, then, with [gh](https://cli.github.com/) logged in:
+release's notes), commit it, then:
 
 ```bash
-make release V=0.6.0 DRY_RUN=1                 # optional: all of it but the push, to see the numbers first
-make release V=0.6.0                           # or Actions → CI → Run workflow, version 0.6.0
+make tag V=0.6.0 NOTE="What changed"   # NOTE is optional
+git show v0.6.0                        # check it
+git push origin main v0.6.0            # CI releases it, or deletes the tag if a check fails
 ```
 
-A release is CI's pipeline (`.github/workflows/ci.yml`; its stages above, under "How changes and releases are checked")
-started with a version; `make release` starts it and follows it. On main's latest commit it checks there's a section for
-the version and no such tag, image or `bench/releases/v0.6.0.json` yet, builds the image, and runs the tests (the
-snapshot tests among them) and the full regression (docs/DESIGN.md §4.10), compared with the last release's numbers in
-`bench/releases/`. Only if both passed does the release stage set the version in the three files, date the section and
-make one commit "rtlbook 0.6.0" (with `bench/releases/v0.6.0.json`) and its tag (the numbers and the commits since the
-last tag), pushed together, so a main that moved meanwhile refuses both; then the image
-`ghcr.io/ardeshirj/rtlbook:v0.6.0` (the `core` target, linux/amd64), checked to print 0.6.0, and the GitHub Release
-(this section, the numbers, the image's `name:tag@digest`, `ocr-bench.json` attached). A release that stops leaves main,
-the tags and the registry as they were: fix the cause and run it again. If only its last step failed, `make
-github-release V=0.6.0` makes the Release by hand. A tag pushed by hand publishes nothing. The first push of the image
-makes a private package: set it to public once, in the package's settings on GitHub.
+`make tag` (`tools/release`, as in FarsiEPUB's projects) checks it's on main, up to date with GitHub's, with nothing
+uncommitted, no such tag yet, newer than the last and something new since it; sets the version in the three files, dates
+the section, commits "rtlbook 0.6.0" and tags it (the note and the commits since the last tag). It pushes nothing. The
+pushed tag runs CI's pipeline (`.github/workflows/ci.yml`; its stages above, under "How changes and releases are
+checked"): the build, then the tests and the full regression (docs/DESIGN.md §4.10) against the last release's numbers
+in `bench/releases/`, on the tagged commit. Only if both pass does it publish the image
+`ghcr.io/ardeshirj/rtlbook:v0.6.0` (the `core` target, linux/amd64) and the GitHub Release (this section, the numbers,
+the image's `name:tag@digest`, `ocr-bench.json` attached), then commit the numbers to main as
+`bench/releases/v0.6.0.json`, the next release's to compare with. If a check fails, nothing is published and CI deletes
+the tag again: fix the cause, then `make tag` again (the version commit stays; tag it once fixed). If only the Release's
+step failed, `make github-release V=0.6.0` makes it by hand. The first push of the image makes a private package: set it
+to public once, in the package's settings on GitHub.
 
 ## Credits
 
