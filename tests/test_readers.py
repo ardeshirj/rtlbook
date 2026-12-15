@@ -6,7 +6,8 @@ import pytest
 from PIL import Image
 
 from rtlbook.bidi import get_display
-from rtlbook.readers import ParisaOCR, _canonical, _reading_order_words, describe
+from rtlbook.pipeline import OcrSettings, describe as engine
+from rtlbook.readers import ParisaOCR, _canonical, _reading_order_words
 
 ZWNJ, PLACEHOLDER = "‌", "¦"
 
@@ -61,11 +62,15 @@ def test_a_blank_line_reads_as_nothing():
     assert reader.read(Image.new("L", (1, 400), 255)) == ("", None)  # too narrow to scale
 
 
+def describe(reader: str, lang: str) -> dict[str, str]:
+    return engine(OcrSettings(lang=lang, reader=reader))
+
+
 def test_describe_names_what_found_and_read_the_lines():
     d = describe("parisaocr", "fas")
     assert d["read_by"] == ParisaOCR.NAME and d["lines_found_by"].endswith(" fas")
-    assert describe("page", "fas")["read_by"] == d["lines_found_by"] + ", whole pages"
-    assert describe("tesseract", "fas")["read_by"] == d["lines_found_by"]
+    assert describe("page", "fas") == {"lines_found_by": d["lines_found_by"], "read_by": d["lines_found_by"] + ", whole pages"}
+    assert describe("tesseract", "fas") == {"lines_found_by": d["lines_found_by"], "read_by": d["lines_found_by"]}
 
 
 def test_a_model_is_named_by_its_file(tmp_path):

@@ -151,6 +151,7 @@ def convert(
     check_script: Annotated[bool, typer.Option(help="Before OCR, check that a few pages are in the OCR language's script")] = True,
     reader: Annotated[str, typer.Option(help="How lines are read: auto (a scan's lines cut and read one by one by ParisaOCR, an exported PDF's whole pages by Tesseract), page (Tesseract reads whole pages in one call), or a line reader: parisaocr, tesseract")] = "auto",
     scan_reader: Annotated[str, typer.Option(help="With --reader auto, the line reader for a scan's lines: parisaocr (fewer letters wrong) or tesseract (five times faster)")] = "parisaocr",
+    finder: Annotated[str, typer.Option(help="What finds the lines a line reader reads: tesseract (its layout analysis); not used when Tesseract reads whole pages")] = "tesseract",
     split_joined: Annotated[bool, typer.Option(help="Split words run together after a letter that never joins the next (Farsi scans; the image's word lists)")] = True,
     lines: Annotated[Optional[Path], typer.Option("--lines", help="Build from a checked set of lines (rtlbook lines' format, docs/TRAINING-DATA.md) instead of OCR: its text, each line in its place on the page")] = None,
     edition: Annotated[Optional[Path], typer.Option(help="With --lines: a JSON file naming the lines that start chapters (chapters: [{line: id}], or [{line: id, title: text}] for a heading before the line) and lines to leave out (drop: ids or patterns), editorial changes to the text (replace: [{pattern: regex, with: text}]; quotes: paired keeps only quotes that open and close in one paragraph), and the book's title and author")] = None,
@@ -159,8 +160,9 @@ def convert(
     back_matter_css: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="With --back-matter: its CSS, linked from that page only")] = None,
 ) -> None:
     """Convert a PDF into an RTL EPUB 3."""
-    from rtlbook import backmatter, book, epub, fromset, frontmatter, notes, readers
-    from rtlbook.pipeline import OcrSettings, claim_cache, cpus, extract_pages, reader_for, saved_pages, saved_source
+    from rtlbook import backmatter, book, epub, fromset, frontmatter, notes
+    from rtlbook.pipeline import (OcrSettings, claim_cache, cpus, describe, extract_pages, reader_for, saved_pages,
+                                  saved_source)
     from rtlbook.validate import epubcheck
 
     jobs = jobs or cpus()  # docker --cpus 2: 2, not the machine's count
@@ -202,6 +204,7 @@ def convert(
          script=scripts.found, script_expected=scripts.expected)
 
     read_with = reader_for(reader, document_type(kinds).kind, scan_reader)
+    settings = OcrSettings(dpi, lang, psm, binarize, crop, read_with, finder)
     t0 = time.perf_counter()
     cached = 0
     finished = 0
@@ -230,8 +233,7 @@ def convert(
                           ", ".join(f"{n} {k}" for k, n in from_set.most_common()) + " (no OCR)")
         elif saved:
             try:
-                page_results = saved_pages(pdf_path, numbers, OcrSettings(dpi, lang, psm, binarize, crop, read_with),
-                                           done)
+                page_results = saved_pages(pdf_path, numbers, settings, done)
             except ValueError as e:
                 console.print(f"[red]{e}[/]")
                 raise typer.Exit(2)
@@ -239,8 +241,7 @@ def convert(
             if removed := claim_cache(work / "pages", digest):
                 console.print(f"[yellow]{work} held {removed} pages read from another PDF: reading them again[/]")
             page_results = extract_pages(
-                pdf_path, numbers, work / "pages", OcrSettings(dpi, lang, psm, binarize, crop, read_with), max(1, jobs),
-                done)
+                pdf_path, numbers, work / "pages", settings, max(1, jobs), done)
     timings["extract"] = time.perf_counter() - t0
     slivers, note_pages = book.lay_out(page_results)
 
@@ -288,7 +289,7 @@ def convert(
     elif not no_cover and not saved:
         cover_img = pdf.largest_image(pdf.open_book(pdf_path), 0)
 
-    found = {"lines_found_by": f"set {lines.name}", "read_by": f"set {lines.name}"} if lines else readers.describe(read_with, lang)
+    found = {"lines_found_by": f"set {lines.name}", "read_by": f"set {lines.name}"} if lines else describe(settings)
     engine = {"rtlbook": __version__, "document": document_type(kinds).kind, **found}
     fonts_dir = Path(os.environ.get("RTLBOOK_FONTS", "/opt/fonts"))
     meta = epub.BookMeta(

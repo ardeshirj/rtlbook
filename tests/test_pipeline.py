@@ -129,3 +129,58 @@ def test_a_container_s_cpu_quota_sets_the_pages_read_side_by_side(tmp_path, monk
     assert pipeline.cpus() == 1
     quota.unlink()  # no cgroup v2 file (macOS, cgroup v1): the affinity alone
     assert pipeline.cpus() == 8
+
+
+def test_a_page_is_read_through_a_finder_registered_in_the_slot(monkeypatch):
+    """The finder slot: a finder made up here gives two lines (and a speck, dropped); each is cut out and read by the
+    line reader (with its padding, the page's edge cutting it), the finder named in the cache key and report.json."""
+    from PIL import Image
+
+    import rtlbook.pipeline as pl
+    from rtlbook import finders, readers
+
+    class Boxes:
+        name = "boxes 1.0"
+
+        def __init__(self, lang, psm): pass
+
+        def find(self, image, rule):
+            return [finders.FoundLine((10, 10, 200, 50)), finders.FoundLine((10, 60, 20, 62)),
+                    finders.FoundLine((10, 100, 300, 140), ((150, 100, 300, 140), (10, 100, 140, 140)))]
+
+    class Sizes:
+        name = "sizes"
+
+        def read(self, image):
+            return f"{image.width}x{image.height}", 90.0
+
+    monkeypatch.setitem(finders.FINDERS, "boxes", Boxes)
+    monkeypatch.setitem(readers.READERS, "sizes", lambda lang: Sizes())
+    monkeypatch.setattr(pl, "_READERS", {})
+    monkeypatch.setattr(pl, "_FINDERS", {})
+    settings = pl.OcrSettings(reader="sizes", finder="boxes")
+    key = pl.cache_key(settings)
+    assert key["finder"] == "boxes" and key["lines_found_by"] == "boxes 1.0" and key["read_by"] == "sizes"
+    page = Image.new("L", (400, 200), 255)
+    lines = pl.read_lines(page, page, key)
+    assert [(ln.text, ln.bbox) for ln in lines] == [("212x56", (10, 10, 200, 50)), ("312x56", (10, 100, 300, 140))]
+
+
+def test_the_default_finder_keeps_the_cache_keys_of_before(monkeypatch):
+    """Pages cached and saved before the finder slot (v0.19.0) still match: the default finder adds no key, and the
+    engine's names come out as they did."""
+    import rtlbook.pipeline as pl
+    from rtlbook import ocr, readers
+
+    monkeypatch.setattr(ocr, "tesseract_version", lambda: "tesseract 5.3.0")
+    monkeypatch.setattr(ocr, "models_digest", lambda lang: "7bad54865291")
+    monkeypatch.setattr(readers.ParisaOCR, "model_name", classmethod(lambda cls, folder=None: cls.NAME))
+    before = {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": True, "crop": 0.0, "revision": 1,
+              "lines_found_by": "tesseract 5.3.0 fas", "tesseract_models": "7bad54865291"}
+    assert pl.cache_key(pl.OcrSettings()) == {**before, "reader": "page",
+                                               "read_by": "tesseract 5.3.0 fas, whole pages"}
+    assert pl.cache_key(pl.OcrSettings(reader="tesseract")) == {**before, "reader": "tesseract",
+                                                                "read_by": "tesseract 5.3.0 fas"}
+    assert pl.cache_key(pl.OcrSettings(reader="parisaocr")) == {**before, "reader": "parisaocr",
+                                                                "read_by": "parisaocr fa-0.1 onnx"}
+    assert pl.cache_key(pl.OcrSettings(reader="page", finder="other")) == pl.cache_key(pl.OcrSettings())

@@ -11,12 +11,13 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
-from rtlbook import ocr, pdf, preprocess, readers
+from rtlbook import finders, ocr, pdf, preprocess, readers
 from rtlbook.chars import TO_PERSIAN_DIGITS
 from rtlbook.model import Line, Page, Paragraph, Section
 
 _DOC = None  # the PDF, opened once per worker process
 _READERS: dict = {}  # line readers, made once per worker process
+_FINDERS: dict = {}  # line finders, the same
 PAGE = "page"  # the reader setting for whole pages read in Tesseract's one call
 LINE_PAD = (8, 12)  # pixels above and below, and at each end, around a cut line at 300 dpi (DESIGN.md §4.5)
 OCR_REVISION = 1  # raised by any change to what a page's OCR finds or reads, here, in preprocess or ocr (a threshold,
@@ -34,6 +35,7 @@ class OcrSettings:
     binarize: bool = True
     crop: float = 0.0
     reader: str = PAGE  # PAGE, or a line reader (readers.READERS) for lines cut from the page
+    finder: str = finders.DEFAULT  # what finds the lines a line reader reads (finders.FINDERS)
 
 
 CPU_MAX = Path("/sys/fs/cgroup/cpu.max")  # a container's CPU quota (cgroup v2): "200000 100000" for docker --cpus 2
@@ -67,9 +69,9 @@ def _process_page(number: int, settings: dict) -> dict:
     page.rules = preprocess.horizontal_rules(img if settings["binarize"] else preprocess.binarize(gray), settings["dpi"])
     rule = foot_rule(page.rules, page.height)
     if settings["reader"] == PAGE:
-        page.lines = _with_foot(lambda im, psm: ocr.ocr_lines(im, settings["lang"], psm or settings["psm"]), img, rule,
-                                lambda ln: ln.bbox,
-                                lambda ln, dy: replace(ln, bbox=(ln.bbox[0], ln.bbox[1] + dy, ln.bbox[2], ln.bbox[3] + dy)))
+        page.lines = finders._with_foot(lambda im, psm: ocr.ocr_lines(im, settings["lang"], psm or settings["psm"]), img,
+                                        rule, lambda ln: ln.bbox,
+                                        lambda ln, dy: replace(ln, bbox=(ln.bbox[0], ln.bbox[1] + dy, ln.bbox[2], ln.bbox[3] + dy)))
     else:
         page.lines = read_lines(gray, img, settings, rule)
     page.seconds = round(time.perf_counter() - start, 2)
@@ -82,45 +84,22 @@ def foot_rule(rules: list[tuple[int, int, int, int]], height: int) -> tuple[int,
     return max(low, key=lambda r: r[1]) if low else None
 
 
-FOOT_PSMS = (4, 6)  # the strip under the foot rule, cut out alone, read as a column of lines and as one block of text
-
-
-def _with_foot(find, img, rule, box, shift):
-    """What `find(image, psm)` finds on the page (its lines), those under the foot rule found again on the strip below
-    it, cut out alone with the rule taken out (`shift` moves one back to its place on the page): Tesseract's layout can
-    take a rule and the line just under it together for a picture and lose the line (Golestan, 1937: the first line
-    of a page's notes). On so little text neither of its modes finds every line on every page, so the page's own
-    lines there and each mode's compete: the widest in all wins (`box`: a line's box). Only there: taking the page's
-    other rules out too (the one under a running head) changes how it lays out the whole page, and loses lines of
-    text."""
-    found = find(img, None)
-    if rule is None:
-        return found
-    middle = lambda f: (box(f)[1] + box(f)[3]) / 2
-    strip = preprocess.erase(img, [rule], pad=4).crop((0, rule[1], img.width, img.height))
-    tries = [[f for f in found if middle(f) >= rule[3]]] + [[shift(f, rule[1]) for f in find(strip, psm)] for psm in FOOT_PSMS]
-    best = max(tries, key=lambda fs: sum(box(f)[2] - box(f)[0] for f in fs))
-    return [f for f in found if middle(f) < rule[3]] + best
-
-
 def read_lines(gray, img, settings: dict, rule: tuple[int, int, int, int] | None = None) -> list[Line]:
-    """Tesseract's layout analysis finds the lines (and column gaps) on the page without reading them; each line is cut
-    from the unbinarized page with a little padding and read alone by the line reader. Specks, pictures and lines read
-    as nothing are dropped (Tesseract reading the page drops them too: it finds no letters there)."""
-    name = settings["reader"]
+    """The line finder (Tesseract's layout analysis unless told otherwise) finds the lines on the page without reading
+    them; each line is cut from the unbinarized page with a little padding and read alone by the line reader. Specks,
+    pictures and lines read as nothing are dropped (Tesseract reading the page drops them too: it finds no letters
+    there)."""
+    name, finder_name = settings["reader"], settings.get("finder", finders.DEFAULT)
     if name not in _READERS:
         _READERS[name] = readers.get(name, settings["lang"])
-    reader = _READERS[name]
+    if finder_name not in _FINDERS:
+        _FINDERS[finder_name] = finders.get(finder_name, settings["lang"], settings["psm"])
+    reader, finder = _READERS[name], _FINDERS[finder_name]
     scale = settings["dpi"] / 300
     py, px = (round(p * scale) for p in LINE_PAD)
     lines = []
-    found = _with_foot(lambda im, psm: ocr.split_columns(ocr.layout_words(im, settings["lang"], psm or settings["psm"])),
-                       img, rule, lambda words: (min(w.x0 for w in words), min(w.y0 for w in words), max(w.x1 for w in words),
-                                        max(w.y1 for w in words)),
-                       lambda words, dy: [replace(w, y0=w.y0 + dy, y1=w.y1 + dy) for w in words])
-    for words in found:
-        x0, x1 = min(w.x0 for w in words), max(w.x1 for w in words)
-        y0, y1 = min(w.y0 for w in words), max(w.y1 for w in words)
+    for found in finder.find(img, rule):
+        x0, y0, x1, y1 = found.box
         if not MIN_LINE_H * scale <= y1 - y0 <= MAX_LINE_H * scale:
             continue
         text, conf = reader.read(gray.crop((max(0, x0 - px), max(0, y0 - py), min(gray.width, x1 + px),
@@ -140,14 +119,26 @@ def reader_for(choice: str, document: str, scan_reader: str = "parisaocr") -> st
     return scan_reader if document == "scan" else PAGE
 
 
+def describe(settings: OcrSettings) -> dict[str, str]:
+    """What found and read the lines, by name and version (a changed model or Tesseract reads as another one), for
+    report.json and the cache key, without loading a model: Tesseract's whole page (PAGE), or the finder's lines read by
+    the line reader."""
+    if settings.reader == PAGE:
+        tesseract = readers.describe("tesseract", settings.lang)
+        return {"lines_found_by": tesseract, "read_by": f"{tesseract}, whole pages"}
+    return {"lines_found_by": finders.describe(settings.finder, settings.lang),
+            "read_by": readers.describe(settings.reader, settings.lang)}
+
+
 def cache_key(settings: OcrSettings) -> dict:
     """What a page's OCR result depends on, kept in it: the settings, the engine's OCR_REVISION, and what found and
-    read the lines, by name and version (readers.describe: Tesseract's version, the reader's model), with Tesseract's
-    language models by their digest. A page read otherwise is read again."""
+    read the lines (describe), with Tesseract's language models by their digest. A page read otherwise is read again.
+    The finder is named only when it isn't the default one, so the keys of pages read before there was a choice (and
+    the saved pages) still match; with PAGE there is none (Tesseract finds the lines it reads)."""
+    finder = {"finder": settings.finder} if settings.reader != PAGE and settings.finder != finders.DEFAULT else {}
     return {"route": "ocr", "dpi": settings.dpi, "lang": settings.lang, "psm": settings.psm,
-            "binarize": settings.binarize, "crop": settings.crop, "reader": settings.reader,
-            "revision": OCR_REVISION, **readers.describe(settings.reader, settings.lang),
-            "tesseract_models": ocr.models_digest(settings.lang)}
+            "binarize": settings.binarize, "crop": settings.crop, "reader": settings.reader, **finder,
+            "revision": OCR_REVISION, **describe(settings), "tesseract_models": ocr.models_digest(settings.lang)}
 
 
 SOURCE = "source.json"  # in a folder of saved pages: what the PDF would tell (saved_source)

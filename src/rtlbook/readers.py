@@ -1,7 +1,7 @@
 """Line readers: one printed line's image in, its text and confidence out (ROADMAP.md "Reader slot and scorecard").
 
-`convert` reads a scan's lines through this slot (`pipeline.read_lines`: Tesseract finds the lines, each is cut and
-read alone, by ParisaOCR unless told otherwise) and an exported PDF's whole pages in Tesseract's one call
+`convert` reads a scan's lines through this slot (`pipeline.read_lines`: a line finder (finders.py) finds the lines,
+each is cut and read alone, by ParisaOCR unless told otherwise) and an exported PDF's whole pages in Tesseract's one call
 (`ocr.ocr_lines`); the scorecard (`rtlbook bench`) scores each reader on checked lines. Tesseract and ParisaOCR are in
 rtlbook's image; the others are open models measured for the scorecard, in a separate image
 (`docker/Dockerfile.readers`).
@@ -48,7 +48,11 @@ class Tesseract:
 
     def __init__(self, lang: str = "fas"):
         self.lang = lang
-        self.name = f"{ocr.tesseract_version()} {lang}"  # e.g. "tesseract 5.3.0 fas": another version is another reader
+        self.name = self.named(lang)
+
+    @staticmethod
+    def named(lang: str) -> str:
+        return f"{ocr.tesseract_version()} {lang}"  # e.g. "tesseract 5.3.0 fas": another version is another reader
 
     def read(self, image: Image.Image) -> tuple[str, float | None]:
         return ocr.read_line(preprocess.prepare(image), self.lang)  # through the C API: no program start a line
@@ -67,7 +71,7 @@ class ParisaOCR:
     HEIGHT, PAD, MARGIN = 96, 16, 128
     PLACEHOLDER = "\u00a6"  # what the model writes for ZWNJ (Kraken's bidi would drop a ZWNJ, kraken#809)
 
-    def __init__(self, folder: Path | None = None):
+    def __init__(self, lang: str = "fas", folder: Path | None = None):  # lang: its model reads Persian only
         import onnxruntime as ort
 
         folder = folder or self.folder()
@@ -100,6 +104,10 @@ class ParisaOCR:
         if not model.exists():
             return cls.NAME
         return _model_name(str(model), model.stat().st_mtime_ns)
+
+    @classmethod
+    def named(cls, lang: str) -> str:
+        return cls.model_name()  # in a process of its own, without loading the model here
 
     @staticmethod
     def tesseract_scale(conf: float) -> float:
@@ -309,7 +317,8 @@ class Bina:
         return (text.strip(), round(100 * conf, 1)) if text.strip() else ("", None)
 
 
-READERS = {  # each made for the book's OCR language(s), which only Tesseract uses
+READERS = {  # each made for the book's OCR language(s), which only Tesseract uses; those convert uses name themselves
+            # without loading a model (`named`, for describe)
     "bina": lambda lang: Bina(),
     "ketab": lambda lang: Ketab(),
     "ketab-split": lambda lang: Ketab(split=True),
@@ -317,7 +326,7 @@ READERS = {  # each made for the book's OCR language(s), which only Tesseract us
     "ketab-v7": lambda lang: Ketab(version="v7"),
     "ketab-v8": lambda lang: Ketab(version="v8"),
     "tesseract": Tesseract,
-    "parisaocr": lambda lang: ParisaOCR(),
+    "parisaocr": ParisaOCR,
     "hezar-crnn": lambda lang: Hezar(),
     "weightedai": lambda lang: WeightedAI(),
 }
@@ -339,19 +348,13 @@ def _model_name(path: str, mtime_ns: int) -> str:  # by the file's time too: a m
         return ex.submit(_name_in_file, path).result()
 
 
-def describe(setting: str, lang: str) -> dict[str, str]:
-    """What found and read the lines for a reader setting (pipeline.reader_for), for report.json, without loading a
-    model: names carry versions, so a changed model or Tesseract reads as another reader."""
-    tesseract = f"{ocr.tesseract_version()} {lang}"
-    if setting == "page":
-        read = f"{tesseract}, whole pages"
-    elif setting == "tesseract":
-        read = tesseract
-    elif setting == "parisaocr":  # asked only here: it takes a process of its own (model_name)
-        read = ParisaOCR.model_name()
-    else:
-        read = get(setting).name
-    return {"lines_found_by": tesseract, "read_by": read}
+def describe(name: str, lang: str) -> str:
+    """The reader's name with its version, for report.json and the OCR cache key: names carry versions, so a changed
+    model or Tesseract reads as another reader. Without loading a model where the reader can name itself (`named`)."""
+    if name not in READERS:
+        raise ValueError(f"unknown reader {name!r}: one of {', '.join(READERS)}")
+    named = getattr(READERS[name], "named", None)
+    return named(lang) if named else get(name, lang).name
 
 
 def get(name: str, lang: str = "fas") -> Reader:
