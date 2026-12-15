@@ -24,8 +24,7 @@ Where things are: `README.md` (usage, how to release), `docs/DESIGN.md` (the eng
   (`output/regress/report.html`) before `make regress SAVE=1`. The snapshot tests (`make test`, CI) run it from the
   saved pages in `bench/regress/pages/`: after an OCR change, `make regress-pages` too, in the same commit. The
   full regression (the books with public scans, from their PDFs) runs in CI on every push, more letters or words wrong
-  failing it; a release (`make tag`, then the tag pushed) runs it again on the tag and publishes only if it
-  passes (a slowdown only reported, as GitHub's processors vary); each release's numbers are kept in `bench/releases/`.
+  failing it (a slowdown only reported, as GitHub's processors vary); a release runs it again on its tag (below).
 - **Saved pages** (`bench/regress/pages/`) are book text in this public repo: only public-domain books, checked before
   every commit that adds or changes one. Its PDF is in `input/public-domain/` (never `input/test/`); the author died
   70+ years ago, and so did every editor, translator or annotator whose text is on the saved pages (leave a later
@@ -38,4 +37,9 @@ Where things are: `README.md` (usage, how to release), `docs/DESIGN.md` (the eng
   Both are public: no private service or library plans, no admin or visitor details; naming and linking FarsiEPUB
   (RTLBook is its product) is fine.
 - Simple, general rules over per-PDF special cases; every page is OCR'd (the PDF's text layer isn't used).
-- **Versions:** each version goes in `CHANGELOG.md`; docs, experiments and training tools need none.
+- **Versions:** each version goes in `CHANGELOG.md`; docs, experiments and training tools need none. The version is
+  only the tag, written into the image when it's built (no bump, no version commit). To release: date the version's
+  section, commit and push; once main's CI passed on that commit (the full regression is the green light), `make tag
+  V=x.y.z`, then `git push origin vX.Y.Z`. The tag's CI checks again and publishes only if every check passes (the
+  image, the Release, then `bench/releases/vX.Y.Z.json` committed to main); a failed tag stays unreleased, so fix it
+  and release the next version. The full regression is rtlbook's own: other projects don't need it yet.
