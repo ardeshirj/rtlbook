@@ -39,15 +39,18 @@ if md:
     print()
 t = d.get("total")
 if t and t["books"] > 1:
-    print(f"{item}together, {t['books']} books, {t['pages']} pages: letters wrong {t['cer']:.2%}, words wrong {t['wer']:.1%}, "
+    print(f"{item}together, {t['books']} books, {t['pages']} pages: letters wrong {t['cer']:.2%}, words wrong {t['wer']:.1%} (the scored ones), "
           f"{t['seconds_a_page']} s a page, peak {t['peak_mb']} MB, {t['low_confidence_pages']} pages below 80")
 for name, b in d["books"].items():
-    s = b["score"] or {}
+    s = b["score"]
     reads = b.get("readings")
     twice = f" (read twice: {', '.join(str(r['seconds_a_page']) for r in reads)})" if reads else ""
-    print(f"{item}{name}: letters wrong {s.get('cer', 0):.2%}, words wrong {s.get('wer', 0):.1%}, "
-          f"{b['seconds_a_page']} s a page{twice}, peak {b['peak_mb']} MB, confidence {b['mean_confidence']}, "
-          f"{b['low_confidence_pages']} of {b['page_count']} pages below 80")
+    right = (f"letters wrong {s['cer']:.2%}, words wrong {s['wer']:.1%}" if s else "not scored (no checked text)")
+    changed = b.get("changed_paragraphs")
+    text = "" if changed is None else ("; text as its baseline" if not changed else
+                                       f"; {changed} paragraphs changed from its baseline")
+    print(f"{item}{name}: {right}, {b['seconds_a_page']} s a page{twice}, peak {b['peak_mb']} MB, confidence "
+          f"{b['mean_confidence']}, {b['low_confidence_pages']} of {b['page_count']} pages below 80{text}")
 for f in d["failures"]:
     print(f"{item}worse: {f}")
 for w in d.get("slower") or d.get("warnings") or []:

@@ -537,7 +537,7 @@ def regress(
 
     found = rg.books(only)
     if bench and not only:
-        found = rg.scored(found)  # the full regression: every book with a public scan and a checked text
+        found = rg.from_scans(found)  # the full regression: every book with a public scan
     if not found:
         console.print(f"No books: list them in {rg.BOOKS} or {rg.LOCAL_BOOKS}")
         raise typer.Exit(2)
@@ -589,6 +589,9 @@ def regress(
                              if b["score"] else ""))
         r = rg.compare(book, counts, paras)
         results.append(r)
+        if bench:  # its text against its baseline: reported in the full regression, a person's call
+            benched[book.name]["changed_paragraphs"] = (None if r.missing else
+                                                        sum(max(len(c.old), len(c.new)) for c in r.changes))
         if r.missing:
             console.print(f"  {r.missing}")
         elif r.same:

@@ -1,6 +1,5 @@
 # The full regression on any commit, by hand, to see its numbers without releasing (docs/DESIGN.md §4.10): every
-# book with a public scan and a checked text (Buried Alive 1963 so far) read by ParisaOCR on 2 CPUs and scored, then
-# compared book by book with the last release's numbers in bench/releases/, by a release's rules (release.yml runs it
+# book with a public scan read by ParisaOCR on 2 CPUs (scored where it has a checked text), then compared book by book with the last release's numbers in bench/releases/, by a release's rules (release.yml runs it
 # itself). gh workflow run regression.yml -f ref=<commit>; ocr-bench.json is kept on the run (an artifact).
 name: Regression
 run-name: Regression ${{ inputs.ref }}

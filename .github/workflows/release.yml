@@ -1,7 +1,7 @@
 # A release, from start to finish (make release V=x.y.z, or Actions → Release → Run workflow). On main's latest
 # commit, with its CHANGELOG.md section "## x.y.z (unreleased)": the version set and the section dated, nothing
 # committed yet; the tests (the snapshot tests among them); the full regression (docs/DESIGN.md §4.10): every book with
-# a public scan and a checked text (Buried Alive 1963 so far) read on 2 CPUs and compared, book by book, with the last
+# a public scan read on 2 CPUs (scored where it has a checked text) and compared, book by book, with the last
 # release's numbers in bench/releases/. Only if all of it passed: one commit "rtlbook x.y.z" (the version, the date and
 # bench/releases/vx.y.z.json), its tag, both pushed at once (a main that moved meanwhile refuses them), then the image
 # and the GitHub Release (its notes: the section, the numbers, the image; ocr-bench.json attached). More letters or

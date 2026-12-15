@@ -160,10 +160,10 @@ def test_the_releases_results_are_read_oldest_first_below_a_version(tmp_path):
     assert [r["version"] for r in rg.release_results(tmp_path, below="0.19.0")] == ["0.9.1", "0.18.0", "0.18.10"]
 
 
-def test_the_full_regression_reads_every_scored_book_and_adds_them_up():
+def test_the_full_regression_reads_every_book_with_a_public_scan_and_adds_them_up():
     both = rg.Book("a", Path("a.pdf"), reference="https://x/a.epub", url="https://x/a.pdf")
     no_text = rg.Book("b", Path("b.pdf"), url="https://x/b.pdf")
-    assert rg.scored([both, no_text, rg.Book("c", Path("c.pdf"))]) == [both]
+    assert rg.from_scans([both, no_text, rg.Book("c", Path("c.pdf"))]) == [both, no_text]
     book = lambda c, n, w, m, s, pages, mb: {"score": {"char_errors": c, "ref_chars": n, "word_errors": w,
                                                          "ref_words": m}, "seconds_a_page": s, "page_count": pages,
                                               "peak_mb": mb, "low_confidence_pages": 1}

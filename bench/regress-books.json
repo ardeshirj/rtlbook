@@ -1,7 +1,9 @@
 [
  {"name": "tomorrow-2006", "pdf": "input/public-domain/tomorrow-2006.pdf"},
  {"name": "three-drops-1962", "pdf": "input/public-domain/three-drops-1962.pdf"},
- {"name": "blind-owl-1936", "pdf": "input/public-domain/blind-owl-1936.pdf", "pages": "1-40"},
+ {"name": "blind-owl-1936", "pdf": "input/public-domain/blind-owl-1936.pdf", "pages": "1-40",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a1/The_Blind_Owl.pdf",
+  "sha256": "ffa163e809041856bd00cd61b54b738cb7ff2cc6bdfdd4ffef07484255ae78e8"},
  {"name": "golestan-1937", "pdf": "input/public-domain/golestan-1937.pdf", "pages": "30-60"},
  {"name": "buried-alive-1963", "pdf": "input/public-domain/buried-alive-1963.pdf", "pages": "9-126", "reference": "https://farsiepub.org/books/buried-alive.epub",
   "reference_sha256": "c2ba2df5446126ccaddfcd264116a81a92e1bc0fe10dc78f334edfe17673d30c",

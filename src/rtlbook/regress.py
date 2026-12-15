@@ -335,7 +335,7 @@ def bench_record(book: Book, paras: list[str], measure: dict) -> dict:
     how big, and how sure the reader was."""
     rep = measure["report"]
     pages = rep.get("pages") or 1
-    return {"pdf": str(book.pdf), "pages": book.pages, "page_count": pages, "read_by": rep["engine"].get("read_by"),
+    return {"pdf": str(book.pdf), "pages": book.pages, "reference": book.reference, "page_count": pages, "read_by": rep["engine"].get("read_by"),
             "jobs": rep["ocr_settings"].get("jobs"), "score": score(book, paras),
             "seconds_a_page": round(measure["seconds"] / pages, 2),
             "seconds_a_page_one_thread": rep.get("ocr_seconds_per_page_single_thread"),
@@ -343,9 +343,10 @@ def bench_record(book: Book, paras: list[str], measure: dict) -> dict:
             "low_confidence_pages": len(rep.get("low_confidence_pages") or []), "paragraphs": rep.get("paragraphs")}
 
 
-def scored(found: list[Book]) -> list[Book]:
-    """The books the full regression reads: those with a public scan to fetch and a checked text to score against."""
-    return [b for b in found if b.url and b.reference]
+def from_scans(found: list[Book]) -> list[Book]:
+    """The books the full regression reads: those with a public scan to fetch. One with a checked text is scored too;
+    the others are measured, and their text compared with their baseline (reported, not failed: a person decides)."""
+    return [b for b in found if b.url]
 
 
 def total(books: dict) -> dict | None:
@@ -397,8 +398,8 @@ def check(now: dict, releases: list[dict]) -> tuple[list[str], list[str], list[s
             for k, what in (("char_errors", "letters"), ("word_errors", "words")):
                 if s[k] > was[k]:
                     failures.append(f"{name}: more {what} wrong, {was[k]} -> {s[k]}")
-        elif not s:
-            failures.append(f"{name}: not scored (no checked text)")
+        elif not s and b.get("reference"):
+            failures.append(f"{name}: not scored (its checked text couldn't be read)")
         refs = [(last, SLOWER, "the last release")] + ([(drift, DRIFT, "the drift reference")] if drift is not last else [])
         for ref, limit, label in refs:
             if not ref:
