@@ -38,6 +38,9 @@ on:
 permissions:
   contents: read
 
+env:
+  DOCKER_BUILD_RECORD_UPLOAD: false  # build-push-action's own .dockerbuild record: nothing here reads it
+
 # A newer push to the same branch cancels the older checks; a release run is never cancelled by one.
 concurrency:
   group: ci-${{ github.ref }}-${{ github.event_name }}
