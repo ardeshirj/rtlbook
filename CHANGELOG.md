@@ -4,6 +4,11 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
+## 0.18.2 (unreleased)
+- **The full regression reads every book with a public scan and a checked text** (`bench/regress-books.json`: a
+  book joins there, no workflow to change), each book passing or failing alone, and reports them together too
+  (errors summed, seconds over all pages), for reading only: a total could hide one book's loss behind another's gain.
+
 ## 0.18.1 (2026-12-14)
 - **A release is one GitHub Actions run** (`make release V=x.y.z`, or Actions → Release): the version set and its
   section here dated, the tests, then the full regression; only if all of it passed, the commit "rtlbook x.y.z", its
