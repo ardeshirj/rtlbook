@@ -207,13 +207,12 @@ def write_epub(path: Path, meta: BookMeta, sections: list[Section], notes: list[
     toc_li = "\n".join(f'<li><a href="{h}">{escape(t)}</a></li>' for t, h in toc_items)
     page_li = "\n".join(f'<li><a href="{h}">{str(n).translate(TO_PERSIAN_DIGITS)}</a></li>' for n, h in page_items)
     first = toc_items[0][1] if toc_items else "title.xhtml"
+    # No page list when the book has no printed pages (a translation, say): an empty list fails epubcheck
+    page_nav = f'<nav epub:type="page-list" hidden=""><ol>\n{page_li}\n</ol></nav>\n' if page_items else ""
     nav_body = f"""<nav epub:type="toc" id="toc"><h1>فهرست</h1><ol>
 {toc_li}
 </ol></nav>
-<nav epub:type="page-list" hidden=""><ol>
-{page_li}
-</ol></nav>
-<nav epub:type="landmarks" hidden=""><ol>
+{page_nav}<nav epub:type="landmarks" hidden=""><ol>
 <li><a epub:type="bodymatter" href="{first}">متن</a></li>
 </ol></nav>"""
     files["OEBPS/nav.xhtml"] = _xhtml("فهرست", nav_body, lang)
