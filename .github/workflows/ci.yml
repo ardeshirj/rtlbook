@@ -15,7 +15,8 @@
 # A stage that fails skips the ones after it: a release that stops leaves main, the tags and the registry as they
 # were. A tag pushed by hand publishes nothing.
 name: CI
-run-name: ${{ inputs.version && format('Release {0}{1}', inputs.version, inputs.dry_run && ' (dry run)' || '') || github.event.pull_request.title || github.event.head_commit.message || 'CI' }}
+# A release run is titled "Release x.y.z"; any other, blank here, gets GitHub's own title (a commit's first line)
+run-name: ${{ inputs.version && format('Release {0}{1}', inputs.version, inputs.dry_run && ' (dry run)' || '') || ' ' }}
 
 on:
   push:
