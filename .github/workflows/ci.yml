@@ -113,6 +113,14 @@ jobs:
           name: image
           path: ${{ runner.temp }}
       - run: docker load -i "$RUNNER_TEMP/image.tar"
+      - name: The scans and checked texts kept from earlier runs (each still checked by its SHA-256)
+        # Wikimedia and farsiepub.org asked again only when bench/regress-books.json changes, or after 7 days unused
+        uses: actions/cache@v5
+        with:
+          path: |
+            input/public-domain
+            input/references
+          key: regress-inputs-${{ hashFiles('bench/regress-books.json') }}
       - name: Full regression (2 CPUs), against the last release in bench/releases/
         env:
           ACCEPT: ${{ inputs.accept_slower }}

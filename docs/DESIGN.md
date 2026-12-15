@@ -427,7 +427,7 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   text stays in `output/regress/baseline/`, never in git), and `make regress SAVE=1` accepts the run. Books:
   public-domain ones in `bench/regress-books.json`, baselines in `bench/regress/` (counts and fingerprints only);
   modern ones in `input/regress-books.json`, baselines local; a book whose PDF isn't here is skipped. A book with a
-  person-checked text (`reference`: a FarsiEPUB library EPUB, fetched once into `output/regress/references/`) is also
+  person-checked text (`reference`: a FarsiEPUB library EPUB, fetched once into `input/references/`) is also
   scored, letters and words wrong, when its paragraphs change, and fails if either gets worse: *Buried Alive* 1963
   pp. 9–126 (1,399 checked lines), 0.44% and 8.8% (mostly spacing and the edition's own titles). Its first run, on
   0.14.1's output, found the couplet work's side effects on all seven books, which led to 0.16.0's fixes.

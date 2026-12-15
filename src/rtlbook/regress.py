@@ -18,7 +18,7 @@ domain only, checked first, CLAUDE.md). Everything after the OCR is then checked
 pages are saved again (`make regress-pages`). Pages read with other OCR settings than the engine's are refused.
 
 A book whose text a person has checked names it as its `reference`: an EPUB's address (a FarsiEPUB library book at
-level `checked`, fetched once into output/regress/references/) or a local path. Its output is then also scored against
+level `checked`, fetched once into input/references/) or a local path. Its output is then also scored against
 it, letters and words wrong, so a change is seen to make the text more or less right, not only different. Only the
 scores are kept in the baseline, never the text.
 """
@@ -117,10 +117,12 @@ def fetch(book: Book) -> None:
     """The book's PDF from its public address into its place (input/public-domain/), when it isn't there: the full
     regression can then read it anywhere (CI's runners). The file must be the one named, by its SHA-256; on Wikimedia
     Commons, where an overwritten file keeps its old versions, the version with that SHA-256 is taken."""
-    if book.pdf.exists() or not book.url:
+    if not book.url:
         return
-    book.pdf.parent.mkdir(parents=True, exist_ok=True)
     right = lambda d: not book.sha256 or hashlib.sha256(d).hexdigest() == book.sha256
+    if book.pdf.exists() and right(book.pdf.read_bytes()):
+        return  # already here, the file named (a local copy, or CI's cache)
+    book.pdf.parent.mkdir(parents=True, exist_ok=True)
     try:
         data = _get(book.url)
     except urllib.error.HTTPError:
@@ -241,13 +243,14 @@ def epub_text(data: bytes) -> str:
 
 
 def reference_text(book: Book) -> str | None:
-    """The book's checked text, fetched once into output/regress/references/ when it's an address."""
+    """The book's checked text, fetched once into input/references/ when it's an address (an input, beside the scans:
+    CI keeps both between runs)."""
     if not book.reference:
         return None
     if not book.reference.startswith(("http://", "https://")):
         path = Path(book.reference)
         return epub_text(path.read_bytes()) if path.suffix == ".epub" else path.read_text("utf-8")
-    kept = WORK / "references" / f"{book.name}.epub"
+    kept = Path("input/references") / f"{book.name}.epub"
     pinned = lambda: not book.reference_sha256 or hashlib.sha256(kept.read_bytes()).hexdigest() == book.reference_sha256
     if not kept.exists() or not pinned():
         kept.parent.mkdir(parents=True, exist_ok=True)
