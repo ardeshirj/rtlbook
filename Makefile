@@ -41,8 +41,8 @@ bench: ## The scorecard (ROADMAP.md), added to bench/results.jsonl and bench/REA
 		--image-mb $$(docker image inspect $(BENCH_SIZE) --format '{{.Size}}' | awk '{print int($$1 / 1e6)}') \
 		--commit $$(git describe --always --dirty)
 
-release: ## The whole release on GitHub: make release V=0.6.0 [ACCEPT_SLOWER="why"] [DRY_RUN=1]; its CHANGELOG section on main first, as "## 0.6.0 (unreleased)"
-	RTLBOOK_DRY_RUN=$(DRY_RUN) tools/release release $(V) $(if $(ACCEPT_SLOWER),"$(ACCEPT_SLOWER)")
+release: ## The whole release on GitHub: make release V=0.6.0 [DRY_RUN=1]; its CHANGELOG section on main first, as "## 0.6.0 (unreleased)"
+	RTLBOOK_DRY_RUN=$(DRY_RUN) tools/release release $(V)
 
 bump: ## Set the version in pyproject.toml, __init__.py and uv.lock (release does it): make bump V=0.6.0
 	tools/release bump $(V)

@@ -456,11 +456,11 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   releases' results kept in the repository (`vX.Y.Z.json`; before the first, the book's baseline). More letters or
   words wrong (counts, the pages and checked text being the same) fails it. A page 30% slower, or 30% more memory,
   than the last release, or 50% more than the drift reference (the first release measured, or the last whose
-  slowdown was accepted, so small slowdowns can't add up unseen), fails it too, but only on the same processor and
-  after a second reading in the same run (the better of the two counts): GitHub's runners differ (0.18.0 took 3.08 s
-  a page on an AMD EPYC 9V74, the same code 1.68 s on an Intel Xeon 6975P-C) and vary by 10–20% on one. On another
-  processor speed isn't compared, and a note says so. `--accept-slower "why"` lets a slowdown through, recorded in
-  the file. A release is CI's pipeline started with a version (`.github/workflows/ci.yml`, `make release`): build,
+  slowdown was accepted), is reported, only on the same processor: GitHub's runners differ (in one day four models,
+  1.27 to 3.08 s a page for the same code) and vary by 10–20% on one. On another processor speed isn't compared,
+  and a note says so. Releases gated on a slowdown from 0.18.1 to 0.18.2, after a second reading and unless
+  `--accept-slower "why"`; since 0.18.3 a release only reports it (`--speed-reported`, as a push), until speed can be
+  compared reliably (the last release's image read on the same machine, or a machine of our own). A release is CI's pipeline started with a version (`.github/workflows/ci.yml`, `make release`): build,
   then the tests and this regression side by side; only then, in its release stage, the version set and the commit
   "rtlbook x.y.z" with `bench/releases/vx.y.z.json`, its
   tag, pushed together (`--atomic`: a main that moved meanwhile refuses both), the image and the Release, its notes

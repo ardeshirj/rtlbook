@@ -123,12 +123,11 @@ Four layers, the last one gating each release:
 | **Tests** (`make test`) | Every push (CI) | Made-up sentences; hand-checked pages | A broken rule, or lower accuracy |
 | **Snapshot tests** (in `make test`) | Every push (CI) | 6 public-domain books, saved OCR | Any changed paragraph, heading, couplet or note |
 | **Regression** (`make regress`) | Before and after an OCR change | The same books from their PDFs, plus local ones | Any change, until a person accepts it |
-| **Full regression** | Every push (CI), and in each release before anything is pushed | Every book with a public scan (*Buried Alive* 1963, *The Blind Owl* 1936) from its PDF, line finding included | More errors in a scored book; in a release, also a confirmed slowdown |
+| **Full regression** | Every push (CI), and in each release before anything is pushed | Every book with a public scan (*Buried Alive* 1963, *The Blind Owl* 1936) from its PDF, line finding included | More errors in a scored book (a slowdown only reported) |
 
 The full regression reads the books from their scans, so it sees what the saved pages can't: line finding, cutting
-and reading. On a push it fails on more errors and reports any slowdown and changed paragraphs; in a release it also
-stops on a page 30% slower, or 30% more memory, than the last release on the same processor, read twice (acceptable on
-purpose), and then nothing is committed, tagged or published.
+and reading. It fails on more errors, which in a release means nothing is committed, tagged or published; a
+slowdown and changed paragraphs are reported (speed only between runs on the same processor: GitHub's vary).
 Each release's numbers are kept in `bench/releases/vX.Y.Z.json` and on its GitHub Release (0.18.0: 0.44% of letters
 and 8.8% of words wrong). Readers are compared on a separate scorecard ([bench/README.md](bench/README.md)).
 
@@ -140,8 +139,7 @@ workflow with a version) runs all four:
    no such tag or image exists yet).
 2. **test:** the tests and snapshot tests.
 3. **regression,** beside test: each book with a public scan read from its PDF, against the last release in
-   `bench/releases/`. More errors in a scored book stop it; so does a page 30% slower or 30% more memory on the same
-   processor, read twice, in a release (unless `ACCEPT_SLOWER`; on a push only reported).
+   `bench/releases/`. More errors in a scored book stop it; a slowdown is reported.
 4. **release,** only when started with a version: the version set and its section dated, one commit "rtlbook x.y.z"
    with its numbers and its tag, pushed together (refused if main moved meanwhile; `DRY_RUN` stops here), then the
    image and the GitHub Release.
@@ -251,7 +249,6 @@ release's notes) and push it to main, then, with [gh](https://cli.github.com/) l
 ```bash
 make release V=0.6.0 DRY_RUN=1                 # optional: all of it but the push, to see the numbers first
 make release V=0.6.0                           # or Actions → CI → Run workflow, version 0.6.0
-make release V=0.6.0 ACCEPT_SLOWER="why"       # only after a release stopped for a slowdown worth having
 ```
 
 A release is CI's pipeline (`.github/workflows/ci.yml`; its stages above, under "How changes and releases are checked")
