@@ -28,6 +28,7 @@ from __future__ import annotations
 import difflib
 import hashlib
 import html
+import http.client
 import json
 import os
 import re
@@ -35,7 +36,6 @@ import subprocess
 import sys
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -57,7 +57,7 @@ class Book:
     pdf: Path
     pages: str | None = None  # e.g. "1-60"; all when None
     reference: str | None = None  # a checked text of the same pages: an EPUB's URL or a local path
-    url: str | None = None  # where its PDF can be fetched (a public scan), and the file's SHA-256
+    url: str | None = None  # where its PDF is fetched: the copy kept for the regression; and the file's SHA-256
     sha256: str | None = None
     reference_sha256: str | None = None  # the checked text's file, pinned: a changed one is a new baseline
 
@@ -104,37 +104,23 @@ def _get(url: str, timeout: int = 300) -> bytes:
         return r.read()
 
 
-def _commons_versions(url: str) -> list[str]:
-    """Every kept version of a Wikimedia Commons file, newest first, by its archive address: an overwritten file stays
-    there under its upload time, so a book pinned by checksum keeps its version."""
-    name = urllib.parse.unquote(url.rsplit("/", 1)[-1])
-    api = ("https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iilimit=50"
-           "&titles=" + urllib.parse.quote("File:" + name))
-    pages = json.loads(_get(api, 60))["query"]["pages"]
-    return [v["url"] for p in pages.values() for v in p.get("imageinfo", [])]
-
-
 def fetch(book: Book) -> None:
-    """The book's PDF from its public address into its place (input/public-domain/), when it isn't there: the full
-    regression can then read it anywhere (CI's runners). The file must be the one named, by its SHA-256; on Wikimedia
-    Commons, where an overwritten file keeps its old versions, the version with that SHA-256 is taken."""
+    """The book's PDF from its address into its place (input/public-domain/), when it isn't there: the full
+    regression can then read it anywhere (CI's runners). The address is the copy kept for the regression, named by the
+    file's SHA-256, which the file must match; where it came from (`source` in the books' list) is a record, never
+    fetched."""
     if not book.url:
         return
-    right = lambda d: not book.sha256 or hashlib.sha256(d).hexdigest() == book.sha256
+    right = lambda d: bool(d) and (not book.sha256 or hashlib.sha256(d).hexdigest() == book.sha256)
     if book.pdf.exists() and right(book.pdf.read_bytes()):
         return  # already here, the file named (a local copy, or CI's cache)
     book.pdf.parent.mkdir(parents=True, exist_ok=True)
     try:
         data = _get(book.url)
-    except urllib.error.HTTPError:
-        data = b""
-    if not right(data) and "upload.wikimedia.org/wikipedia/commons/" in book.url:
-        for version in _commons_versions(book.url):
-            data = _get(version)
-            if right(data):
-                break
+    except (OSError, http.client.HTTPException) as e:  # not there, not answering, or cut short
+        raise RuntimeError(f"{book.name}: its PDF couldn't be fetched from {book.url} ({e})") from e
     if not right(data):
-        raise RuntimeError(f"{book.url} isn't the file named: its SHA-256 differs (nor any version kept)")
+        raise RuntimeError(f"{book.name}: {book.url} isn't the file named, its SHA-256 differs")
     tmp = book.pdf.with_suffix(".part")
     tmp.write_bytes(data)
     tmp.replace(book.pdf)
@@ -376,7 +362,7 @@ def bench_record(book: Book, paras: list[str], measure: dict) -> dict:
 
 
 def from_scans(found: list[Book]) -> list[Book]:
-    """The books the full regression reads: those with a public scan to fetch. One with a checked text is scored too;
+    """The books the full regression reads: those with a scan to fetch. One with a checked text is scored too;
     the others are measured, and their text compared with their baseline (reported, not failed: a person decides)."""
     return [b for b in found if b.url]
 

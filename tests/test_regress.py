@@ -108,32 +108,42 @@ def test_note_marks_are_not_scored():
     assert evaluate.read_text("## فصل[^2]\nباد آمد[^12] و رفت.") == "فصل\nباد آمد و رفت."
 
 
-def test_a_book_s_pdf_fetched_from_its_public_address(tmp_path, monkeypatch):
+def test_a_book_s_pdf_is_fetched_from_its_address_and_must_be_the_file_named(tmp_path, monkeypatch):
     import hashlib
-    import io
+    import http.client
+    import urllib.error
 
     data = b"%PDF-1.4 a made-up scan"
-    monkeypatch.setattr(rg.urllib.request, "urlopen", lambda req, timeout: io.BytesIO(data))
-    book = rg.Book("a", tmp_path / "public-domain" / "a.pdf", url="https://example.org/a.pdf",
-                   sha256=hashlib.sha256(data).hexdigest())
-    rg.fetch(book)
-    assert book.pdf.read_bytes() == data
-    # overwritten on Wikimedia Commons: the version with the named SHA-256, from its archive address
-    old, new = b"%PDF-1.4 the scan pinned", b"%PDF-1.4 a later upload"
-    files = {"https://upload.wikimedia.org/wikipedia/commons/a/a1/B.pdf": new,
-             "https://upload.wikimedia.org/wikipedia/commons/archive/a/a1/20200101000000!B.pdf": old}
-    api = {"query": {"pages": {"1": {"imageinfo": [{"url": u} for u in files]}}}}
-    monkeypatch.setattr(rg, "_get", lambda url, timeout=300: files.get(url) or json.dumps(api).encode())
-    kept = rg.Book("k", tmp_path / "k.pdf", url="https://upload.wikimedia.org/wikipedia/commons/a/a1/B.pdf",
-                   sha256=hashlib.sha256(old).hexdigest())
-    rg.fetch(kept)
-    assert kept.pdf.read_bytes() == old
-    wrong = rg.Book("b", tmp_path / "b.pdf", url="https://example.org/b.pdf", sha256="0" * 64)
-    try:
-        rg.fetch(wrong)
-        raise AssertionError("a file with another SHA-256 was kept")
-    except RuntimeError:
-        assert not wrong.pdf.exists()
+    sha = hashlib.sha256(data).hexdigest()
+    url = f"https://copies.example/{sha}.pdf"
+    asked = []
+
+    def get(answer):
+        def _get(address, timeout=300):
+            asked.append(address)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+        return _get
+
+    book = lambda name: rg.Book(name, tmp_path / "public-domain" / f"{name}.pdf", url=url, sha256=sha)
+    monkeypatch.setattr(rg, "_get", get(data))
+    rg.fetch(book("a"))
+    assert book("a").pdf.read_bytes() == data and asked == [url]
+    rg.fetch(book("a"))  # already here, the file named: not asked again
+    assert asked == [url]
+    for answer, said in ((b"%PDF-1.4 another file", "SHA-256 differs"),
+                         (urllib.error.HTTPError(url, 404, "Not Found", None, None), "couldn't be fetched"),
+                         (http.client.IncompleteRead(b"%PDF"), "couldn't be fetched")):
+        monkeypatch.setattr(rg, "_get", get(answer))
+        try:
+            rg.fetch(book("b"))
+            raise AssertionError("kept a file that isn't the one named")
+        except RuntimeError as e:
+            assert said in str(e) and "b" in str(e) and not book("b").pdf.exists()
+    asked.clear()
+    rg.fetch(rg.Book("c", tmp_path / "c.pdf"))  # no address: a local book, nothing fetched
+    assert asked == []
 
 
 def test_the_full_regression_stops_on_more_errors_and_on_a_slowdown_on_the_same_processor(tmp_path, monkeypatch):

@@ -123,7 +123,7 @@ Four layers, the last one gating each release:
 | **Tests** (`make test`) | Every push (CI) | Made-up sentences; hand-checked pages | A broken rule, or lower accuracy |
 | **Snapshot tests** (in `make test`) | Every push (CI) | 6 public-domain books, saved OCR | Any changed paragraph, heading, couplet or note |
 | **Regression** (`make regress`) | Before and after an OCR change | The same books from their PDFs, plus local ones | Any change, until a person accepts it |
-| **Full regression** | Every push (CI), and in each release before anything is pushed | Every book with a public scan (*Buried Alive* 1963, *The Blind Owl* 1936) from its PDF, line finding included | More errors in a scored book (a slowdown only reported) |
+| **Full regression** | Every push (CI), and in each release before anything is pushed | Every book with a public scan (*Buried Alive* 1963, *The Blind Owl* 1936, *Stray Dog* 1963, *Three Drops of Blood* 1962) from its PDF, line finding included | More errors in a scored book (a slowdown only reported) |
 
 The full regression reads the books from their scans, so it sees what the saved pages can't: line finding, cutting
 and reading. It fails on more errors, which in a release means nothing is committed, tagged or published; a

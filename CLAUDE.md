@@ -31,6 +31,9 @@ Where things are: `README.md` (usage, how to release), `docs/DESIGN.md` (the eng
   edition's notes or index out by the page range in `bench/regress-books.json`); a reprint or plain retyping adds
   nothing new; it's recorded in `input/BOOKS.md` and has its row, with the reason, in that folder's `README.md`. If
   any of it is unknown, ask. Only what `make regress-pages` wrote: no PDFs, images or edits by hand.
+- **A regression book's scan** is fetched from FarsiEPUB's copy of it, named by its SHA-256 (`url` and `sha256` in
+  `bench/regress-books.json`; `source`, where it came from, is a record and never fetched; DESIGN.md 4.10). A new
+  book there gets all three; the copy is put there from FarsiEPUB's repository, before the list names it.
 - Experiments go in `output/poc/<NN>-<name>/` (git-ignored); keep outcomes, with numbers, in `DESIGN.md` or
   `LESSONS.md`, never citing those folders.
 - `DESIGN.md` holds only the built (or dropped) engine; plans go in `ROADMAP.md` and move to `DESIGN.md` when shipped.

@@ -461,15 +461,20 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   and an engine change, its pages and baselines are one commit; one folder to move out later.
 - **The full regression, in each release** (2026-12-14): the OCR itself, which the snapshot tests can't see, read as
   a server would, line finding and cutting included, which the saved pages hold already done: on every book with a
-  public scan (its address and checksum in `bench/regress-books.json`; Buried Alive 1963 and The Blind Owl 1936 from
-  Wikimedia Commons so far, the only regression books with a byte-identical public copy). A Commons file pinned by its
-  checksum keeps its version: overwritten, the old one stays under an archive address, which the download finds from
-  the file's history; only a deleted file stops the run (then a mirror of our own). A book with a checked text
+  scan to fetch (its address and checksum in `bench/regress-books.json`): *Buried Alive* 1963, *The Blind Owl* 1936
+  and, since 2026-12-15, *Stray Dog* 1963 and *Three Drops of Blood* 1962. **Fetched from a copy of our own**
+  (2026-12-15): the baselines are fingerprints of these exact files, so one deleted, moved or overwritten at its
+  source would end every comparison with the past. Each book's `url` is FarsiEPUB's copy,
+  `farsiepub.org/rtlbook/regression/<sha256>.pdf`, named by its content, so it can't change; the file must match the
+  SHA-256, and the run stops with the book's name when it is missing or differs. `source` records where the file
+  came from (Wikimedia Commons, the Internet Archive; the same bytes when it was copied) and is never fetched. Until
+  then the scans came from Commons itself, with a search of a file's history there for the version pinned (removed:
+  one address, one check). A book with a checked text
   is scored (Buried Alive); the others are measured, and how many paragraphs changed from their baseline is reported,
   not failed: a person judges those, as with `make regress`. Each book is decided alone, and all of them reported as
   one total (errors summed, seconds over all pages) for reading only: a total can hide one book's loss behind
-  another's gain. `regress --bench FILE --fetch` downloads each book's public scan (`bench/regress-books.json` gives
-  its address and SHA-256; *Buried Alive* 1963 from Wikimedia Commons, 17.6 MB), checks its checked text against its
+  another's gain. `regress --bench FILE --fetch` downloads each book's scan (`bench/regress-books.json` gives
+  its address and SHA-256; *Buried Alive* 1963, 17.6 MB), checks its checked text against its
   pinned SHA-256 (`reference_sha256`: a corrected text would shift the counts, so it stops the run until
   re-baselined), reads it in a fresh work folder and writes `ocr-bench.json`: letters and words wrong, seconds a page,
   peak memory, mean confidence, pages below 80, the processor. `--previous bench/releases` compares it with the

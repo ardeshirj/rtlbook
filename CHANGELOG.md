@@ -10,6 +10,11 @@ When the version changes is at the end, under "Versions and releases"; how to re
   already cached are reused.
 - **An unknown `--reader`, `--scan-reader` or `--finder` is refused before the OCR**, with the valid names, where it
   stopped with a Python error or was ignored.
+- **The full regression reads four books, from a copy of our own:** *Stray Dog* 1963 and *Three Drops of Blood*
+  1962 join it. Each book's `url` in `bench/regress-books.json` is now FarsiEPUB's copy of the scan, named by its
+  SHA-256, so a file deleted, moved or overwritten at its source no longer stops a release or strands the baselines;
+  `source` records where it came from and is never fetched. The search of a Wikimedia Commons file's history for the
+  pinned version is gone with it. A missing file or another SHA-256 stops the run, naming the book.
 
 ## 0.19.0 (2026-12-15)
 - **A page after the text** (an "About this book" page, say): `rtlbook convert … --back-matter about.xhtml
