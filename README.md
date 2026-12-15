@@ -114,7 +114,7 @@ See [DESIGN.md](docs/DESIGN.md) for the dated decisions and measurements, and
 [ROADMAP.md](docs/ROADMAP.md) for what's next.
 Practical lessons and troubleshooting (OCR, EPUB, Docker on macOS) are in [LESSONS.md](docs/LESSONS.md).
 
-## How each release is checked
+## How changes and releases are checked
 
 Four layers, the last one gating each release:
 
@@ -257,8 +257,8 @@ make release V=0.6.0                           # or Actions → Release → Run 
 make release V=0.6.0 ACCEPT_SLOWER="why"       # only after a release stopped for a slowdown worth having
 ```
 
-A release is one GitHub Actions run (`.github/workflows/release.yml`; the chart above, under "How each release is
-checked"); `make release` starts it and follows it. On main's latest commit it sets the version in the three files,
+A release is one GitHub Actions run (`.github/workflows/release.yml`; the chart above, under "How changes and releases
+are checked"); `make release` starts it and follows it. On main's latest commit it sets the version in the three files,
 dates the section, and checks there's no such tag, image or `bench/releases/v0.6.0.json` yet; nothing is committed. It
 builds the image, runs the tests (the snapshot tests among them) and the full regression (docs/DESIGN.md §4.10),
 compared with the last release's numbers in `bench/releases/`. Only if all of that passed: one commit "rtlbook 0.6.0"
