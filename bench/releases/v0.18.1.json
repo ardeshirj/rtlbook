@@ -1,0 +1,37 @@
+{
+ "version": "0.18.1",
+ "commit": "a0815adbe17fdb4f0cc891b1ed8995ac5a6abd21",
+ "date": "2026-12-15",
+ "cpu": "Intel(R) Xeon(R) 6975P-C",
+ "cpus": 2,
+ "books": {
+  "buried-alive-1963": {
+   "pdf": "input/public-domain/buried-alive-1963.pdf",
+   "pages": "9-126",
+   "page_count": 118,
+   "read_by": "parisaocr fa-0.1 onnx",
+   "jobs": 2,
+   "score": {
+    "cer": 0.0044,
+    "char_errors": 401,
+    "ref_chars": 90668,
+    "wer": 0.0881,
+    "word_errors": 2079,
+    "ref_words": 23590
+   },
+   "seconds_a_page": 1.69,
+   "seconds_a_page_one_thread": 3.26,
+   "peak_mb": 337,
+   "mean_confidence": 97.2,
+   "low_confidence_pages": 0,
+   "paragraphs": 376
+  }
+ },
+ "passed": true,
+ "failures": [],
+ "slower": [],
+ "notes": [
+  "buried-alive-1963: speed and memory not compared with 0.18.0: read on AMD EPYC 9V74 80-Core Processor, 2 CPUs; now Intel(R) Xeon(R) 6975P-C, 2"
+ ],
+ "compared_with": "0.18.0"
+}

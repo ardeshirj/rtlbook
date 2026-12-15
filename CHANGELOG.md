@@ -4,7 +4,7 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts the release on GitHub's Releases page. A version's section here is its release's
 notes. How versions are numbered and released is at the end, under "Versions and releases".
 
-## 0.18.1 (unreleased)
+## 0.18.1 (2026-12-14)
 - **A release is one GitHub Actions run** (`make release V=x.y.z`, or Actions → Release): the version set and its
   section here dated, the tests, then the full regression; only if all of it passed, the commit "rtlbook x.y.z", its
   tag (both pushed at once), the image and the GitHub Release, its notes with the regression's numbers. A stopped
