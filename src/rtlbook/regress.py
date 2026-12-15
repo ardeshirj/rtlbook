@@ -394,14 +394,14 @@ def total(books: dict) -> dict | None:
             "low_confidence_pages": sum(b["low_confidence_pages"] for b in books.values())}
 
 
-def release_results(folder: Path, below: str | None = None) -> list[dict]:
+def release_results(folder: Path, upto: str | None = None) -> list[dict]:
     """The releases' full-regression results kept in the repository (bench/releases/vX.Y.Z.json), oldest first; only
-    versions below `below` when given."""
+    versions up to `upto` when given (a release never finds its own: it refuses to start if it's there)."""
     key = lambda v: tuple(int(x) for x in v.split("."))
     found = []
     for path in folder.glob("v*.json") if folder.is_dir() else []:
         v = path.stem[1:]
-        if v.replace(".", "").isdigit() and (below is None or key(v) < key(below)):
+        if v.replace(".", "").isdigit() and (upto is None or key(v) <= key(upto)):
             found.append((key(v), json.loads(path.read_text("utf-8"))))
     return [d for _, d in sorted(found, key=lambda x: x[0])]
 

@@ -164,10 +164,10 @@ def test_the_full_regression_stops_on_more_errors_and_on_a_slowdown_on_the_same_
     assert rg.check(run(rec(400, 2001)), [])[0] == ["a: more words wrong, 2000 -> 2001"]
 
 
-def test_the_releases_results_are_read_oldest_first_below_a_version(tmp_path):
+def test_the_releases_results_are_read_oldest_first_up_to_a_version(tmp_path):
     for v in ("0.18.0", "0.9.1", "0.18.10", "0.19.0"):
         (tmp_path / f"v{v}.json").write_text(json.dumps({"version": v}))
-    assert [r["version"] for r in rg.release_results(tmp_path, below="0.19.0")] == ["0.9.1", "0.18.0", "0.18.10"]
+    assert [r["version"] for r in rg.release_results(tmp_path, upto="0.18.10")] == ["0.9.1", "0.18.0", "0.18.10"]
 
 
 def test_the_full_regression_reads_every_book_with_a_public_scan_and_adds_them_up():

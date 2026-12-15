@@ -616,7 +616,7 @@ def regress(
         from rtlbook import __version__ as version
 
         if previous and previous.is_dir():
-            releases = rg.release_results(previous, below=version)
+            releases = rg.release_results(previous, upto=version)
         else:
             releases = [json.loads(previous.read_text("utf-8"))] if previous and previous.exists() else []
         now = {"version": version, "commit": os.environ.get("GITHUB_SHA"), "date": datetime.date.today().isoformat(),
