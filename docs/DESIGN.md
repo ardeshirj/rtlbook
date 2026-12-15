@@ -527,6 +527,13 @@ Runs in Docker through the `./rtlbook` wrapper, which only shares the repository
 `inspect`, `convert`, `append` (a page after a finished EPUB's text, §4.9), `eval` (accuracy against a checked text), `lines` (training lines, docs/TRAINING-DATA.md),
 `bench` (the scorecard, §4.10), `regress` (the engine against its last output, §4.10). Options: the README.
 
+A thin CLI (2026-12-15): `rtlbook convert`'s sequence (pages and their kinds, the script check, OCR or a set's lines
+or saved pages, `book.py`'s steps, title and author, the EPUB, epubcheck, report.json) is
+`conversion.run(Settings, on_event)`, which returns the report; the command only parses and checks its options, shows
+the events and prints. `rtlbook regress` is likewise `regress.run(Options, say)`. What an OCR language turns on
+(Persian digits, half-spaces, joined words, the EPUB's language) is `conversion.language`. A pure refactor: before and
+after, the full regression from fresh folders gave identical pages and text.
+
 ## 6. Review page — prototype
 
 A local page for a person to settle what the engine can't: for each uncertain spot, a crop of the scan line, the
@@ -537,8 +544,8 @@ check OCR ground truth against scans: far quicker and more reliable than correct
 
 `rtlbook` (the wrapper), `Makefile` (every task), `tools/release` (versions and releases), `docker/` (the image:
 Tesseract, ParisaOCR's model exported by `parisaocr_onnx.py`, epubcheck, fonts, word lists; `Dockerfile.readers` the
-scorecard's other readers), `src/rtlbook/` (one module a stage: `doctype`, `pdf`, `preprocess`, `ocr`, `readers`,
-`pipeline`, `layout`, `text`, `punctuation`, `joined`, `halfspace`, `furniture`, `verse`, `notes`, `headings`,
+scorecard's other readers), `src/rtlbook/` (one module a stage: `doctype`, `pdf`, `preprocess`, `ocr`, `finders`, `readers`,
+`pipeline`, `conversion`, `layout`, `text`, `punctuation`, `joined`, `halfspace`, `furniture`, `verse`, `notes`, `headings`,
 `frontmatter`, `book`, `epub`, `validate`; `evaluate`, `bench`, `regress`; `lines`, `fromset`, `suggest`; `bidi/`
 Kraken's bidi algorithm), `tests/` (`tests/data/`: public-domain ground truth), `bench/` (scorecard results, the
 regression's books, baselines and saved pages), `docs/`, and the git-ignored `input/` and `output/`.
