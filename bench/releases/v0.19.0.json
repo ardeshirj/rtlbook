@@ -1,0 +1,70 @@
+{
+ "version": "0.19.0",
+ "commit": "cbcc6a8b786d3c660b12d8742b53ca456855edc4",
+ "date": "2026-12-15",
+ "cpu": "Intel(R) Xeon(R) 6973P-C",
+ "cpus": 2,
+ "books": {
+  "blind-owl-1936": {
+   "pdf": "input/public-domain/blind-owl-1936.pdf",
+   "pages": "1-40",
+   "reference": null,
+   "page_count": 40,
+   "read_by": "parisaocr fa-0.1 onnx",
+   "jobs": 2,
+   "score": null,
+   "seconds_a_page": 1.51,
+   "seconds_a_page_one_thread": 2.65,
+   "peak_mb": 300,
+   "mean_confidence": 2.0,
+   "low_confidence_pages": 40,
+   "paragraphs": 108,
+   "changed_paragraphs": 0
+  },
+  "buried-alive-1963": {
+   "pdf": "input/public-domain/buried-alive-1963.pdf",
+   "pages": "9-126",
+   "reference": "https://farsiepub.org/books/buried-alive.epub",
+   "page_count": 118,
+   "read_by": "parisaocr fa-0.1 onnx",
+   "jobs": 2,
+   "score": {
+    "cer": 0.0044,
+    "char_errors": 401,
+    "ref_chars": 90668,
+    "wer": 0.0881,
+    "word_errors": 2079,
+    "ref_words": 23590
+   },
+   "seconds_a_page": 1.97,
+   "seconds_a_page_one_thread": 3.81,
+   "peak_mb": 373,
+   "mean_confidence": 97.2,
+   "low_confidence_pages": 0,
+   "paragraphs": 376,
+   "changed_paragraphs": 0
+  }
+ },
+ "total": {
+  "books": 2,
+  "pages": 158,
+  "char_errors": 401,
+  "ref_chars": 90668,
+  "cer": 0.0044,
+  "word_errors": 2079,
+  "ref_words": 23590,
+  "wer": 0.0881,
+  "seconds_a_page": 1.85,
+  "peak_mb": 373,
+  "low_confidence_pages": 40
+ },
+ "passed": true,
+ "failures": [],
+ "slower": [],
+ "notes": [
+  "blind-owl-1936: speed and memory not compared with 0.18.4: read on AMD EPYC 9V74 80-Core Processor, 2 CPUs; now Intel(R) Xeon(R) 6973P-C, 2 CPUs",
+  "buried-alive-1963: speed and memory not compared with 0.18.4: read on AMD EPYC 9V74 80-Core Processor, 2 CPUs; now Intel(R) Xeon(R) 6973P-C, 2 CPUs",
+  "buried-alive-1963: speed and memory not compared with 0.18.0: read on AMD EPYC 9V74 80-Core Processor, 2 CPUs; now Intel(R) Xeon(R) 6973P-C, 2 CPUs"
+ ],
+ "compared_with": "0.18.4"
+}
