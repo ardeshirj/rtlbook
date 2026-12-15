@@ -160,9 +160,9 @@ def convert(
     back_matter_css: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="With --back-matter: its CSS, linked from that page only")] = None,
 ) -> None:
     """Convert a PDF into an RTL EPUB 3."""
-    from rtlbook import backmatter, book, epub, fromset, frontmatter, notes
-    from rtlbook.pipeline import (OcrSettings, claim_cache, cpus, describe, extract_pages, reader_for, saved_pages,
-                                  saved_source)
+    from rtlbook import backmatter, book, epub, finders, fromset, frontmatter, notes, readers
+    from rtlbook.pipeline import (PAGE, OcrSettings, claim_cache, cpus, describe, extract_pages, reader_for,
+                                  saved_pages, saved_source)
     from rtlbook.validate import epubcheck
 
     jobs = jobs or cpus()  # docker --cpus 2: 2, not the machine's count
@@ -180,6 +180,12 @@ def convert(
     if cover and cover.suffix.lower() not in COVER_TYPES:  # before the OCR: another type fails epubcheck at the end
         console.print(f"[red]--cover {cover.name}: a PNG or JPEG image ({', '.join(COVER_TYPES)})[/]")
         raise typer.Exit(2)
+    for option, value, names in (("--reader", reader, ["auto", PAGE, *readers.READERS]),  # before the OCR, any document
+                                 ("--scan-reader", scan_reader, list(readers.READERS)),
+                                 ("--finder", finder, list(finders.FINDERS))):
+        if value not in names:
+            console.print(f"[red]{option} {value}: one of {', '.join(names)}[/]")
+            raise typer.Exit(2)
     saved = saved_source(pdf_path) if pdf_path.is_dir() else None  # its saved pages, in place of the PDF
     if pdf_path.is_dir() and (not saved or lines):
         console.print(f"[red]{pdf_path} is a folder: a PDF, or a folder of saved pages (with source.json) without "

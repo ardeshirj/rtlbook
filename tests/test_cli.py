@@ -71,3 +71,12 @@ def test_a_cover_of_another_type_is_refused_before_the_ocr(tmp_path):
     r = CliRunner().invoke(app, ["convert", str(tmp_path / "book.pdf"), "--cover", str(tmp_path / "cover.webp"),
                                  "-o", str(tmp_path / "book.epub")])
     assert r.exit_code == 2 and "PNG or JPEG" in r.output  # the PDF isn't even opened
+
+
+@pytest.mark.parametrize("option", ["--reader", "--scan-reader", "--finder"])
+def test_an_unknown_reader_or_finder_is_refused_before_the_ocr(tmp_path, option):
+    (tmp_path / "book.pdf").write_bytes(b"not read")
+    r = CliRunner().invoke(app, ["convert", str(tmp_path / "book.pdf"), option, "nosuch",
+                                 "-o", str(tmp_path / "book.epub")])
+    assert r.exit_code == 2 and f"{option} nosuch: one of" in r.output  # the PDF isn't even opened
+    assert "tesseract" in r.output
