@@ -250,7 +250,7 @@ git show v0.6.0                        # check it
 git push origin main v0.6.0            # CI releases it if every check passes
 ```
 
-`make tag` (`tools/release`, as in FarsiEPUB's projects) checks it's on main, up to date with GitHub's, with nothing
+`make tag` (`tools/release`) checks it's on main, up to date with GitHub's, with nothing
 uncommitted, no such tag yet, newer than the last and something new since it; sets the version in the three files, dates
 the section, commits "rtlbook 0.6.0" and tags it (the note and the commits since the last tag). It pushes nothing. The
 pushed tag runs CI's pipeline (`.github/workflows/ci.yml`; its stages above, under "How changes and releases are
