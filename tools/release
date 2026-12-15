@@ -1,23 +1,25 @@
 #!/bin/sh
-# Versions and releases. A release is CI's pipeline started with a version (.github/workflows/ci.yml: build, test and
-# regression, then release): nothing reaches main, a tag or the registry unless its tests and the full regression
-# passed. The version lives in pyproject.toml, src/rtlbook/__init__.py and uv.lock.
-#   tools/release release 0.6.0      (make release V=0.6.0)  starts CI's release run for 0.6.0 and follows it. Its
-#                                    CHANGELOG.md section first, pushed to main, as
-#                                    "## 0.6.0 (unreleased)". Needs gh, logged in. RTLBOOK_DRY_RUN=1 (make release
-#                                    DRY_RUN=1): all of it but the push (only tried) and what follows.
-#   tools/release bump 0.6.0         (make bump V=0.6.0)  the version in the three files (a release does it itself)
+# Versions and releases, as in FarsiEPUB's projects: make tag on main, then push the tag; CI releases it.
+#   tools/release tag 0.6.0 ["note"]  (make tag V=0.6.0 NOTE="…")  its CHANGELOG.md section first ("## 0.6.0
+#                                    (unreleased)" or dated): checks (on main, nothing uncommitted, no such tag, newer
+#                                    than the last, something new since it), the version set in the three files, the
+#                                    section dated, one commit "rtlbook 0.6.0", and the tag (the note, the commits
+#                                    since the last tag). It doesn't push: git push origin main v0.6.0. CI then builds,
+#                                    tests and runs the full regression on the tag, and only if both pass publishes the
+#                                    image and the Release; if they fail, CI deletes the tag again (.github/workflows/ci.yml).
+#   tools/release bump 0.6.0         (make bump V=0.6.0)  the version in pyproject.toml, src/rtlbook/__init__.py and
+#                                    uv.lock (tag does it)
 #   tools/release github [X.Y.Z]     (make github-release) a GitHub Release for a pushed tag, its notes the version's
 #                                    CHANGELOG.md section, the full regression's numbers (RTLBOOK_BENCH: its
 #                                    ocr-bench.json, else bench/releases/vX.Y.Z.json) and the image (RTLBOOK_IMAGE_REF,
 #                                    name:tag@digest); CI runs it, and by hand if that step failed
-# CI's own steps: regression [ci] (the full regression; ci: a slowdown reported only), check X.Y.Z (a release can go
-# ahead), keep X.Y.Z FILE (its numbers into bench/releases/), prepare X.Y.Z (the version set, its section dated),
-# numbers FILE [md|table|mdtable|annotate] (an ocr-bench.json in words, a table, or annotations), tag-message X.Y.Z FILE.
+# CI's own steps: check X.Y.Z (a tag can be released), regression [ci] (the full regression; ci: a slowdown reported
+# only), keep X.Y.Z FILE (the numbers committed to main as bench/releases/vX.Y.Z.json), numbers FILE
+# [md|table|mdtable|annotate] (an ocr-bench.json in words, a table, or annotations).
 # When to bump, and the version history: CHANGELOG.md.
 set -e
 cd "$(dirname "$0")/.."
-usage() { echo "usage: tools/release release X.Y.Z | bump X.Y.Z | github [X.Y.Z] | regression [ci] | check X.Y.Z | keep X.Y.Z FILE | prepare X.Y.Z | numbers FILE [md|table|mdtable|annotate] | tag-message X.Y.Z FILE" >&2; exit 2; }
+usage() { echo "usage: tools/release tag X.Y.Z [note] | bump X.Y.Z | github [X.Y.Z] | check X.Y.Z | regression [ci] | keep X.Y.Z FILE | numbers FILE [md|table|mdtable|annotate]" >&2; exit 2; }
 
 current() { sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml; }
 in_init() { sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/rtlbook/__init__.py; }
@@ -108,6 +110,78 @@ PY
 }
 
 case "$1" in
+tag)
+  [ $# -ge 2 ] && [ $# -le 3 ] || usage
+  v=$2
+  t="v$v"
+  valid "$v"
+  [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "Tag on main." >&2; exit 1; }
+  [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "Commit or stash your changes first." >&2; exit 1; }
+  git fetch -q origin main --tags
+  [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "Pull or push main first: it differs from GitHub's." >&2; exit 1; }
+  if git rev-parse -q --verify "refs/tags/$t" >/dev/null; then
+    echo "$t exists already (on $(git rev-list -n 1 --abbrev-commit "$t")). Pick the next version." >&2
+    exit 1
+  fi
+  last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+  if [ -n "$last" ] && [ "$(printf '%s\n%s\n' "$last" "$t" | sort -V | tail -1)" != "$t" ]; then
+    echo "$t isn't newer than $last." >&2
+    exit 1
+  fi
+  if [ -n "$last" ] && [ "$(git rev-list -n 1 "$last")" = "$(git rev-parse HEAD)" ]; then
+    echo "Nothing new since $last." >&2
+    exit 1
+  fi
+  grep -q "^## $v (" CHANGELOG.md || { echo "CHANGELOG.md has no section for $v: add \"## $v (unreleased)\" first." >&2; exit 1; }
+  [ "$(current)" = "$v" ] || "$0" bump "$v" >/dev/null
+  subst "s/^## $v (unreleased)\$/## $v ($(date +%Y-%m-%d))/" CHANGELOG.md
+  if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    git commit -q -am "rtlbook $v"
+  fi
+  {
+    echo "rtlbook $v"
+    echo
+    if [ -n "${3:-}" ]; then echo "$3"; echo; fi
+    if [ -n "$last" ]; then echo "Since $last:"; git log --format='- %s' "$last..HEAD"; fi
+  } | git tag -a "$t" -F -
+  echo "Tagged $t on $(git rev-parse --short HEAD). Check it with git show $t, then release it: git push origin main $t"
+  echo "CI builds, tests and runs the full regression on it, then publishes; if a check fails, it deletes the tag."
+  ;;
+check)
+  # A pushed tag can be released: it is pyproject.toml's version (and __init__.py's, uv.lock's), its CHANGELOG.md
+  # section is there, and no image or kept numbers exist for it yet
+  [ $# -eq 2 ] || usage
+  v=$2
+  valid "$v"
+  [ "$(current)" = "$v" ] && [ "$(in_init)" = "$v" ] && [ "$(in_lock)" = "$v" ] ||
+    { echo "v$v isn't the version in pyproject.toml ($(current)), __init__.py or uv.lock: make tag sets them." >&2; exit 1; }
+  grep -q "^## $v (" CHANGELOG.md || { echo "CHANGELOG.md has no section for $v." >&2; exit 1; }
+  [ ! -e "bench/releases/v$v.json" ] || { echo "bench/releases/v$v.json exists already." >&2; exit 1; }
+  ! docker buildx imagetools inspect "ghcr.io/ardeshirj/rtlbook:v$v" >/dev/null 2>&1 ||
+    { echo "ghcr.io/ardeshirj/rtlbook:v$v exists already: a version's image is never replaced." >&2; exit 1; }
+  echo "v$v can be released."
+  ;;
+keep)
+  # A release's numbers committed to main as bench/releases/vX.Y.Z.json, the next release's to compare with (main may
+  # have moved since the tag: the file is new, so it goes on top)
+  [ $# -eq 3 ] || usage
+  v=$2
+  cp "$3" "${TMPDIR:-/tmp}/rtlbook-bench.json"
+  git config user.name "github-actions[bot]"
+  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+  for i in 1 2 3; do
+    git fetch -q origin main
+    git checkout -q -B main origin/main
+    mkdir -p bench/releases
+    cp "${TMPDIR:-/tmp}/rtlbook-bench.json" "bench/releases/v$v.json"
+    git add "bench/releases/v$v.json"
+    git commit -q -m "bench: v$v's regression numbers"
+    if git push -q origin main; then echo "Kept as bench/releases/v$v.json on main."; exit 0; fi
+    sleep 5
+  done
+  echo "Couldn't push bench/releases/v$v.json to main: add it by hand from the Release's ocr-bench.json." >&2
+  exit 1
+  ;;
 regression)
   # The full regression, as CI and a release run it, on the image rtlbook:dev already built: every book with a public
   # scan, on 2 CPUs, against bench/releases/. "ci": a slowdown reported only. ACCEPT (env): a slowdown accepted, why.
@@ -130,87 +204,6 @@ regression)
     fi
   fi
   exit $rc
-  ;;
-release)
-  [ $# -eq 2 ] || usage
-  v=$2
-  valid "$v"
-  git fetch -q origin main --tags
-  ! git rev-parse -q --verify "refs/tags/v$v" >/dev/null || { echo "v$v exists already." >&2; exit 1; }
-  git show origin/main:CHANGELOG.md | grep -q "^## $v (" ||
-    { echo "main's CHANGELOG.md has no section for $v: push \"## $v (unreleased)\" first." >&2; exit 1; }
-  since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  dry=false
-  [ -z "${RTLBOOK_DRY_RUN:-}" ] || dry=true
-  gh workflow run ci.yml --ref main -f version="$v" -f dry_run=$dry >/dev/null
-  run=""
-  i=0
-  while [ -z "$run" ] && [ $i -lt 30 ]; do
-    sleep 4
-    i=$((i + 1))
-    run=$(gh run list --workflow ci.yml --event workflow_dispatch --limit 10 --json databaseId,displayTitle,createdAt \
-      --jq "[.[] | select((.displayTitle | startswith(\"Release $v\")) and .createdAt >= \"$since\")][0].databaseId // empty")
-  done
-  [ -n "$run" ] || { echo "Its run didn't start: see gh run list --workflow ci.yml" >&2; exit 1; }
-  echo "Release $v: run $run (gh run view $run --web), about 25 minutes…"
-  ok=0
-  gh run watch "$run" --exit-status >/dev/null 2>&1 || ok=1
-  dir=$(mktemp -d)
-  if gh run download "$run" -n ocr-bench -D "$dir" >/dev/null 2>&1; then numbers "$dir/ocr-bench.json"; fi
-  if [ $ok -eq 0 ] && [ $dry = true ]; then
-    echo "Dry run passed: the commit and tag were made and their push tried; nothing pushed or published."
-  elif [ $ok -eq 0 ]; then
-    echo "Released: $(gh release view "v$v" --json url --jq .url)"
-  else
-    echo "Not released: nothing was committed, tagged or published. Why: gh run view $run --log-failed" >&2
-    exit 1
-  fi
-  ;;
-check)
-  # A release of X.Y.Z can go ahead: its CHANGELOG.md section, and no such tag, kept numbers or image yet
-  [ $# -eq 2 ] || usage
-  v=$2
-  valid "$v"
-  ! git rev-parse -q --verify "refs/tags/v$v" >/dev/null || { echo "v$v exists already." >&2; exit 1; }
-  [ ! -e "bench/releases/v$v.json" ] || { echo "bench/releases/v$v.json exists already." >&2; exit 1; }
-  grep -q "^## $v (" CHANGELOG.md || { echo "CHANGELOG.md has no section for $v." >&2; exit 1; }
-  ! docker buildx imagetools inspect "ghcr.io/ardeshirj/rtlbook:v$v" >/dev/null 2>&1 ||
-    { echo "ghcr.io/ardeshirj/rtlbook:v$v exists already: a version's image is never replaced." >&2; exit 1; }
-  echo "Release $v can go ahead."
-  ;;
-keep)
-  # The full regression's ocr-bench.json kept as the release's numbers, bench/releases/vX.Y.Z.json (read before the
-  # version was set: the version it names becomes the release's)
-  [ $# -eq 3 ] || usage
-  mkdir -p bench/releases
-  python3 - "$2" "$3" "bench/releases/v$2.json" <<'PY'
-import json, sys
-d = json.load(open(sys.argv[2]))
-d["read_as"], d["version"] = d.get("version"), sys.argv[1]
-open(sys.argv[3], "w").write(json.dumps(d, ensure_ascii=False, indent=1) + "\n")
-PY
-  ;;
-prepare)
-  [ $# -eq 2 ] || usage
-  v=$2
-  valid "$v"
-  ! git rev-parse -q --verify "refs/tags/v$v" >/dev/null || { echo "v$v exists already." >&2; exit 1; }
-  grep -q "^## $v (" CHANGELOG.md || { echo "CHANGELOG.md has no section for $v." >&2; exit 1; }
-  [ "$(current)" = "$v" ] || "$0" bump "$v"
-  subst "s/^## $v (unreleased)\$/## $v ($(date -u +%Y-%m-%d))/" CHANGELOG.md
-  ;;
-numbers)
-  [ $# -ge 2 ] && [ $# -le 3 ] || usage
-  numbers "$2" "${3:-}"
-  ;;
-tag-message)
-  [ $# -eq 3 ] || usage
-  last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
-  echo "rtlbook $2"
-  echo
-  numbers "$3"
-  echo
-  if [ -n "$last" ]; then echo "Since $last:"; git log --format='- %s' "$last..HEAD"; fi
   ;;
 bump)
   [ $# -eq 2 ] || usage

@@ -1,7 +1,7 @@
 # Common commands. `make` alone lists them. Everything runs in Docker (nothing to install).
 
 .DEFAULT_GOAL := help
-.PHONY: help build core core-amd64 test regress regress-pages readers bench release bump github-release
+.PHONY: help build core core-amd64 test regress regress-pages readers bench tag bump github-release
 
 help: ## List the commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z0-9-]+:.*## / {printf "  make %-11s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -41,11 +41,11 @@ bench: ## The scorecard (ROADMAP.md), added to bench/results.jsonl and bench/REA
 		--image-mb $$(docker image inspect $(BENCH_SIZE) --format '{{.Size}}' | awk '{print int($$1 / 1e6)}') \
 		--commit $$(git describe --always --dirty)
 
-release: ## The whole release on GitHub: make release V=0.6.0 [DRY_RUN=1]; its CHANGELOG section on main first, as "## 0.6.0 (unreleased)"
-	RTLBOOK_DRY_RUN=$(DRY_RUN) tools/release release $(V)
+tag: ## Tag a release: make tag V=0.6.0 NOTE="…" (its CHANGELOG section first), then git push origin main v0.6.0
+	tools/release tag "$(V)" "$(NOTE)"
 
-bump: ## Set the version in pyproject.toml, __init__.py and uv.lock (release does it): make bump V=0.6.0
+bump: ## Set the version in pyproject.toml, __init__.py and uv.lock (tag does it): make bump V=0.6.0
 	tools/release bump $(V)
 
-github-release: ## By hand, if the Release workflow's last step failed: a tag's GitHub Release, notes from CHANGELOG.md (V=0.12.2)
+github-release: ## By hand, if CI's release step failed: a tag's GitHub Release, notes from CHANGELOG.md (V=0.12.2)
 	tools/release github $(V)

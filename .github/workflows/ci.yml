@@ -1,35 +1,24 @@
-# One pipeline: build → test and regression, side by side → release (only when started with a version).
-#   build       the image (the core target, linux/amd64), once; the others load it. Before it, no book files in git.
+# One pipeline: build → test and regression, side by side → release (on a version tag only).
+#   build       the image (the core target, linux/amd64), once; the others load it. Before it, no book files in git,
+#               and on a tag: it is pyproject.toml's version, with its CHANGELOG.md section, and no image yet.
 #   test        the tests, the snapshot tests among them (the public-domain books from their saved pages,
 #               bench/regress/pages/, against their baselines)
 #   regression  the full regression (docs/DESIGN.md §4.10): every book with a public scan read from its PDF on 2 CPUs,
 #               line finding and cutting included, which the saved pages can't show, against the last release in
-#               bench/releases/. More letters or words wrong in a scored book fails it; a slowdown is only reported,
-#               in a release too (GitHub's processors vary too much to compare speed: docs/DESIGN.md §4.10).
-#   release     Actions → CI → Run workflow with a version (make release V=x.y.z), after test and regression passed
-#               on main's latest commit: the version set and its CHANGELOG.md section dated, one commit "rtlbook x.y.z"
-#               with bench/releases/vx.y.z.json, its tag, both pushed at once (a main that moved meanwhile refuses
-#               them), then the image and the GitHub Release (its notes: the section, the numbers, the image;
-#               ocr-bench.json attached). dry_run: all of it but the push (only tried) and what follows.
-# A stage that fails skips the ones after it: a release that stops leaves main, the tags and the registry as they
-# were. A tag pushed by hand publishes nothing.
+#               bench/releases/. More letters or words wrong in a scored book fails it; a slowdown is only reported
+#               (GitHub's processors vary too much to compare speed).
+#   release     on a pushed vX.Y.Z tag (make tag V=x.y.z, then git push origin main vX.Y.Z), after test and
+#               regression passed on it: the image, the GitHub Release (its notes: the version's CHANGELOG.md section,
+#               the numbers, the image; ocr-bench.json attached), then the numbers kept on main as
+#               bench/releases/vX.Y.Z.json, the next release's to compare with.
+#   untag       on a tag whose checks failed: the tag deleted again, so no tag is left without its release.
 name: CI
-# A release run is titled "Release x.y.z"; any other, blank here, gets GitHub's own title (a commit's first line)
-run-name: ${{ inputs.version && format('Release {0}{1}', inputs.version, inputs.dry_run && ' (dry run)' || '') || ' ' }}
 
 on:
   push:
     branches: ["**"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   pull_request:
-  workflow_dispatch:
-    inputs:
-      version:
-        description: The version to release (x.y.z), its CHANGELOG.md section on main as "## x.y.z (unreleased)"
-        required: true
-      dry_run:
-        description: Everything but the push (only tried) and what follows
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -37,18 +26,16 @@ permissions:
 env:
   DOCKER_BUILD_RECORD_UPLOAD: false  # build-push-action's own .dockerbuild record: nothing here reads it
 
-# A newer push to the same branch cancels the older checks; a release run is never cancelled by one.
+# A newer push to the same branch cancels the older run; a tag's run, which publishes, is never cancelled.
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-        with:
-          fetch-depth: ${{ inputs.version && '0' || '1' }}  # a release checks the tags
       - name: No PDFs, EPUBs, scans or input/output files are committed
         # .gitignore keeps books out, but not a forced add or a renamed folder: this repository is public.
         run: |
@@ -58,9 +45,9 @@ jobs:
             echo "$found"
             exit 1
           fi
-      - name: The release can go ahead (a section for it, no such tag, numbers or image yet)
-        if: inputs.version
-        run: tools/release check "${{ inputs.version }}"
+      - name: The tag can be released (pyproject.toml's version, its CHANGELOG.md section, no image yet)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: tools/release check "${GITHUB_REF_NAME#v}"
       - uses: docker/setup-buildx-action@v4
       - name: Build the image (linux/amd64, the core target other projects deploy)
         uses: docker/build-push-action@v7
@@ -128,53 +115,32 @@ jobs:
 
   release:
     needs: [test, regression]
-    if: inputs.version
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       packages: write
-    concurrency:
-      group: release
-      cancel-in-progress: false
     env:
-      V: ${{ inputs.version }}
       IMAGE: ghcr.io/${{ github.repository }}
     steps:
       - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
       - uses: actions/download-artifact@v7
         with:
           name: ocr-bench
           path: output
-      - name: Commit and tag, both pushed at once (the version set, its section dated, the numbers kept)
-        run: |
-          tools/release prepare "$V"
-          tools/release keep "$V" output/ocr-bench.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pyproject.toml src/rtlbook/__init__.py uv.lock CHANGELOG.md "bench/releases/v$V.json"
-          git commit -q -m "rtlbook $V"
-          tools/release tag-message "$V" "bench/releases/v$V.json" | git tag -a "v$V" -F -
-          git push --atomic ${{ inputs.dry_run && '--dry-run' || '' }} origin HEAD:main "v$V"
-          git show --stat HEAD | head -20
       - uses: docker/setup-buildx-action@v4
-        if: ${{ !inputs.dry_run }}
       - uses: docker/login-action@v4
-        if: ${{ !inputs.dry_run }}
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: meta
-        if: ${{ !inputs.dry_run }}
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE }}
-          tags: type=raw,value=v${{ inputs.version }}
+          tags: type=ref,event=tag
       - id: build
-        name: Publish the image (the tested build, with the release's version)
-        if: ${{ !inputs.dry_run }}
+        name: Publish the image (the build tested, from the layer cache)
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -185,14 +151,26 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=rtlbook
-      - name: The published image prints the release's version
-        if: ${{ !inputs.dry_run }}
-        run: '[ "$(docker run --rm "$IMAGE@${{ steps.build.outputs.digest }}" version)" = "$V" ]'
       - name: The GitHub Release (its notes, the numbers, the image; ocr-bench.json attached)
-        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
-          RTLBOOK_IMAGE_REF: ${{ env.IMAGE }}:v${{ inputs.version }}@${{ steps.build.outputs.digest }}
+          RTLBOOK_IMAGE_REF: ${{ env.IMAGE }}:${{ github.ref_name }}@${{ steps.build.outputs.digest }}
+          RTLBOOK_BENCH: output/ocr-bench.json
         run: |
           echo "$RTLBOOK_IMAGE_REF" >> "$GITHUB_STEP_SUMMARY"
-          tools/release github "$V"
+          tools/release github "${GITHUB_REF_NAME#v}"
+      - name: The numbers kept on main (bench/releases/), the next release's to compare with
+        run: tools/release keep "${GITHUB_REF_NAME#v}" output/ocr-bench.json
+
+  untag:
+    needs: [build, test, regression]
+    if: failure() && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: The tag deleted again (its checks failed; nothing was published)
+        run: |
+          git push origin ":refs/tags/$GITHUB_REF_NAME"
+          echo "::error title=Not released::$GITHUB_REF_NAME's checks failed, so the tag was deleted. Fix it, then make tag again."
