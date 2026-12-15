@@ -460,8 +460,9 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   after a second reading in the same run (the better of the two counts): GitHub's runners differ (0.18.0 took 3.08 s
   a page on an AMD EPYC 9V74, the same code 1.68 s on an Intel Xeon 6975P-C) and vary by 10–20% on one. On another
   processor speed isn't compared, and a note says so. `--accept-slower "why"` lets a slowdown through, recorded in
-  the file. A release is one Actions run (`.github/workflows/release.yml`, `make release`): the version set but not
-  committed, the tests, this regression; only then the commit "rtlbook x.y.z" with `bench/releases/vx.y.z.json`, its
+  the file. A release is CI's pipeline started with a version (`.github/workflows/ci.yml`, `make release`): build,
+  then the tests and this regression side by side; only then, in its release stage, the version set and the commit
+  "rtlbook x.y.z" with `bench/releases/vx.y.z.json`, its
   tag, pushed together (`--atomic`: a main that moved meanwhile refuses both), the image and the Release, its notes
   with the numbers. A release that stops leaves main, the tags and the registry as they were; nothing gets past it
   unnoticed, and a tag pushed by hand publishes nothing. CI runs the same regression on every push (a job beside the

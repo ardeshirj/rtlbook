@@ -132,23 +132,28 @@ purpose), and then nothing is committed, tagged or published.
 Each release's numbers are kept in `bench/releases/vX.Y.Z.json` and on its GitHub Release (0.18.0: 0.44% of letters
 and 8.8% of words wrong). Readers are compared on a separate scorecard ([bench/README.md](bench/README.md)).
 
-A release, step by step (`make release`, one GitHub Actions run):
+CI is one pipeline: every push runs its first three stages; a release runs all four (`make release`, or Actions →
+CI → Run workflow with a version):
 
 ```
-make release V=0.6.0                        (or Actions → Release → Run workflow)
-        │
-        ▼
- 1. prepare      main's latest commit: version set, section dated     nothing committed
-        │
- 2. test         image built; tests and snapshot tests                fail → stop
-        │
- 3. regression   each book with a public scan, 2 CPUs, against        more errors → stop
-        │        bench/releases/; slower on the same processor →      still slower → stop
-        │        read again                                           (unless ACCEPT_SLOWER)
- 4. commit, tag  "rtlbook 0.6.0" + bench/releases/v0.6.0.json, tag    main moved → stop
-        │        both pushed at once                                  (DRY_RUN stops here)
- 5. publish      image ghcr.io/…:v0.6.0, GitHub Release with the
-                 notes, the numbers and ocr-bench.json
+ 1. build        no book files in git; image built once                   fail → stop
+        │        (a release: its section there, no such tag or image)
+        ├────────────────────────────┐
+        ▼                            ▼
+ 2. test                      3. regression                              either fails → stop
+    tests, snapshot tests        each book with a public scan,
+                                 2 CPUs, against bench/releases/
+                                 more errors → stop
+                                 slower on the same processor, read
+                                 twice → stop (a push: reported only;
+                                 a release: unless ACCEPT_SLOWER)
+        │                            │
+        └──────────────┬─────────────┘
+                       ▼
+ 4. release      (a release only) version set, section dated; one commit  main moved → stop
+                 "rtlbook 0.6.0" + bench/releases/v0.6.0.json and its     (DRY_RUN stops here)
+                 tag, pushed at once; then the image ghcr.io/…:v0.6.0
+                 and the GitHub Release with the numbers
 
  stop = nothing committed, tagged or published: fix it and run again
 ```
@@ -255,22 +260,22 @@ release's notes) and push it to main, then, with [gh](https://cli.github.com/) l
 
 ```bash
 make release V=0.6.0 DRY_RUN=1                 # optional: all of it but the push, to see the numbers first
-make release V=0.6.0                           # or Actions → Release → Run workflow, version 0.6.0
+make release V=0.6.0                           # or Actions → CI → Run workflow, version 0.6.0
 make release V=0.6.0 ACCEPT_SLOWER="why"       # only after a release stopped for a slowdown worth having
 ```
 
-A release is one GitHub Actions run (`.github/workflows/release.yml`; the chart above, under "How changes and releases
-are checked"); `make release` starts it and follows it. On main's latest commit it sets the version in the three files,
-dates the section, and checks there's no such tag, image or `bench/releases/v0.6.0.json` yet; nothing is committed. It
-builds the image, runs the tests (the snapshot tests among them) and the full regression (docs/DESIGN.md §4.10),
-compared with the last release's numbers in `bench/releases/`. Only if all of that passed: one commit "rtlbook 0.6.0"
-(the version, the date and `bench/releases/v0.6.0.json`), its tag (the numbers and the commits since the last tag),
-pushed together, so a main that moved meanwhile refuses both; then the image `ghcr.io/ardeshirj/rtlbook:v0.6.0` (the
-`core` target, linux/amd64) and the GitHub Release (this section, the numbers, the image's `name:tag@digest`,
-`ocr-bench.json` attached). A release that stops leaves main, the tags and the registry as they were: fix the cause and
-run it again. If only its last step failed, `make github-release V=0.6.0` makes the Release by hand. A tag pushed by
-hand publishes nothing. The first push of the image makes a private package: set it to public once, in the package's
-settings on GitHub.
+A release is CI's pipeline (`.github/workflows/ci.yml`; the chart above, under "How changes and releases are checked")
+started with a version; `make release` starts it and follows it. On main's latest commit it checks there's a section for
+the version and no such tag, image or `bench/releases/v0.6.0.json` yet, builds the image, and runs the tests (the
+snapshot tests among them) and the full regression (docs/DESIGN.md §4.10), compared with the last release's numbers in
+`bench/releases/`. Only if both passed does the release stage set the version in the three files, date the section and
+make one commit "rtlbook 0.6.0" (with `bench/releases/v0.6.0.json`) and its tag (the numbers and the commits since the
+last tag), pushed together, so a main that moved meanwhile refuses both; then the image
+`ghcr.io/ardeshirj/rtlbook:v0.6.0` (the `core` target, linux/amd64), checked to print 0.6.0, and the GitHub Release
+(this section, the numbers, the image's `name:tag@digest`, `ocr-bench.json` attached). A release that stops leaves main,
+the tags and the registry as they were: fix the cause and run it again. If only its last step failed, `make
+github-release V=0.6.0` makes the Release by hand. A tag pushed by hand publishes nothing. The first push of the image
+makes a private package: set it to public once, in the package's settings on GitHub.
 
 ## Credits
 

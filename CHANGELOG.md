@@ -15,6 +15,9 @@ When the version changes is at the end, under "Versions and releases"; how to re
   or reading shows on the push that makes it: more errors fail it, a slowdown and changed paragraphs are reported. A
   release runs it again and also stops on a confirmed slowdown. The workflow to start it by hand (`regression.yml`) is
   gone; `rtlbook regress --bench` takes `--speed-reported`.
+- **CI is one pipeline, a release its last stage:** build (once), then test and regression side by side, then, only
+  when started with a version (`make release`, or Actions → CI → Run workflow), release. Its write access is the
+  release stage's alone, and no push cancels a release run. `release.yml` is folded into `ci.yml`.
 - **A scan on Wikimedia Commons stays the version pinned:** if the file is overwritten there, the download takes
   the kept version with the named SHA-256 from its history, instead of stopping the release.
 
