@@ -203,6 +203,17 @@ Typical real-world run (site credits on the title pages, extra front pages):
   --drop-lines 'کتابخانه مجازی|تهیه و تنظیم' --pages 2-557
 ```
 
+A page after the text, such as an "About this book" page (an XHTML document, or only what goes in its body, with
+its own CSS if it has one), in the table of contents under its first heading:
+
+```bash
+./rtlbook convert input/book.pdf --back-matter input/about.xhtml --back-matter-css input/about.css
+./rtlbook append output/book.epub input/about.xhtml --css input/about.css   # a finished EPUB, without converting it again
+```
+
+`append` changes nothing else in the book (its text, page list, a narrated edition's media overlays) and replaces a
+page appended before under the same file name.
+
 `output/<name>.rtlbook/` keeps `pages/*.json` (per-page OCR with boxes and confidence),
 `pages.txt`, `paragraphs.txt` (a note's mark as `[^N]`), `notes.txt` (the footnotes, each with its page and
 number), `report.json` and `epubcheck.txt` for review.

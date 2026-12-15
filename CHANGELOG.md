@@ -4,6 +4,16 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
+## 0.19.0
+- **A page after the text** (an "About this book" page, say): `rtlbook convert … --back-matter about.xhtml
+  [--back-matter-css about.css]`, or for a finished EPUB, without converting it again, `rtlbook append book.epub
+  about.xhtml [--css about.css] [-o out.epub]`. The page is an XHTML document, or only what goes in its body; it is
+  added last in the spine and to the table of contents (the nav, and the NCX) under its first heading, its CSS linked
+  from that page only. `append` leaves the rest of the book as it was (its text, ids, page list and media overlays),
+  replaces a page appended before under the same name, and checks the result with epubcheck.
+- **No empty page list:** a book without printed pages (a translation, say) has no page-list nav, which epubcheck
+  rejected when empty.
+
 ## 0.18.4 (2026-12-15)
 - **The version is the tag:** written into the image when it's built (`rtlbook version` prints the tag's, or between
   releases git describe's, such as `0.18.3-2-gabc1234`), so a release makes no version commit. `make tag` tags the

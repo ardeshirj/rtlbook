@@ -104,6 +104,24 @@ def inspect(
         json_out.write_text(json.dumps([k.__dict__ for k in kinds], indent=1), encoding="utf-8")
 
 
+def read_back_page(page: Path | None, css: Path | None):
+    """--back-matter's page, its errors before any work is done."""
+    from rtlbook.backmatter import BackMatterError, BackPage
+
+    if css and not page:
+        console.print("[red]--back-matter-css goes with --back-matter[/]")
+        raise typer.Exit(2)
+    if not page:
+        return None
+    try:
+        back = BackPage.read(page, css)
+        back.label()  # parses it
+    except BackMatterError as e:
+        console.print(f"[red]{e}[/]")
+        raise typer.Exit(2)
+    return back
+
+
 COVER_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}  # --cover: suffix to media type
 
 
@@ -137,9 +155,11 @@ def convert(
     lines: Annotated[Optional[Path], typer.Option("--lines", help="Build from a checked set of lines (rtlbook lines' format, docs/TRAINING-DATA.md) instead of OCR: its text, each line in its place on the page")] = None,
     edition: Annotated[Optional[Path], typer.Option(help="With --lines: a JSON file naming the lines that start chapters (chapters: [{line: id}], or [{line: id, title: text}] for a heading before the line) and lines to leave out (drop: ids or patterns), editorial changes to the text (replace: [{pattern: regex, with: text}]; quotes: paired keeps only quotes that open and close in one paragraph), and the book's title and author")] = None,
     half_spaces: Annotated[bool, typer.Option(help="Make the space before an ending (the plural -ha, -tar) or after a prefix (mi-, bi-) a half-space, as Farsi is spelled today")] = True,
+    back_matter: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="A page added after the text (an XHTML document, or what goes in its body), in the table of contents under its first heading; its name (letters, digits, - and _) names its file (rtlbook append adds one to a finished book)")] = None,
+    back_matter_css: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="With --back-matter: its CSS, linked from that page only")] = None,
 ) -> None:
     """Convert a PDF into an RTL EPUB 3."""
-    from rtlbook import book, epub, fromset, frontmatter, notes, readers
+    from rtlbook import backmatter, book, epub, fromset, frontmatter, notes, readers
     from rtlbook.pipeline import OcrSettings, claim_cache, cpus, extract_pages, reader_for, saved_pages, saved_source
     from rtlbook.validate import epubcheck
 
@@ -154,6 +174,7 @@ def convert(
         if progress == "json":
             print(json.dumps(event, ensure_ascii=False), file=sys.stderr, flush=True)
 
+    back_page = read_back_page(back_matter, back_matter_css)  # before the OCR, like the cover
     if cover and cover.suffix.lower() not in COVER_TYPES:  # before the OCR: another type fails epubcheck at the end
         console.print(f"[red]--cover {cover.name}: a PNG or JPEG image ({', '.join(COVER_TYPES)})[/]")
         raise typer.Exit(2)
@@ -280,6 +301,8 @@ def convert(
         engine={"version" if k == "rtlbook" else k: v for k, v in engine.items()},
     )
     epub.write_epub(output, meta, sections, book_notes)
+    if back_page:
+        backmatter.append(output, [back_page])
     timings["build"] = time.perf_counter() - t0
 
     t0 = time.perf_counter()
@@ -335,6 +358,33 @@ def convert(
     console.print(("[green]epubcheck: valid[/]" if ok else "[red]epubcheck: FAILED[/]") + f" (see {work / 'epubcheck.txt'})")
     if not ok:
         raise typer.Exit(1)
+
+
+@app.command()
+def append(
+    epub_path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="The EPUB (changed in place unless -o)")],
+    page: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="The page: an XHTML document, or what goes in its body; its name (letters, digits, - and _) names its file, and a page appended before under the same name is replaced")],
+    css: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="Its CSS, linked from that page only")] = None,
+    output: Annotated[Optional[Path], typer.Option("-o", "--output", help="Write the result here instead")] = None,
+) -> None:
+    """Add a page after a finished EPUB's text (an "About this book" page, say), without converting it again: the
+    book's text, ids, page list and media overlays stay as they are. epubcheck checks the result."""
+    from rtlbook import backmatter
+    from rtlbook.validate import epubcheck
+
+    back = read_back_page(page, css)
+    try:
+        backmatter.append(epub_path, [back], output)
+    except (backmatter.BackMatterError, KeyError) as e:
+        console.print(f"[red]{epub_path.name}: {e}[/]")
+        raise typer.Exit(1)
+    out = output or epub_path
+    ok, report = epubcheck(out)
+    console.print(f"{out}: {back.name} appended as \"{back.label()}\"")
+    if not ok:
+        console.print(f"[red]epubcheck: FAILED[/]\n{report}")
+        raise typer.Exit(1)
+    console.print("[green]epubcheck: valid[/]")
 
 
 @app.command("eval")

@@ -405,6 +405,17 @@ The scorecard measures footnotes (`bench.score_notes`) on five Golestan pages wh
 hand (`tests/data/golestan`, chosen for their differences): 28 of 29 notes found, none that aren't; 25 of 30 marks
 after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
 
+Back matter (2026-12-15): a page after the text, such as FarsiEPUB's "About this book" (its content is the
+library's), added by `convert --back-matter` or to a finished EPUB by `rtlbook append` (`backmatter.py`), one way
+for both: `convert` writes the book, then appends the page. It goes in `back/<name>.xhtml` beside the package
+document, its own CSS in `back/<name>.css` linked from that page only (`book.css` is left alone, so a page's styles
+can't reach the text), last in the spine, and into the nav's table of contents and the NCX under its first heading.
+A body-only page is wrapped in the book's language and direction and also links `book.css` (its font); a whole
+document keeps its head. `append` edits the package, nav and NCX as text, at their closing tags, and copies every
+other zip entry as it was, so a narrated edition's SMIL files and audio, the text's ids and the page list are
+untouched; the page's ids (`back-<name>`) let it be replaced on the next append rather than added twice. A book
+without printed pages has no page-list nav (an empty one fails epubcheck).
+
 ### 4.10 Validation — built
 - **epubcheck** on every build; any error fails `convert`.
 - **Accuracy:** `rtlbook eval` against checked text, and `tests/test_ground_truth.py`, which fails if accuracy on
@@ -504,7 +515,7 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
 ## 5. CLI
 
 Runs in Docker through the `./rtlbook` wrapper, which only shares the repository folder with the container:
-`inspect`, `convert`, `eval` (accuracy against a checked text), `lines` (training lines, docs/TRAINING-DATA.md),
+`inspect`, `convert`, `append` (a page after a finished EPUB's text, §4.9), `eval` (accuracy against a checked text), `lines` (training lines, docs/TRAINING-DATA.md),
 `bench` (the scorecard, §4.10), `regress` (the engine against its last output, §4.10). Options: the README.
 
 ## 6. Review page — prototype
