@@ -517,6 +517,7 @@ def regress(
     bench: Annotated[Optional[Path], typer.Option(help="The full regression: read each book from its PDF and write how right, fast and big to this file (ocr-bench.json); fails only if more letters or words are wrong than before")] = None,
     previous: Annotated[Optional[Path], typer.Option(help="With --bench: the releases' results to compare with, a folder of vX.Y.Z.json (bench/releases) or one ocr-bench.json (else each book's baseline score)")] = None,
     accept_slower: Annotated[Optional[str], typer.Option(help="With --bench: release although slower or bigger, and why (kept in ocr-bench.json)")] = None,
+    speed_reported: Annotated[bool, typer.Option("--speed-reported", help="With --bench: a slowdown is reported, not failed, and not read again (CI, on every push)")] = False,
 ) -> None:
     """The engine against its own last output on a fixed set of books: what a change does to each, paragraph by
     paragraph (bench/regress-books.json, and input/regress-books.json for books not public domain). With --bench, the
@@ -622,7 +623,7 @@ def regress(
         now = {"version": version, "commit": os.environ.get("GITHUB_SHA"), "date": datetime.date.today().isoformat(),
                "cpu": rg.cpu_model(), "cpus": cpus(), "books": benched}
         failures, slower, notes = rg.check(now, releases)
-        if slower and not failures:  # once more on the same machine: it stops only if both readings are slower
+        if slower and not failures and not speed_reported:  # once more on the same machine: both readings must be slower
             console.print("[yellow]slower:[/] " + "; ".join(slower) + ". Reading again…")
             for name in list(benched):
                 book = next(b for b in found if b.name == name)
@@ -637,7 +638,8 @@ def regress(
         failures += [] if benched else ["no book read"]
         now["total"] = rg.total(benched)
         last = releases[-1] if releases else None
-        now.update(passed=not failures and not failed and (not slower or bool(accept_slower)), failures=failures,
+        now.update(passed=not failures and not failed and (not slower or bool(accept_slower) or speed_reported),
+                   failures=failures,
                    slower=slower, notes=notes, compared_with=(last or {}).get("version") or "the baselines")
         if slower and accept_slower:
             now["accepted_slower"] = accept_slower
@@ -646,7 +648,8 @@ def regress(
         for n in notes:
             console.print(f"note: {n}")
         for w in slower:
-            console.print(f"[yellow]slower:[/] {w}" + (" (accepted)" if accept_slower else ""))
+            console.print(f"[yellow]slower:[/] {w}" + (" (accepted)" if accept_slower else
+                                                        " (reported only)" if speed_reported else ""))
         for f in failures:
             console.print(f"[red]worse:[/] {f}")
         console.print(f"{'Passed' if now['passed'] else 'Failed'} against {now['compared_with']} ({now['cpu']}, "

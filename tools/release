@@ -12,12 +12,12 @@
 #                                    CHANGELOG.md section, the full regression's numbers (RTLBOOK_BENCH: its
 #                                    ocr-bench.json, else bench/releases/vX.Y.Z.json) and the image (RTLBOOK_IMAGE_REF,
 #                                    name:tag@digest); the workflow runs it, and by hand if that step failed
-# The workflow's own steps: prepare X.Y.Z (the version set, its section dated, nothing committed), numbers FILE (an
+# The workflows' own steps: regression [ci] (the full regression, in CI and in a release), prepare X.Y.Z (the version set, its section dated, nothing committed), numbers FILE (an
 # ocr-bench.json in words), tag-message X.Y.Z FILE.
 # When to bump, and the version history: CHANGELOG.md.
 set -e
 cd "$(dirname "$0")/.."
-usage() { echo "usage: tools/release release X.Y.Z [why] | bump X.Y.Z | github [X.Y.Z] | prepare X.Y.Z | numbers FILE [md] | tag-message X.Y.Z FILE" >&2; exit 2; }
+usage() { echo "usage: tools/release release X.Y.Z [why] | bump X.Y.Z | github [X.Y.Z] | regression [ci] | prepare X.Y.Z | numbers FILE [md] | tag-message X.Y.Z FILE" >&2; exit 2; }
 
 current() { sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml; }
 in_init() { sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/rtlbook/__init__.py; }
@@ -63,6 +63,24 @@ PY
 }
 
 case "$1" in
+regression)
+  # The full regression, as CI and a release run it, on the image rtlbook:dev already built: every book with a public
+  # scan, on 2 CPUs, against bench/releases/. "ci": a slowdown reported only. ACCEPT (env): a slowdown accepted, why.
+  # BASE (env): the commit recorded (a release's base; default HEAD). Writes output/ocr-bench.json, and its numbers
+  # to the run's summary on GitHub.
+  [ $# -le 2 ] || usage
+  speed=""
+  [ "${2:-}" != ci ] || speed=--speed-reported
+  mkdir -p input output
+  rc=0
+  docker run --rm --cpus 2 -v "$PWD":/app -w /app -e GITHUB_SHA="${BASE:-$(git rev-parse HEAD)}" \
+    --entrypoint rtlbook rtlbook:dev regress --bench output/ocr-bench.json -j 0 --previous bench/releases $speed \
+    ${ACCEPT:+--accept-slower "$ACCEPT"} || rc=$?
+  if [ -f output/ocr-bench.json ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    numbers output/ocr-bench.json md >>"$GITHUB_STEP_SUMMARY"
+  fi
+  exit $rc
+  ;;
 release)
   [ $# -ge 2 ] && [ $# -le 3 ] || usage
   v=$2

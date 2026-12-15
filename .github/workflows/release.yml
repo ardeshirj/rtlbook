@@ -78,16 +78,7 @@ jobs:
       - name: Full regression (2 CPUs), against the last release in bench/releases/
         env:
           ACCEPT: ${{ inputs.accept_slower }}
-        run: |
-          mkdir -p input output
-          docker run --rm --cpus 2 -v "$PWD":/app -w /app -e GITHUB_SHA="$BASE" --entrypoint rtlbook rtlbook:dev \
-            regress --bench output/ocr-bench.json -j 0 --previous bench/releases \
-            ${ACCEPT:+--accept-slower "$ACCEPT"}
-      - name: The numbers
-        if: always()
-        run: |
-          [ -f output/ocr-bench.json ] || exit 0
-          tools/release numbers output/ocr-bench.json md >> "$GITHUB_STEP_SUMMARY"
+        run: tools/release regression
       - uses: actions/upload-artifact@v7
         if: always()
         with:
