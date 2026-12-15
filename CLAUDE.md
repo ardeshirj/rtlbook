@@ -5,7 +5,7 @@ readers (such as Thorium); device formats (Kindle, Kobo) are out of scope. This 
 
 Where things are: `README.md` (usage, how to release), `docs/DESIGN.md` (the engine as built, dated decisions),
 `docs/ROADMAP.md` (plans, in FarsiEPUB's shared sections), `docs/LESSONS.md` (troubleshooting), `CHANGELOG.md`
-(versions, when to bump), `make` (targets: build, test, core, …).
+(versions, when to raise which number), `make` (targets: build, test, core, …).
 
 ## Running things
 - Everything runs in Docker: `make build`, then the `./rtlbook` wrapper, which sees only this folder, so inputs go in

@@ -236,24 +236,26 @@ and how test lines are kept out of training: [docs/TRAINING-DATA.md](docs/TRAINI
 
 ## Versions
 
-`rtlbook version` prints the version; releases are git tags named `vX.Y.Z`. What changed in each version, and when
+`rtlbook version` prints the version: a release's tag `vX.Y.Z` (without the v), written into the image when it's built,
+or between releases git describe's (such as `0.18.3-2-gabc1234`). What changed in each version, and when
 the version changes: [CHANGELOG.md](CHANGELOG.md).
 
 ### How to release
 
-Write the version's section at the top of [CHANGELOG.md](CHANGELOG.md) as `## 0.6.0 (unreleased)` (it becomes the
-release's notes), commit it, then:
+Write the version's section at the top of [CHANGELOG.md](CHANGELOG.md) as `## 0.6.0 (unreleased)` while it grows (it
+becomes the release's notes); to release, date it (`## 0.6.0 (2026-12-15)`), commit and push it, and once CI has
+passed on it:
 
 ```bash
 make tag V=0.6.0 NOTE="What changed"   # NOTE is optional
 git show v0.6.0                        # check it
-git push origin main v0.6.0            # CI releases it if every check passes
+git push origin v0.6.0                 # CI releases it if every check passes
 ```
 
-`make tag` (`tools/release`) checks it's on main, up to date with GitHub's, with nothing
-uncommitted, no such tag yet, newer than the last and something new since it; sets the version in the three files, dates
-the section, commits "rtlbook 0.6.0" and tags it (the note and the commits since the last tag). It pushes nothing. The
-pushed tag runs CI's pipeline (`.github/workflows/ci.yml`; its stages above, under "How changes and releases are
+`make tag` (`tools/release`) checks it's on main, the same as GitHub's and passed by CI there, with nothing
+uncommitted, no such tag yet, newer than the last, something new since it and the section dated, then tags it (the
+note and the commits since the last tag). There's no version commit: the version is only the tag. It pushes nothing.
+The pushed tag runs CI's pipeline (`.github/workflows/ci.yml`; its stages above, under "How changes and releases are
 checked"): the build, then the tests and the full regression (docs/DESIGN.md §4.10) against the last release's numbers
 in `bench/releases/`, on the tagged commit. Only if both pass does it publish the image
 `ghcr.io/ardeshirj/rtlbook:v0.6.0` (the `core` target, linux/amd64) and the GitHub Release (this section, the numbers,
