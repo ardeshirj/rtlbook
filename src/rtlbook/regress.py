@@ -34,6 +34,8 @@ import re
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -93,17 +95,43 @@ def books(only: list[str] | None = None) -> list[Book]:
     return [b for b in found if not only or b.name in only]
 
 
+AGENT = {"User-Agent": "rtlbook-regress (https://github.com/ardeshirj/rtlbook)"}
+
+
+def _get(url: str, timeout: int = 300) -> bytes:
+    with urllib.request.urlopen(urllib.request.Request(url, headers=AGENT), timeout=timeout) as r:
+        return r.read()
+
+
+def _commons_versions(url: str) -> list[str]:
+    """Every kept version of a Wikimedia Commons file, newest first, by its archive address: an overwritten file stays
+    there under its upload time, so a book pinned by checksum keeps its version."""
+    name = urllib.parse.unquote(url.rsplit("/", 1)[-1])
+    api = ("https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iilimit=50"
+           "&titles=" + urllib.parse.quote("File:" + name))
+    pages = json.loads(_get(api, 60))["query"]["pages"]
+    return [v["url"] for p in pages.values() for v in p.get("imageinfo", [])]
+
+
 def fetch(book: Book) -> None:
     """The book's PDF from its public address into its place (input/public-domain/), when it isn't there: the full
-    regression can then read it anywhere (CI's runners). The file must be the one named, by its SHA-256."""
+    regression can then read it anywhere (CI's runners). The file must be the one named, by its SHA-256; on Wikimedia
+    Commons, where an overwritten file keeps its old versions, the version with that SHA-256 is taken."""
     if book.pdf.exists() or not book.url:
         return
     book.pdf.parent.mkdir(parents=True, exist_ok=True)
-    req = urllib.request.Request(book.url, headers={"User-Agent": "rtlbook-regress (https://github.com/ardeshirj/rtlbook)"})
-    with urllib.request.urlopen(req, timeout=300) as r:
-        data = r.read()
-    if book.sha256 and hashlib.sha256(data).hexdigest() != book.sha256:
-        raise RuntimeError(f"{book.url} isn't the file named: its SHA-256 differs")
+    right = lambda d: not book.sha256 or hashlib.sha256(d).hexdigest() == book.sha256
+    try:
+        data = _get(book.url)
+    except urllib.error.HTTPError:
+        data = b""
+    if not right(data) and "upload.wikimedia.org/wikipedia/commons/" in book.url:
+        for version in _commons_versions(book.url):
+            data = _get(version)
+            if right(data):
+                break
+    if not right(data):
+        raise RuntimeError(f"{book.url} isn't the file named: its SHA-256 differs (nor any version kept)")
     tmp = book.pdf.with_suffix(".part")
     tmp.write_bytes(data)
     tmp.replace(book.pdf)

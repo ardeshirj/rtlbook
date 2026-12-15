@@ -11,6 +11,8 @@ When the version changes is at the end, under "Versions and releases"; how to re
   fails on more errors; the others are measured, and their changed paragraphs reported for a person to judge. Each
   book passes or fails alone; their total (errors summed, seconds over all pages) is reported too, for reading only: a
   total could hide one book's loss behind another's gain.
+- **A scan on Wikimedia Commons stays the version pinned:** if the file is overwritten there, the download takes
+  the kept version with the named SHA-256 from its history, instead of stopping the release.
 
 ## 0.18.1 (2026-12-14)
 - **A release is one GitHub Actions run** (`make release V=x.y.z`, or Actions → Release): the version set and its

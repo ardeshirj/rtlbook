@@ -442,7 +442,9 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
 - **The full regression, in each release** (2026-12-14): the OCR itself, which the snapshot tests can't see, read as
   a server would, line finding and cutting included, which the saved pages hold already done: on every book with a
   public scan (its address and checksum in `bench/regress-books.json`; Buried Alive 1963 and The Blind Owl 1936 from
-  Wikimedia Commons so far, the only regression books with a byte-identical public copy). A book with a checked text
+  Wikimedia Commons so far, the only regression books with a byte-identical public copy). A Commons file pinned by its
+  checksum keeps its version: overwritten, the old one stays under an archive address, which the download finds from
+  the file's history; only a deleted file stops the run (then a mirror of our own). A book with a checked text
   is scored (Buried Alive); the others are measured, and how many paragraphs changed from their baseline is reported,
   not failed: a person judges those, as with `make regress`. Each book is decided alone, and all of them reported as
   one total (errors summed, seconds over all pages) for reading only: a total can hide one book's loss behind

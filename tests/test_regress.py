@@ -118,6 +118,16 @@ def test_a_book_s_pdf_fetched_from_its_public_address(tmp_path, monkeypatch):
                    sha256=hashlib.sha256(data).hexdigest())
     rg.fetch(book)
     assert book.pdf.read_bytes() == data
+    # overwritten on Wikimedia Commons: the version with the named SHA-256, from its archive address
+    old, new = b"%PDF-1.4 the scan pinned", b"%PDF-1.4 a later upload"
+    files = {"https://upload.wikimedia.org/wikipedia/commons/a/a1/B.pdf": new,
+             "https://upload.wikimedia.org/wikipedia/commons/archive/a/a1/20200101000000!B.pdf": old}
+    api = {"query": {"pages": {"1": {"imageinfo": [{"url": u} for u in files]}}}}
+    monkeypatch.setattr(rg, "_get", lambda url, timeout=300: files.get(url) or json.dumps(api).encode())
+    kept = rg.Book("k", tmp_path / "k.pdf", url="https://upload.wikimedia.org/wikipedia/commons/a/a1/B.pdf",
+                   sha256=hashlib.sha256(old).hexdigest())
+    rg.fetch(kept)
+    assert kept.pdf.read_bytes() == old
     wrong = rg.Book("b", tmp_path / "b.pdf", url="https://example.org/b.pdf", sha256="0" * 64)
     try:
         rg.fetch(wrong)
