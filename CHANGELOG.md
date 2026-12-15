@@ -8,6 +8,8 @@ When the version changes is at the end, under "Versions and releases"; how to re
 - **The line finder is pluggable, as the line reader is:** `rtlbook convert --finder` (default `tesseract`, the only
   one yet) picks what finds a scan's lines before a line reader reads them. The same lines and text as before: pages
   already cached are reused.
+- **An unknown `--reader`, `--scan-reader` or `--finder` is refused before the OCR**, with the valid names, where it
+  stopped with a Python error or was ignored.
 
 ## 0.19.0 (2026-12-15)
 - **A page after the text** (an "About this book" page, say): `rtlbook convert … --back-matter about.xhtml
