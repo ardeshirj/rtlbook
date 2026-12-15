@@ -5,7 +5,6 @@ import json
 import os
 import sys
 import time
-import uuid
 from pathlib import Path
 from typing import Annotated, Optional
 
@@ -15,28 +14,14 @@ from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, T
 from rich.table import Table
 
 from rtlbook import __version__, pdf, script
-from rtlbook.doctype import PageKind, confidence_message, document_type, page_kind
+from rtlbook.conversion import COVER_TYPES, check_script_of, page_kinds, parse_pages
+from rtlbook.doctype import PageKind, confidence_message, document_type
 
 DEFAULT_OUTPUT_DIR = Path("output")  # relative to the directory ./rtlbook is run from
 INPUT_HELP = "Input PDF"
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="Convert RTL-language PDF books to EPUB.")
 console = Console()
-
-
-def parse_pages(spec: str | None, total: int) -> list[int]:
-    if not spec:
-        return list(range(1, total + 1))
-    pages: set[int] = set()
-    for part in spec.split(","):
-        a, _, b = part.partition("-")
-        pages.update(range(int(a), min(int(b or a), total) + 1))
-    return sorted(p for p in pages if 1 <= p <= total)
-
-
-def page_kinds(pdf_path: Path, numbers: list[int]) -> list[PageKind]:
-    doc = pdf.open_book(pdf_path)
-    return [page_kind(pdf.page_info(doc, n - 1)) for n in numbers]
 
 
 def doctype_table(kinds: list[PageKind]) -> Table:
@@ -58,11 +43,6 @@ def print_doctype(kinds: list[PageKind]) -> None:
     dt = document_type(kinds)
     console.print(doctype_table(kinds))
     console.print(f"[green]{dt.message()}[/]" if dt.supported else f"[yellow]{dt.message()}[/]")
-
-
-def check_script_of(pdf_path: Path, numbers: list[int], lang: str, digest: str | None = None) -> script.ScriptCheck:
-    doc = pdf.open_book(pdf_path)
-    return script.check(lambda n: pdf.render(doc, n - 1, 300), numbers, lang, digest or pdf.digest(pdf_path))
 
 
 def print_script(check: script.ScriptCheck) -> None:
@@ -122,9 +102,6 @@ def read_back_page(page: Path | None, css: Path | None):
     return back
 
 
-COVER_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}  # --cover: suffix to media type
-
-
 @app.command()
 def convert(
     pdf_path: Annotated[Path, typer.Argument(exists=True, help=INPUT_HELP + ", or a folder of its saved pages "
@@ -160,14 +137,9 @@ def convert(
     back_matter_css: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="With --back-matter: its CSS, linked from that page only")] = None,
 ) -> None:
     """Convert a PDF into an RTL EPUB 3."""
-    from rtlbook import backmatter, book, epub, finders, fromset, frontmatter, notes, readers
-    from rtlbook.pipeline import (PAGE, OcrSettings, claim_cache, cpus, describe, extract_pages, reader_for,
-                                  saved_pages, saved_source)
-    from rtlbook.validate import epubcheck
+    from rtlbook import conversion, finders, readers
+    from rtlbook.pipeline import PAGE
 
-    jobs = jobs or cpus()  # docker --cpus 2: 2, not the machine's count
-
-    timings: dict[str, float] = {}
     output = output or DEFAULT_OUTPUT_DIR / f"{pdf_path.stem}.epub"
     work = work or output.with_name(output.stem + ".rtlbook")
     work.mkdir(parents=True, exist_ok=True)
@@ -186,179 +158,53 @@ def convert(
         if value not in names:
             console.print(f"[red]{option} {value}: one of {', '.join(names)}[/]")
             raise typer.Exit(2)
-    saved = saved_source(pdf_path) if pdf_path.is_dir() else None  # its saved pages, in place of the PDF
-    if pdf_path.is_dir() and (not saved or lines):
-        console.print(f"[red]{pdf_path} is a folder: a PDF, or a folder of saved pages (with source.json) without "
-                      "--lines[/]")
-        raise typer.Exit(2)
-    numbers = parse_pages(pages, saved["page_count"] if saved else len(pdf.open_book(pdf_path)))
-    if saved:
-        by_number = {k["number"]: PageKind(**k) for k in saved["kinds"]}
-        numbers = [n for n in numbers if n in by_number] if not pages else numbers
-        kinds = [by_number[n] for n in numbers if n in by_number]
-    else:
-        kinds = page_kinds(pdf_path, numbers)
-    print_doctype(kinds)
-    digest = saved["digest"] if saved else pdf.digest(pdf_path)
-    check_script = check_script and not lines and not saved  # a set's text, or saved pages, have been read already
-    t0 = time.perf_counter()
-    scripts = check_script_of(pdf_path, numbers, lang, digest) if check_script else script.ScriptCheck(None)
-    timings["script"] = time.perf_counter() - t0
-    if check_script:
-        print_script(scripts)
-    emit(event="start", pages=len(numbers), document=document_type(kinds).kind,
-         script=scripts.found, script_expected=scripts.expected)
 
-    read_with = reader_for(reader, document_type(kinds).kind, scan_reader)
-    settings = OcrSettings(dpi, lang, psm, binarize, crop, read_with, finder)
-    t0 = time.perf_counter()
-    cached = 0
-    finished = 0
-    with Progress(TextColumn("OCR"), BarColumn(), MofNCompleteColumn(), TimeElapsedColumn(), console=console,
-                  disable=progress == "json") as prog:
-        task = prog.add_task("pages", total=len(numbers))
+    settings = conversion.Settings(
+        pdf_path, output, work, title=title, author=author, lang=lang, pages=pages, dpi=dpi, psm=psm,
+        binarize=binarize, crop=crop, jobs=jobs, cover=cover, no_cover=no_cover, drop_lines=drop_lines, digits=digits,
+        embed_font=embed_font, min_line_conf=min_line_conf, chunk_pages=chunk_pages, check_script=check_script,
+        reader=reader, scan_reader=scan_reader, finder=finder, split_joined=split_joined, lines=lines, edition=edition,
+        half_spaces=half_spaces, back_page=back_page)
+    prog: Progress | None = None  # the OCR's bar, from its first page to its last
 
-        ed: dict = {}  # the edition (with --lines)
+    def show(kind: str, **e) -> None:
+        nonlocal prog
+        if kind == "doctype":
+            print_doctype(e["kinds"])
+        elif kind == "script":
+            print_script(e["check"])
+        elif kind == "ocr":
+            prog = Progress(TextColumn("OCR"), BarColumn(), MofNCompleteColumn(), TimeElapsedColumn(), console=console,
+                            disable=progress == "json")
+            prog.start()
+            prog.add_task("pages", total=e["total"])
+        elif kind == "page":
+            prog.advance(prog.task_ids[0])
+        elif kind == "ocr_done":
+            prog.stop()
+            prog = None
+        elif kind == "message":
+            console.print(f"[{e['style']}]{e['text']}[/]" if e["style"] else e["text"])
+        elif kind == "title":
+            given = e["title_from"] == "--title" and e["author_from"] == "--author"
+            console.print(f"Title: [bold]{e['title']}[/] [dim]({e['title_from']})[/] · "
+                          f"Author: [bold]{e['author'] or '-'}[/] [dim]({e['author_from']})[/]"
+                          + ("" if given else " [dim]Use --title/--author to change.[/]"))
+        if kind in ("start", "page"):
+            emit(event=kind, **e)
 
-        def done(page, from_cache: bool) -> None:
-            nonlocal cached, finished
-            cached += from_cache
-            finished += 1
-            prog.advance(task)
-            emit(event="page", page=page.number, done=finished, total=len(numbers), cached=from_cache)
+    try:
+        stats = conversion.run(settings, show)
+    except conversion.ConvertError as e:
+        console.print(f"[red]{e}[/]")
+        raise typer.Exit(e.code)
+    finally:
+        if prog:  # stopped as the OCR's `with` block stopped it, on any error
+            prog.stop()
+    ok = stats["epubcheck_ok"]
 
-        if lines:
-            ed.update(json.loads(edition.read_text(encoding="utf-8")) if edition else {})
-            title, author = title or ed.get("title"), author or ed.get("author")
-            for problem in fromset.edition_problems(lines, ed):
-                console.print(f"[yellow]Edition {edition}: {problem}[/]")
-            page_results, from_set = fromset.pages(lines, pdf_path, numbers, dpi, ed)
-            for p in page_results:
-                done(p, False)
-            console.print("Lines from the set " + lines.name + ": " +
-                          ", ".join(f"{n} {k}" for k, n in from_set.most_common()) + " (no OCR)")
-        elif saved:
-            try:
-                page_results = saved_pages(pdf_path, numbers, settings, done)
-            except ValueError as e:
-                console.print(f"[red]{e}[/]")
-                raise typer.Exit(2)
-        else:
-            if removed := claim_cache(work / "pages", digest):
-                console.print(f"[yellow]{work} held {removed} pages read from another PDF: reading them again[/]")
-            page_results = extract_pages(
-                pdf_path, numbers, work / "pages", settings, max(1, jobs), done)
-    timings["extract"] = time.perf_counter() - t0
-    slivers, note_pages = book.lay_out(page_results)
-
-    # Raw per-page text, handy for reviewing OCR output
-    with open(work / "pages.txt", "w", encoding="utf-8") as f:
-        for p in page_results:
-            conf = f" conf={p.mean_conf:.1f}" if p.mean_conf is not None else ""
-            f.write(f"\n===== page {p.number} [{p.route}{conf}, {p.seconds}s] =====\n")
-            f.write("\n".join(ln.text for ln in p.lines) + "\n")
-            if p.notes:
-                f.write("----- notes -----\n" + "\n".join(ln.text for ln in p.notes) + "\n")
-
-    t0 = time.perf_counter()
-    scan = document_type(kinds).kind == "scan"  # an exported PDF's gaps are the ones typed
-    split, halves = book.fix_words(page_results, split_joined and scan and not lines and lang.startswith("fas"),
-                                   half_spaces and lang.startswith("fas"))
-    timings["joined"] = time.perf_counter() - t0  # and the half-spaces, a few milliseconds
-
-    found_title, found_author = frontmatter.guess_title_author(page_results)
-    title_from = "--title" if title else "title page" if found_title else "file name"
-    author_from = "--author" if author else "title page" if found_author else "none"
-    title = title or found_title or pdf_path.stem
-    author = author or found_author or ""
-    console.print(f"Title: [bold]{title}[/] [dim]({title_from})[/] · Author: [bold]{author or '-'}[/] [dim]({author_from})[/]"
-                  + ("" if title_from == "--title" and author_from == "--author" else " [dim]Use --title/--author to change.[/]"))
-
-    t0 = time.perf_counter()
-    digit_style = ("fa" if lang.startswith("fas") else "keep") if digits == "auto" else digits
-    built = book.build(page_results, drop=drop_lines, min_line_conf=min_line_conf,
-                       ocr_fixes=not lines,  # checked text has no OCR misreads to fix
-                       paired_quotes=ed.get("quotes") == "paired", digit_style=digit_style, chunk_pages=chunk_pages)
-    paras, sections, book_notes = built.paragraphs, built.sections, built.notes
-    # The text as plain paragraphs, a note's mark as [^N] (evaluate.read_text leaves it out), and the notes: what
-    # `rtlbook eval` scores and `rtlbook regress` compares
-    mark = lambda c: f"[^{book_notes[ord(c) - notes.NOTEREF].number}]" if notes.is_ref(c) else c
-    with open(work / "paragraphs.txt", "w", encoding="utf-8") as f:
-        for p in paras:
-            f.write(("## " if p.heading else "") + "".join(map(mark, p.text)) + "\n\n")
-    (work / "notes.txt").write_text("".join(
-        f"[page {n.page}] {'-' if n.number is None else n.number} - {n.text}\n\n" for n in book_notes), encoding="utf-8")
-
-    cover_img = None
-    if cover:
-        cover_img = (cover.read_bytes(), COVER_TYPES[cover.suffix.lower()])
-    elif not no_cover and not saved:
-        cover_img = pdf.largest_image(pdf.open_book(pdf_path), 0)
-
-    found = {"lines_found_by": f"set {lines.name}", "read_by": f"set {lines.name}"} if lines else describe(settings)
-    engine = {"rtlbook": __version__, "document": document_type(kinds).kind, **found}
-    fonts_dir = Path(os.environ.get("RTLBOOK_FONTS", "/opt/fonts"))
-    meta = epub.BookMeta(
-        title=title,
-        author=author,
-        lang="fa" if lang.startswith("fas") else lang[:2],
-        identifier=f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, 'rtlbook:' + digest)}",
-        cover=cover_img,
-        fonts=tuple(sorted(fonts_dir.glob("*.ttf"))) if embed_font and fonts_dir.exists() else (),
-        engine={"version" if k == "rtlbook" else k: v for k, v in engine.items()},
-    )
-    epub.write_epub(output, meta, sections, book_notes)
-    if back_page:
-        backmatter.append(output, [back_page])
-    timings["build"] = time.perf_counter() - t0
-
-    t0 = time.perf_counter()
-    ok, report = epubcheck(output)
-    timings["epubcheck"] = time.perf_counter() - t0
-    (work / "epubcheck.txt").write_text(report + "\n", encoding="utf-8")
-
-    confs = [p.mean_conf for p in page_results if p.mean_conf is not None]
-    mean_conf = round(sum(confs) / len(confs), 1) if confs else None
-    low = [p.number for p in page_results if p.mean_conf is not None and p.mean_conf < 80]
-    stats = {
-        "pdf": str(pdf_path),
-        "title": title,
-        "title_from": title_from,
-        "author": author,
-        "author_from": author_from,
-        "pages": len(page_results),
-        "pages_from_cache": cached,
-        "engine": engine,
-        "ocr_settings": {"dpi": dpi, "lang": lang, "psm": psm, "binarize": binarize, "crop": crop, "jobs": jobs,
-                         "reader": read_with},
-        "ocr_seconds_per_page_single_thread": round(
-            sum(p.seconds for p in page_results) / max(1, len(page_results)), 2
-        ),
-        "mean_confidence": mean_conf,
-        "low_confidence_pages": low,
-        "joined_words_split": split,
-        "slivers_dropped": slivers,
-        "pages_with_notes": note_pages,
-        "notes": len(book_notes),
-        "notes_with_a_mark": sum(n.referenced for n in book_notes),
-        "half_spaces_made": halves,
-        "lines_from_set": dict(from_set) if lines else None,
-        "script": {"expected": scripts.expected, "found": scripts.found, "pages": scripts.seen} if check_script else None,
-        "warning": confidence_message(mean_conf),
-        "paragraphs": len(paras),
-        "headings": sum(p.heading for p in paras),
-        "poems": sum(p.poem for p in paras),
-        "couplets": sum(len(p.couplets()) for p in paras if p.poem),
-        "sections": len(sections),
-        "epub": str(output),
-        "epub_bytes": output.stat().st_size,
-        "epubcheck_ok": ok,
-        "timings_seconds": {k: round(v, 1) for k, v in timings.items()},
-    }
-    (work / "report.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1), encoding="utf-8")
-
-    emit(event="done", ok=ok, epub=str(output), report=str(work / "report.json"), title=title, author=author,
-         warning=stats["warning"])
+    emit(event="done", ok=ok, epub=str(output), report=str(work / "report.json"), title=stats["title"],
+         author=stats["author"], warning=stats["warning"])
     console.print_json(data=stats)
     if warning := confidence_message(stats["mean_confidence"]):
         console.print(f"[yellow]{warning}[/]")

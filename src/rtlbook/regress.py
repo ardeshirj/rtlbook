@@ -200,7 +200,7 @@ def save_pages(book: Book) -> int:
     from dataclasses import asdict
 
     from rtlbook import __version__, pdf
-    from rtlbook.cli import page_kinds, parse_pages
+    from rtlbook.conversion import page_kinds, parse_pages
 
     numbers = parse_pages(book.pages, len(pdf.open_book(book.pdf)))
     cache = WORK / f"{book.name}.rtlbook" / "pages"
