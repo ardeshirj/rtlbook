@@ -132,31 +132,21 @@ purpose), and then nothing is committed, tagged or published.
 Each release's numbers are kept in `bench/releases/vX.Y.Z.json` and on its GitHub Release (0.18.0: 0.44% of letters
 and 8.8% of words wrong). Readers are compared on a separate scorecard ([bench/README.md](bench/README.md)).
 
-CI is one pipeline: every push runs its first three stages; a release runs all four (`make release`, or Actions →
-CI → Run workflow with a version):
+CI is one pipeline ([Actions → CI](https://github.com/ardeshirj/rtlbook/actions/workflows/ci.yml) draws it); each
+stage runs only if the ones before it passed. Every push runs the first three; a release (`make release`, or Run
+workflow with a version) runs all four:
 
-```
- 1. build        no book files in git; image built once                   fail → stop
-        │        (a release: its section there, no such tag or image)
-        ├────────────────────────────┐
-        ▼                            ▼
- 2. test                      3. regression                              either fails → stop
-    tests, snapshot tests        each book with a public scan,
-                                 2 CPUs, against bench/releases/
-                                 more errors → stop
-                                 slower on the same processor, read
-                                 twice → stop (a push: reported only;
-                                 a release: unless ACCEPT_SLOWER)
-        │                            │
-        └──────────────┬─────────────┘
-                       ▼
- 4. release      (a release only) version set, section dated; one commit  main moved → stop
-                 "rtlbook 0.6.0" + bench/releases/v0.6.0.json and its     (DRY_RUN stops here)
-                 tag, pushed at once; then the image ghcr.io/…:v0.6.0
-                 and the GitHub Release with the numbers
+1. **build:** no book files in git; the image built once (a release also checks its CHANGELOG section is there and
+   no such tag or image exists yet).
+2. **test:** the tests and snapshot tests.
+3. **regression,** beside test: each book with a public scan read from its PDF, against the last release in
+   `bench/releases/`. More errors in a scored book stop it; so does a page 30% slower or 30% more memory on the same
+   processor, read twice, in a release (unless `ACCEPT_SLOWER`; on a push only reported).
+4. **release,** only when started with a version: the version set and its section dated, one commit "rtlbook x.y.z"
+   with its numbers and its tag, pushed together (refused if main moved meanwhile; `DRY_RUN` stops here), then the
+   image and the GitHub Release.
 
- stop = nothing committed, tagged or published: fix it and run again
-```
+A stop anywhere leaves main, the tags and the registry as they were: fix it and run again.
 
 ## Folders
 
@@ -264,7 +254,7 @@ make release V=0.6.0                           # or Actions → CI → Run workf
 make release V=0.6.0 ACCEPT_SLOWER="why"       # only after a release stopped for a slowdown worth having
 ```
 
-A release is CI's pipeline (`.github/workflows/ci.yml`; the chart above, under "How changes and releases are checked")
+A release is CI's pipeline (`.github/workflows/ci.yml`; its stages above, under "How changes and releases are checked")
 started with a version; `make release` starts it and follows it. On main's latest commit it checks there's a section for
 the version and no such tag, image or `bench/releases/v0.6.0.json` yet, builds the image, and runs the tests (the
 snapshot tests among them) and the full regression (docs/DESIGN.md §4.10), compared with the last release's numbers in
