@@ -99,7 +99,8 @@ holding up (DESIGN.md §3).
   38); in brackets, letters alone, spaces taken out. Whole pages 30, 54, 76 through `convert`: 0.32% letters wrong
   (Tesseract alone 8.7%), word gaps 4.0%, no line lost or merged, 1 extra; the exported PDF 0.52%. On 1960s type,
   Buried Alive 1963 against its checked text: 0.44% letters and 8.8% words wrong. The other readers run in their own
-  image (`make readers`, `docker/Dockerfile.readers`), not rtlbook's.
+  image (`make readers`, `docker/Dockerfile.readers`), not rtlbook's. The line finder is a slot too since 2026-12-15
+  (`--finder`, DESIGN.md §4.5), with one finder so far: Tesseract's layout analysis.
 - **Still open:**
   - *Line finding is now the weak spot:* layout analysis sometimes gives a half-height copy of a line, or a piece
     of one, as a line of its own (pages 65, 124, 134 of the 1932 book), cuts an ornamental page frame into
@@ -108,8 +109,8 @@ holding up (DESIGN.md §3).
     OCR's line finder (PaddleOCR's PP-OCRv5 mobile text detector in ONNX, 4.8 MB, Apache-2.0) with ParisaOCR
     reading. It gives one clean box a printed line (1932 book: 24, 23, 23 lines where Tesseract gives 31, 45, 38),
     leaves the Saadi frame out and finds each half-line of the 2002 verse; on pages 30, 54, 76 it lost no line
-    (0.36% letters wrong, 4.3% word gaps, one line out of reading order), at 0.4–2 s a page. To build: its lines
-    with the column gaps and rules `convert` uses today, its reading order, then every regression book.
+    (0.36% letters wrong, 4.3% word gaps, one line out of reading order), at 0.4–2 s a page. To build, as a second
+    finder in the slot: its lines with the column gaps and rules `convert` uses today, its reading order, then every regression book.
   - *Clean-up fixes aimed at Tesseract's habits* (`»` for the Persian comma, `!` read as `ا`): whether they still
     fire, and help, on ParisaOCR's text.
   - *Speed:* 5.6 s a page on one Apple M2 thread; 1.7 s a page at 2 CPUs on GitHub's runner (Buried Alive 1963,
@@ -118,7 +119,7 @@ holding up (DESIGN.md §3).
     ParisaOCR has 1 and 0), letters wrong on Buried Alive go 0.44% → 0.76%, and it is only 1.2–1.5 times faster.
   - *The confidence map* (100 − 10 × (100 − c)) rests on 22 of 531 training lines below 96: recheck it on 1960s
     type.
-- **Later:** continue training the scan reader on checked lines (Kraken's tools); a second line finder (Kraken's
+- **Later:** continue training the scan reader on checked lines (Kraken's tools); another line finder (Kraken's
   segmenter) with verse and footnotes; Calamari as another trainable reader to measure. Swappable parts, not a
   plugin framework: a few built-in choices per slot, kept only when they win.
 - **Not used:** parts under AGPL or with restricted weights (YOLO-based layout models, Surya); readers without
