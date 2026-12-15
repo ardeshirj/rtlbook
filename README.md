@@ -123,10 +123,12 @@ Four layers, the last one gating each release:
 | **Tests** (`make test`) | Every push (CI) | Made-up sentences; hand-checked pages | A broken rule, or lower accuracy |
 | **Snapshot tests** (in `make test`) | Every push (CI) | 6 public-domain books, saved OCR | Any changed paragraph, heading, couplet or note |
 | **Regression** (`make regress`) | Before and after an OCR change | The same books from their PDFs, plus local ones | Any change, until a person accepts it |
-| **Full regression** (`make release`) | In each release, before anything is pushed | Every book with a public scan (*Buried Alive* 1963, *The Blind Owl* 1936), scored where there's a checked text | More errors in any scored book, or a confirmed slowdown |
+| **Full regression** | Every push (CI), and in each release before anything is pushed | Every book with a public scan (*Buried Alive* 1963, *The Blind Owl* 1936) from its PDF, line finding included | More errors in a scored book; in a release, also a confirmed slowdown |
 
-A failed full regression stops the release: nothing is committed, tagged or published. A slowdown means a page 30%
-slower or 30% more memory than the last release on the same processor, read twice; it can be accepted on purpose.
+The full regression reads the books from their scans, so it sees what the saved pages can't: line finding, cutting
+and reading. On a push it fails on more errors and reports any slowdown and changed paragraphs; in a release it also
+stops on a page 30% slower, or 30% more memory, than the last release on the same processor, read twice (acceptable on
+purpose), and then nothing is committed, tagged or published.
 Each release's numbers are kept in `bench/releases/vX.Y.Z.json` and on its GitHub Release (0.18.0: 0.44% of letters
 and 8.8% of words wrong). Readers are compared on a separate scorecard ([bench/README.md](bench/README.md)).
 

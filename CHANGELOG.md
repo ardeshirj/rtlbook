@@ -11,6 +11,10 @@ When the version changes is at the end, under "Versions and releases"; how to re
   fails on more errors; the others are measured, and their changed paragraphs reported for a person to judge. Each
   book passes or fails alone; their total (errors summed, seconds over all pages) is reported too, for reading only: a
   total could hide one book's loss behind another's gain.
+- **The full regression runs in CI on every push,** beside the tests (about 15 minutes), so a change to line finding
+  or reading shows on the push that makes it: more errors fail it, a slowdown and changed paragraphs are reported. A
+  release runs it again and also stops on a confirmed slowdown. The workflow to start it by hand (`regression.yml`) is
+  gone; `rtlbook regress --bench` takes `--speed-reported`.
 - **A scan on Wikimedia Commons stays the version pinned:** if the file is overwritten there, the download takes
   the kept version with the named SHA-256 from its history, instead of stopping the release.
 

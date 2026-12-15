@@ -464,8 +464,10 @@ after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
   committed, the tests, this regression; only then the commit "rtlbook x.y.z" with `bench/releases/vx.y.z.json`, its
   tag, pushed together (`--atomic`: a main that moved meanwhile refuses both), the image and the Release, its notes
   with the numbers. A release that stops leaves main, the tags and the registry as they were; nothing gets past it
-  unnoticed, and a tag pushed by hand publishes nothing. `regression.yml` runs the same regression on any commit by
-  hand. Until 0.18.0 (2026-12-14) the laptop drove it (`make tag`), the numbers came from the last Release's file, and
+  unnoticed, and a tag pushed by hand publishes nothing. CI runs the same regression on every push (a job beside the
+  tests, `tools/release regression ci`, about 15 minutes): more errors fail it there too, while a slowdown is only
+  reported (`--speed-reported`: runners differ, and a push isn't a release), so a change to line finding or reading
+  shows on the push that makes it, not at the next release. Until 0.18.0 (2026-12-14) the laptop drove it (`make tag`), the numbers came from the last Release's file, and
   a slowdown only warned.
 
 ---
