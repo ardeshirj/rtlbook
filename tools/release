@@ -134,7 +134,8 @@ tag)
   fi
   grep -q "^## $v (" CHANGELOG.md || { echo "CHANGELOG.md has no section for $v: add \"## $v (unreleased)\" first." >&2; exit 1; }
   [ "$(current)" = "$v" ] || "$0" bump "$v" >/dev/null
-  subst "s/^## $v (unreleased)\$/## $v ($(date +%Y-%m-%d))/" CHANGELOG.md
+  since=$(git rev-parse HEAD) # the commits to list: those before the version's own
+  subst "s/^## $v (unreleased)\$/## $v ($(date -u +%Y-%m-%d))/" CHANGELOG.md
   if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     git commit -q -am "rtlbook $v"
   fi
@@ -142,7 +143,7 @@ tag)
     echo "rtlbook $v"
     echo
     if [ -n "${3:-}" ]; then echo "$3"; echo; fi
-    if [ -n "$last" ]; then echo "Since $last:"; git log --format='- %s' "$last..HEAD"; fi
+    if [ -n "$last" ]; then echo "Since $last:"; git log --format='- %s' "$last..$since"; fi
   } | git tag -a "$t" -F -
   echo "Tagged $t on $(git rev-parse --short HEAD). Check it with git show $t, then release it: git push origin main $t"
   echo "CI builds, tests and runs the full regression on it, then publishes only if every check passes."
