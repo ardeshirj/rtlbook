@@ -39,6 +39,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable
 
 BOOKS = Path("bench/regress-books.json")  # public-domain books (committed)
 LOCAL_BOOKS = Path("input/regress-books.json")  # the rest (git-ignored)
@@ -484,3 +485,157 @@ def write_page(results: list[Result], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f"<!doctype html><meta charset=utf-8><title>Regression: the engine against its baseline</title>"
                     f"<style>{css}</style><h1>The engine against its baseline</h1>" + "".join(out), "utf-8")
+
+
+@dataclass(frozen=True)
+class Options:
+    """`rtlbook regress`'s options (its --help says what each does)."""
+
+    save: bool = False
+    save_pages: bool = False
+    only: list[str] | None = None
+    jobs: int = 4  # 0: the CPUs it may use
+    fetch: bool = False
+    bench: Path | None = None
+    previous: Path | None = None
+    accept_slower: str | None = None
+    speed_reported: bool = False
+
+
+def run(o: Options, say: Callable[[str], None] = print) -> int:
+    """The regression (`rtlbook regress`): each book converted and compared with its baseline, or saved as it, or its
+    pages saved; with o.bench, the full regression's verdict written there. Each line it reports goes to say, in Rich's
+    markup; returns the exit code."""
+    import datetime
+    import tempfile
+
+    from rtlbook.pipeline import cpus
+
+    jobs = o.jobs or cpus()
+    benched: dict = {}
+    fresh = Path(tempfile.mkdtemp(prefix="rtlbook-bench-")) if o.bench else None  # measured without a cached page
+    for n in ("1", "2") if fresh else ():
+        (fresh / n).mkdir()
+
+    found = books(o.only)
+    if o.bench and not o.only:
+        found = from_scans(found)  # the full regression: every book with a public scan
+    if not found:
+        say(f"No books: list them in {BOOKS} or {LOCAL_BOOKS}")
+        return 2
+    results, failed = [], False
+    for book in found:
+        if o.fetch or o.bench:
+            try:
+                fetch(book)
+            except (OSError, RuntimeError) as e:
+                say(f"{book.name}: [red]couldn't fetch its PDF: {e}[/]")
+                failed = True
+                continue
+        if o.bench and not book.pdf.exists():
+            say(f"{book.name}: skipped, the full regression reads PDFs and {book.pdf} isn't here")
+            continue
+        source = book.source()
+        if o.save_pages and not (book.public and book.pdf.exists()):
+            continue  # only public-domain books' pages are saved, from their PDFs
+        if source is None:
+            results.append(Result(book, {}, 0, [], missing="its PDF isn't here, nor its saved pages"))
+            say(f"{book.name}: skipped, neither {book.pdf} nor {book.saved} is here")
+            continue
+        say(f"{book.name}: converting {source} {book.pages or ''}…")
+        measure: dict | None = {} if o.bench else None
+        try:
+            counts, paras = convert(book, jobs, work=fresh / "1" if fresh else None, measure=measure)
+        except RuntimeError as e:
+            results.append(Result(book, {}, 0, [], missing=str(e)))
+            say(f"  [red]{e}[/]")
+            failed = True
+            continue
+        if o.save_pages:
+            say(f"  {save_pages(book)} pages saved in {book.saved}")
+            continue
+        if o.save:
+            save(book, counts, paras)
+            say(f"  baseline saved: {len(paras)} paragraphs, {book.baseline}")
+            s = json.loads(book.baseline.read_text("utf-8")).get("score")
+            if s:
+                say(f"  against its checked text: letters wrong {s['cer']:.2%} ({s['char_errors']} of "
+                    f"{s['ref_chars']}), words wrong {s['wer']:.1%}")
+            continue
+        if o.bench:
+            benched[book.name] = bench_record(book, paras, measure)
+            b = benched[book.name]
+            say(f"  {b['seconds_a_page']} s a page ({b['jobs']} at a time), peak {b['peak_mb']} MB, confidence "
+                f"{b['mean_confidence']}, {b['low_confidence_pages']} pages below 80"
+                + (f"; letters wrong {b['score']['cer']:.2%}, words wrong {b['score']['wer']:.1%}"
+                   if b["score"] else ""))
+        r = compare(book, counts, paras)
+        results.append(r)
+        if o.bench:  # its text against its baseline: reported in the full regression, a person's call
+            benched[book.name]["changed_paragraphs"] = (None if r.missing else
+                                                        sum(max(len(c.old), len(c.new)) for c in r.changes))
+        if r.missing:
+            say(f"  {r.missing}")
+        elif r.same:
+            say(f"  the same as its baseline ({r.paragraphs} paragraphs)")
+        else:
+            changed = sum(max(len(c.old), len(c.new)) for c in r.changes)
+            say(f"  [yellow]changed:[/] {changed} paragraphs in {len(r.changes)} places"
+                + "".join(f"; {k} {a} → {b}" for k, (a, b) in r.counts.items()))
+        if r.score and r.score[1]:
+            was, now = r.score
+            colour = "red" if r.worse else "green"
+            say(f"  [{colour}]against its checked text:[/] letters wrong "
+                + (f"{was['cer']:.2%} → " if was else "") + f"{now['cer']:.2%} ({now['char_errors']} of "
+                f"{now['ref_chars']}), words wrong " + (f"{was['wer']:.1%} → " if was else "")
+                + f"{now['wer']:.1%}")
+    if o.save_pages or o.save:
+        return 1 if failed else 0
+    page = WORK / "report.html"
+    write_page(results, page)
+    say(f"What changed, old and new side by side: {page}")
+    if o.bench:
+        from rtlbook import __version__ as version
+
+        if o.previous and o.previous.is_dir():
+            releases = release_results(o.previous, upto=version)
+        else:
+            releases = [json.loads(o.previous.read_text("utf-8"))] if o.previous and o.previous.exists() else []
+        now = {"version": version, "commit": os.environ.get("GITHUB_SHA"), "date": datetime.date.today().isoformat(),
+               "cpu": cpu_model(), "cpus": cpus(), "books": benched}
+        failures, slower, notes = check(now, releases)
+        if slower and not failures and not o.speed_reported:  # once more on the same machine: both readings must be slower
+            say("[yellow]slower:[/] " + "; ".join(slower) + ". Reading again…")
+            for name in list(benched):
+                book = next(b for b in found if b.name == name)
+                again: dict = {}
+                _, paras2 = convert(book, jobs, work=fresh / "2", measure=again)
+                second = bench_record(book, paras2, again)
+                first = benched[name]
+                first["readings"] = [{k: r[k] for k in ("seconds_a_page", "peak_mb")} for r in (first, second)]
+                first["seconds_a_page"] = min(first["seconds_a_page"], second["seconds_a_page"])
+                first["peak_mb"] = min(first["peak_mb"], second["peak_mb"])
+            failures, slower, notes = check(now, releases)
+        failures += [] if benched else ["no book read"]
+        now["total"] = total(benched)
+        last = releases[-1] if releases else None
+        now.update(passed=not failures and not failed and (not slower or bool(o.accept_slower) or o.speed_reported),
+                   failures=failures,
+                   slower=slower, notes=notes, compared_with=(last or {}).get("version") or "the baselines")
+        if slower and o.accept_slower:
+            now["accepted_slower"] = o.accept_slower
+        o.bench.parent.mkdir(parents=True, exist_ok=True)
+        o.bench.write_text(json.dumps(now, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        for n in notes:
+            say(f"note: {n}")
+        for w in slower:
+            say(f"[yellow]slower:[/] {w}" + (" (accepted)" if o.accept_slower else
+                                              " (reported only)" if o.speed_reported else ""))
+        for f in failures:
+            say(f"[red]worse:[/] {f}")
+        say(f"{'Passed' if now['passed'] else 'Failed'} against {now['compared_with']} ({now['cpu']}, "
+            f"{now['cpus']} CPUs): {o.bench}")
+        return 0 if now["passed"] else 1  # changed text alone doesn't fail it: its score decides
+    if failed or any(not r.same and not r.missing for r in results):
+        return 1
+    return 0

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import collections
 import json
-import os
 import sys
 import time
 from pathlib import Path
@@ -425,141 +424,12 @@ def regress(
     """The engine against its own last output on a fixed set of books: what a change does to each, paragraph by
     paragraph (bench/regress-books.json, and input/regress-books.json for books not public domain). With --bench, the
     full regression before a release: the OCR too, from the PDFs, scored against the books' checked texts."""
-    import datetime
-
-    from rtlbook import __version__
     from rtlbook import regress as rg
-    from rtlbook.pipeline import cpus
 
-    import tempfile
-
-    jobs = jobs or cpus()
-    benched: dict = {}
-    fresh = Path(tempfile.mkdtemp(prefix="rtlbook-bench-")) if bench else None  # measured without a cached page
-    for n in ("1", "2") if fresh else ():
-        (fresh / n).mkdir()
-
-    found = rg.books(only)
-    if bench and not only:
-        found = rg.from_scans(found)  # the full regression: every book with a public scan
-    if not found:
-        console.print(f"No books: list them in {rg.BOOKS} or {rg.LOCAL_BOOKS}")
-        raise typer.Exit(2)
-    results, failed = [], False
-    for book in found:
-        if fetch or bench:
-            try:
-                rg.fetch(book)
-            except (OSError, RuntimeError) as e:
-                console.print(f"{book.name}: [red]couldn't fetch its PDF: {e}[/]")
-                failed = True
-                continue
-        if bench and not book.pdf.exists():
-            console.print(f"{book.name}: skipped, the full regression reads PDFs and {book.pdf} isn't here")
-            continue
-        source = book.source()
-        if save_pages and not (book.public and book.pdf.exists()):
-            continue  # only public-domain books' pages are saved, from their PDFs
-        if source is None:
-            results.append(rg.Result(book, {}, 0, [], missing="its PDF isn't here, nor its saved pages"))
-            console.print(f"{book.name}: skipped, neither {book.pdf} nor {book.saved} is here")
-            continue
-        console.print(f"{book.name}: converting {source} {book.pages or ''}…")
-        measure: dict | None = {} if bench else None
-        try:
-            counts, paras = rg.convert(book, jobs, work=fresh / "1" if fresh else None, measure=measure)
-        except RuntimeError as e:
-            results.append(rg.Result(book, {}, 0, [], missing=str(e)))
-            console.print(f"  [red]{e}[/]")
-            failed = True
-            continue
-        if save_pages:
-            console.print(f"  {rg.save_pages(book)} pages saved in {book.saved}")
-            continue
-        if save:
-            rg.save(book, counts, paras)
-            console.print(f"  baseline saved: {len(paras)} paragraphs, {book.baseline}")
-            s = json.loads(book.baseline.read_text("utf-8")).get("score")
-            if s:
-                console.print(f"  against its checked text: letters wrong {s['cer']:.2%} ({s['char_errors']} of "
-                              f"{s['ref_chars']}), words wrong {s['wer']:.1%}")
-            continue
-        if bench:
-            benched[book.name] = rg.bench_record(book, paras, measure)
-            b = benched[book.name]
-            console.print(f"  {b['seconds_a_page']} s a page ({b['jobs']} at a time), peak {b['peak_mb']} MB, confidence "
-                          f"{b['mean_confidence']}, {b['low_confidence_pages']} pages below 80"
-                          + (f"; letters wrong {b['score']['cer']:.2%}, words wrong {b['score']['wer']:.1%}"
-                             if b["score"] else ""))
-        r = rg.compare(book, counts, paras)
-        results.append(r)
-        if bench:  # its text against its baseline: reported in the full regression, a person's call
-            benched[book.name]["changed_paragraphs"] = (None if r.missing else
-                                                        sum(max(len(c.old), len(c.new)) for c in r.changes))
-        if r.missing:
-            console.print(f"  {r.missing}")
-        elif r.same:
-            console.print(f"  the same as its baseline ({r.paragraphs} paragraphs)")
-        else:
-            changed = sum(max(len(c.old), len(c.new)) for c in r.changes)
-            console.print(f"  [yellow]changed:[/] {changed} paragraphs in {len(r.changes)} places"
-                          + "".join(f"; {k} {a} → {b}" for k, (a, b) in r.counts.items()))
-        if r.score and r.score[1]:
-            was, now = r.score
-            colour = "red" if r.worse else "green"
-            console.print(f"  [{colour}]against its checked text:[/] letters wrong "
-                          + (f"{was['cer']:.2%} → " if was else "") + f"{now['cer']:.2%} ({now['char_errors']} of "
-                          f"{now['ref_chars']}), words wrong " + (f"{was['wer']:.1%} → " if was else "")
-                          + f"{now['wer']:.1%}")
-    if save_pages or save:
-        raise typer.Exit(1 if failed else 0)
-    page = rg.WORK / "report.html"
-    rg.write_page(results, page)
-    console.print(f"What changed, old and new side by side: {page}")
-    if bench:
-        from rtlbook import __version__ as version
-
-        if previous and previous.is_dir():
-            releases = rg.release_results(previous, upto=version)
-        else:
-            releases = [json.loads(previous.read_text("utf-8"))] if previous and previous.exists() else []
-        now = {"version": version, "commit": os.environ.get("GITHUB_SHA"), "date": datetime.date.today().isoformat(),
-               "cpu": rg.cpu_model(), "cpus": cpus(), "books": benched}
-        failures, slower, notes = rg.check(now, releases)
-        if slower and not failures and not speed_reported:  # once more on the same machine: both readings must be slower
-            console.print("[yellow]slower:[/] " + "; ".join(slower) + ". Reading again…")
-            for name in list(benched):
-                book = next(b for b in found if b.name == name)
-                again: dict = {}
-                _, paras2 = rg.convert(book, jobs, work=fresh / "2", measure=again)
-                second = rg.bench_record(book, paras2, again)
-                first = benched[name]
-                first["readings"] = [{k: r[k] for k in ("seconds_a_page", "peak_mb")} for r in (first, second)]
-                first["seconds_a_page"] = min(first["seconds_a_page"], second["seconds_a_page"])
-                first["peak_mb"] = min(first["peak_mb"], second["peak_mb"])
-            failures, slower, notes = rg.check(now, releases)
-        failures += [] if benched else ["no book read"]
-        now["total"] = rg.total(benched)
-        last = releases[-1] if releases else None
-        now.update(passed=not failures and not failed and (not slower or bool(accept_slower) or speed_reported),
-                   failures=failures,
-                   slower=slower, notes=notes, compared_with=(last or {}).get("version") or "the baselines")
-        if slower and accept_slower:
-            now["accepted_slower"] = accept_slower
-        bench.parent.mkdir(parents=True, exist_ok=True)
-        bench.write_text(json.dumps(now, ensure_ascii=False, indent=1) + "\n", "utf-8")
-        for n in notes:
-            console.print(f"note: {n}")
-        for w in slower:
-            console.print(f"[yellow]slower:[/] {w}" + (" (accepted)" if accept_slower else
-                                                        " (reported only)" if speed_reported else ""))
-        for f in failures:
-            console.print(f"[red]worse:[/] {f}")
-        console.print(f"{'Passed' if now['passed'] else 'Failed'} against {now['compared_with']} ({now['cpu']}, "
-                      f"{now['cpus']} CPUs): {bench}")
-        raise typer.Exit(0 if now["passed"] else 1)  # changed text alone doesn't fail it: its score decides
-    if failed or any(not r.same and not r.missing for r in results):
-        raise typer.Exit(1)
+    code = rg.run(rg.Options(save, save_pages, only, jobs, fetch, bench, previous, accept_slower, speed_reported),
+                  console.print)
+    if code:
+        raise typer.Exit(code)
 
 
 @app.command()
