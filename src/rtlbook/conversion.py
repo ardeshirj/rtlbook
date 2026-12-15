@@ -36,6 +36,22 @@ class ConvertError(Exception):
 
 
 @dataclass(frozen=True)
+class Language:
+    """What the OCR language turns on: Farsi's own steps, and the EPUB's language."""
+
+    epub: str  # the EPUB's language code
+    digits: str  # --digits auto: "fa" (Persian ۰-۹) or "keep"
+    split_joined: bool  # words run together split (joined.py; a scan's, and not a checked set's)
+    half_spaces: bool  # half-spaces made (halfspace.py)
+
+
+def language(lang: str) -> Language:
+    """Tesseract's language(s), e.g. fas or fas+ara: Farsi first turns its steps on."""
+    fas = lang.startswith("fas")
+    return Language(epub="fa" if fas else lang[:2], digits="fa" if fas else "keep", split_joined=fas, half_spaces=fas)
+
+
+@dataclass(frozen=True)
 class Settings:
     """`rtlbook convert`'s options (its --help says what each does), output and work resolved, --back-matter read."""
 
@@ -145,6 +161,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     jobs = s.jobs or cpus()  # docker --cpus 2: 2, not the machine's count
     timings: dict[str, float] = {}
     work.mkdir(parents=True, exist_ok=True)
+    language_on = language(lang)
 
     saved = saved_source(pdf_path) if pdf_path.is_dir() else None  # its saved pages, in place of the PDF
     if pdf_path.is_dir() and (not saved or lines):
@@ -205,8 +222,8 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
 
     t0 = time.perf_counter()
     scan = document_type(kinds).kind == "scan"  # an exported PDF's gaps are the ones typed
-    split, halves = book.fix_words(page_results, s.split_joined and scan and not lines and lang.startswith("fas"),
-                                   s.half_spaces and lang.startswith("fas"))
+    split, halves = book.fix_words(page_results, s.split_joined and scan and not lines and language_on.split_joined,
+                                   s.half_spaces and language_on.half_spaces)
     timings["joined"] = time.perf_counter() - t0  # and the half-spaces, a few milliseconds
 
     found_title, found_author = frontmatter.guess_title_author(page_results)
@@ -217,7 +234,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     on_event("title", title=title, title_from=title_from, author=author, author_from=author_from)
 
     t0 = time.perf_counter()
-    digit_style = ("fa" if lang.startswith("fas") else "keep") if s.digits == "auto" else s.digits
+    digit_style = language_on.digits if s.digits == "auto" else s.digits
     built = book.build(page_results, drop=s.drop_lines, min_line_conf=s.min_line_conf,
                        ocr_fixes=not lines,  # checked text has no OCR misreads to fix
                        paired_quotes=ed.get("quotes") == "paired", digit_style=digit_style, chunk_pages=s.chunk_pages)
@@ -236,7 +253,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     meta = epub.BookMeta(
         title=title,
         author=author,
-        lang="fa" if lang.startswith("fas") else lang[:2],
+        lang=language_on.epub,
         identifier=f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, 'rtlbook:' + digest)}",
         cover=cover_img,
         fonts=tuple(sorted(fonts_dir.glob("*.ttf"))) if s.embed_font and fonts_dir.exists() else (),
