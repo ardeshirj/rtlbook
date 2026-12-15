@@ -178,6 +178,7 @@ Useful `convert` options:
 | `--min-line-conf 40` | Drop OCR lines below this confidence |
 | `--reader tesseract` | Read a scan's lines with Tesseract instead of ParisaOCR: five times faster, many more letters wrong (default `auto`: a scan's lines cut and read one by one by ParisaOCR, an exported PDF's whole pages by Tesseract; `page`: whole pages in one Tesseract call) |
 | `--scan-reader tesseract` | With `--reader auto`, read a scan's lines with Tesseract instead of ParisaOCR; exported PDFs keep Tesseract's whole-page call |
+| `--finder tesseract` | What finds a scan's lines before a line reader reads them (default and, so far, the only one: Tesseract's layout analysis); not used with `--reader page` |
 | `--no-split-joined` | Keep words run together as read (scans only; see below) |
 | `--no-cover` | No cover image |
 | `--lines SET` | Build from a checked set of lines (`rtlbook lines`' format, docs/TRAINING-DATA.md) instead of OCR |
