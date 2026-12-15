@@ -1,6 +1,6 @@
 [project]
 name = "rtlbook"
-version = "0.18.3"
+version = "0" # not the release's: that is its tag (src/rtlbook/__init__.py)
 description = "Convert RTL-language PDF books (typed, scanned, typewriter) into EPUB"
 requires-python = ">=3.12"
 license = "Apache-2.0"

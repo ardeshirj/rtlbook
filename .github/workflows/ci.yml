@@ -1,17 +1,17 @@
 # One pipeline: build → test and regression, side by side → release (on a version tag only).
 #   build       the image (the core target, linux/amd64), once; the others load it. Before it, no book files in git,
-#               and on a tag: it is pyproject.toml's version, with its CHANGELOG.md section, and no image yet.
+#               and on a tag: its CHANGELOG.md section is dated, and no image yet. The image prints the tag's version,
+#               or git describe's on other pushes.
 #   test        the tests, the snapshot tests among them (the public-domain books from their saved pages,
 #               bench/regress/pages/, against their baselines)
 #   regression  the full regression (docs/DESIGN.md §4.10): every book with a public scan read from its PDF on 2 CPUs,
 #               line finding and cutting included, which the saved pages can't show, against the last release in
 #               bench/releases/. More letters or words wrong in a scored book fails it; a slowdown is only reported
 #               (GitHub's processors vary too much to compare speed).
-#   release     on a pushed vX.Y.Z tag (make tag V=x.y.z, then git push origin main vX.Y.Z), after test and
+#   release     on a pushed vX.Y.Z tag (make tag V=x.y.z, then git push origin vX.Y.Z), after test and
 #               regression passed on it: the image, the GitHub Release (its notes: the version's CHANGELOG.md section,
 #               the numbers, the image; ocr-bench.json attached), then the numbers kept on main as
 #               bench/releases/vX.Y.Z.json, the next release's to compare with.
-#   untag       on a tag whose checks failed: the tag deleted again, so no tag is left without its release.
 name: CI
 
 on:
@@ -34,8 +34,12 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the tags, for git describe
       - name: No PDFs, EPUBs, scans or input/output files are committed
         # .gitignore keeps books out, but not a forced add or a renamed folder: this repository is public.
         run: |
@@ -48,6 +52,12 @@ jobs:
       - name: The tag can be released (pyproject.toml's version, its CHANGELOG.md section, no image yet)
         if: startsWith(github.ref, 'refs/tags/v')
         run: tools/release check "${GITHUB_REF_NAME#v}"
+      - id: version
+        name: The version the image prints (the tag's, else git describe's)
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then v=${GITHUB_REF_NAME#v}; else v=$(git describe --tags --match 'v[0-9]*' | sed 's/^v//'); fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "rtlbook $v"
       - uses: docker/setup-buildx-action@v4
       - name: Build the image (linux/amd64, the core target other projects deploy)
         uses: docker/build-push-action@v7
@@ -57,6 +67,7 @@ jobs:
           target: core
           platforms: linux/amd64
           tags: rtlbook:dev
+          build-args: RTLBOOK_VERSION=${{ steps.version.outputs.version }}
           outputs: type=docker,dest=${{ runner.temp }}/image.tar
           cache-from: type=gha,scope=rtlbook
           cache-to: type=gha,mode=max,scope=rtlbook
@@ -76,12 +87,13 @@ jobs:
           name: image
           path: ${{ runner.temp }}
       - run: docker load -i "$RUNNER_TEMP/image.tar"
-      - name: The version the CLI prints is pyproject.toml's
+      - name: The version the CLI prints is the build's
+        env:
+          WANT: ${{ needs.build.outputs.version }}
         run: |
-          want=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)
           got=$(docker run --rm rtlbook:dev version)
-          echo "pyproject.toml $want, rtlbook version $got"
-          [ "$want" = "$got" ]
+          echo "built as $WANT, rtlbook version $got"
+          [ "$WANT" = "$got" ]
       - name: Tests, the snapshot tests among them
         run: docker run --rm -v "$PWD":/app -w /app --entrypoint python rtlbook:dev -m pytest -q -p no:cacheprovider tests
 
@@ -114,7 +126,7 @@ jobs:
           if-no-files-found: ignore
 
   release:
-    needs: [test, regression]
+    needs: [build, test, regression]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
@@ -148,6 +160,7 @@ jobs:
           target: core
           platforms: linux/amd64
           push: true
+          build-args: RTLBOOK_VERSION=${{ needs.build.outputs.version }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=rtlbook

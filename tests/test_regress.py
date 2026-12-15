@@ -168,6 +168,9 @@ def test_the_releases_results_are_read_oldest_first_up_to_a_version(tmp_path):
     for v in ("0.18.0", "0.9.1", "0.18.10", "0.19.0"):
         (tmp_path / f"v{v}.json").write_text(json.dumps({"version": v}))
     assert [r["version"] for r in rg.release_results(tmp_path, upto="0.18.10")] == ["0.9.1", "0.18.0", "0.18.10"]
+    # a build between releases (git describe's version) and one outside the image
+    assert [r["version"] for r in rg.release_results(tmp_path, upto="0.18.0-3-gabc1234")] == ["0.9.1", "0.18.0"]
+    assert len(rg.release_results(tmp_path, upto="dev")) == 4
 
 
 def test_the_full_regression_reads_every_book_with_a_public_scan_and_adds_them_up():

@@ -401,6 +401,8 @@ def release_results(folder: Path, upto: str | None = None) -> list[dict]:
     """The releases' full-regression results kept in the repository (bench/releases/vX.Y.Z.json), oldest first; only
     versions up to `upto` when given (a release never finds its own: it refuses to start if it's there)."""
     key = lambda v: tuple(int(x) for x in v.split("."))
+    m = re.match(r"\d+\.\d+\.\d+", upto or "")
+    upto = m.group() if m else None  # git describe's 0.18.3-2-gabc1234 is after 0.18.3; "dev": every release
     found = []
     for path in folder.glob("v*.json") if folder.is_dir() else []:
         v = path.stem[1:]

@@ -88,6 +88,9 @@ RUN cd /tmp && combine_tessdata -u /opt/tessdata/fas.traineddata fas. >/dev/null
     && LC_ALL=C sort -u words.txt > /opt/words/words.txt && rm -f /tmp/fas.* /tmp/words.txt
 COPY --from=venv /opt/venv /opt/venv
 COPY --from=venv /app /app
+# The version rtlbook prints: the tag's in a release, else git describe's (make build, CI); last, so it costs no rebuild
+ARG RTLBOOK_VERSION=dev
+ENV RTLBOOK_VERSION=$RTLBOOK_VERSION
 WORKDIR /work
 ENTRYPOINT ["rtlbook"]
 CMD ["--help"]
