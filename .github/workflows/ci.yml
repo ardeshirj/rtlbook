@@ -162,15 +162,3 @@ jobs:
       - name: The numbers kept on main (bench/releases/), the next release's to compare with
         run: tools/release keep "${GITHUB_REF_NAME#v}" output/ocr-bench.json
 
-  untag:
-    needs: [build, test, regression]
-    if: failure() && startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-      - name: The tag deleted again (its checks failed; nothing was published)
-        run: |
-          git push origin ":refs/tags/$GITHUB_REF_NAME"
-          echo "::error title=Not released::$GITHUB_REF_NAME's checks failed, so the tag was deleted. Fix it, then make tag again."

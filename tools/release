@@ -6,7 +6,7 @@
 #                                    section dated, one commit "rtlbook 0.6.0", and the tag (the note, the commits
 #                                    since the last tag). It doesn't push: git push origin main v0.6.0. CI then builds,
 #                                    tests and runs the full regression on the tag, and only if both pass publishes the
-#                                    image and the Release; if they fail, CI deletes the tag again (.github/workflows/ci.yml).
+#                                    image and the Release (.github/workflows/ci.yml).
 #   tools/release bump 0.6.0         (make bump V=0.6.0)  the version in pyproject.toml, src/rtlbook/__init__.py and
 #                                    uv.lock (tag does it)
 #   tools/release github [X.Y.Z]     (make github-release) a GitHub Release for a pushed tag, its notes the version's
@@ -145,7 +145,7 @@ tag)
     if [ -n "$last" ]; then echo "Since $last:"; git log --format='- %s' "$last..HEAD"; fi
   } | git tag -a "$t" -F -
   echo "Tagged $t on $(git rev-parse --short HEAD). Check it with git show $t, then release it: git push origin main $t"
-  echo "CI builds, tests and runs the full regression on it, then publishes; if a check fails, it deletes the tag."
+  echo "CI builds, tests and runs the full regression on it, then publishes only if every check passes."
   ;;
 check)
   # A pushed tag can be released: it is pyproject.toml's version (and __init__.py's, uv.lock's), its CHANGELOG.md

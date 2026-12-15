@@ -24,8 +24,8 @@ Where things are: `README.md` (usage, how to release), `docs/DESIGN.md` (the eng
   (`output/regress/report.html`) before `make regress SAVE=1`. The snapshot tests (`make test`, CI) run it from the
   saved pages in `bench/regress/pages/`: after an OCR change, `make regress-pages` too, in the same commit. The
   full regression (the books with public scans, from their PDFs) runs in CI on every push, more letters or words wrong
-  failing it; a release (`make tag`, then the tag pushed) runs it again on the tag before anything is published, and a
-  failed check deletes the tag (a slowdown only reported, as GitHub's processors vary); each release's numbers are kept in `bench/releases/`.
+  failing it; a release (`make tag`, then the tag pushed) runs it again on the tag and publishes only if it
+  passes (a slowdown only reported, as GitHub's processors vary); each release's numbers are kept in `bench/releases/`.
 - **Saved pages** (`bench/regress/pages/`) are book text in this public repo: only public-domain books, checked before
   every commit that adds or changes one. Its PDF is in `input/public-domain/` (never `input/test/`); the author died
   70+ years ago, and so did every editor, translator or annotator whose text is on the saved pages (leave a later

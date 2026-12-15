@@ -142,7 +142,7 @@ stage runs only if the ones before it passed. Every push runs the first three; a
 4. **release,** on a version tag only: the image and the GitHub Release, then the regression's numbers kept on main
    as `bench/releases/vX.Y.Z.json`.
 
-On a tag, a failed check publishes nothing and CI deletes the tag again: fix it and tag again.
+On a tag, a failed check publishes nothing: fix it and release the next version.
 
 ## Folders
 
@@ -247,7 +247,7 @@ release's notes), commit it, then:
 ```bash
 make tag V=0.6.0 NOTE="What changed"   # NOTE is optional
 git show v0.6.0                        # check it
-git push origin main v0.6.0            # CI releases it, or deletes the tag if a check fails
+git push origin main v0.6.0            # CI releases it if every check passes
 ```
 
 `make tag` (`tools/release`, as in FarsiEPUB's projects) checks it's on main, up to date with GitHub's, with nothing
@@ -258,8 +258,8 @@ checked"): the build, then the tests and the full regression (docs/DESIGN.md §4
 in `bench/releases/`, on the tagged commit. Only if both pass does it publish the image
 `ghcr.io/ardeshirj/rtlbook:v0.6.0` (the `core` target, linux/amd64) and the GitHub Release (this section, the numbers,
 the image's `name:tag@digest`, `ocr-bench.json` attached), then commit the numbers to main as
-`bench/releases/v0.6.0.json`, the next release's to compare with. If a check fails, nothing is published and CI deletes
-the tag again: fix the cause, then `make tag` again (the version commit stays; tag it once fixed). If only the Release's
+`bench/releases/v0.6.0.json`, the next release's to compare with. If a check fails, nothing is published and the tag
+stays unreleased: fix the cause, then release the next version. If only the Release's
 step failed, `make github-release V=0.6.0` makes it by hand. The first push of the image makes a private package: set it
 to public once, in the package's settings on GitHub.
 

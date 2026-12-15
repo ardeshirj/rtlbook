@@ -7,8 +7,8 @@ When the version changes is at the end, under "Versions and releases"; how to re
 ## 0.18.3 (unreleased)
 - **Released like FarsiEPUB's other projects again: `make tag V=x.y.z`, then `git push origin main vX.Y.Z`.** The
   pushed tag runs CI's pipeline (build, then the tests and the full regression), and only if both pass are the image
-  and the Release published; a failed check deletes the tag again. The regression's numbers are then committed to
-  main (`bench/releases/`). `make release`, its dry run and CI's "Run workflow" with a version are gone.
+  and the Release published; as there, a failed tag stays unreleased. The regression's numbers are then committed
+  to main (`bench/releases/`). `make release`, its dry run and CI's "Run workflow" with a version are gone.
 - **A slowdown no longer stops a release; it's reported,** as on a push: GitHub's runners gave four processor models
   in one day (1.27 to 3.08 s a page for the same code), so speed was rarely comparable. Accuracy still stops a
   release.
