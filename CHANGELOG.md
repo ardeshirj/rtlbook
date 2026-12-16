@@ -19,7 +19,9 @@ When the version changes is at the end, under "Versions and releases"; how to re
   each entry matches; empty text leaves the line out. A corrected line is taken as checked, like a set's line (no
   joined words split, no punctuation repaired), while the lines beside it are repaired as before. An entry matching
   no line, or two, or a line already corrected, stops the run, named by page and box; a line now read differently
-  from `was` is still corrected and counted. Not with `--lines`; lines the engine lost can't be added.
+  from `was` is still corrected and counted. `"heading": true` in an entry makes its line a heading that starts a
+  section (a story's title in ordinary type, which isn't found as one); its text may be the engine's own. Not with
+  `--lines`; lines the engine lost can't be added.
   `report.json` has the file's SHA-256 and the counts (`corrections`). The regression, the snapshot tests and the
   scorecard never take one.
 - **`rtlbook lines` no longer cuts one line as two** where a word in it was found but read as nothing: the hole it

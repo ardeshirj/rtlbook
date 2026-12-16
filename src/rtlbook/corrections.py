@@ -1,8 +1,11 @@
 """A person's corrections of lines the engine read (`convert --corrections FILE`, DESIGN.md §4.11): a JSON list of
 {"page": the PDF's page, "bbox": the line's box as in work/pages/NNNN.json, "text": the right text, "was": the
-engine's reading that was corrected (optional)}. Each entry replaces the text of the one line whose box it matches
+engine's reading that was corrected (optional), "heading": true for a line that is a chapter's or a story's title
+(optional)}. Each entry replaces the text of the one line whose box it matches
 (MATCH, the rule a set's checked lines are carried over by); empty text leaves the line out. A corrected line is
-checked text, as a set's line is (model.Line.checked), and has no confidence: it is sure. Lines the engine lost
+checked text, as a set's line is (model.Line.checked), and has no confidence: it is sure. A heading entry makes
+its line a heading as an edition's chapter line is (model.Line.heading; its text may be the engine's own, `text` the
+same as `was`): a paragraph of its own that starts a section, never taken for a running head. Lines the engine lost
 can't be put in.
 
 A file that doesn't fit the pages is refused whole, every problem named: an entry matching no line or more than one,
@@ -19,7 +22,7 @@ from pathlib import Path
 from rtlbook.model import Page
 
 MATCH = 0.5  # an entry is a line's when their boxes overlap this much (intersection over union; lines.carry_over's)
-KEYS = {"page", "bbox", "text", "was"}
+KEYS = {"page", "bbox", "text", "was", "heading"}
 
 
 class CorrectionError(ValueError):
@@ -40,10 +43,14 @@ def load(path: Path) -> tuple[list[dict], str]:
         ok = (isinstance(e, dict) and set(e) <= KEYS and isinstance(e.get("page"), int)
               and not isinstance(e.get("page"), bool) and isinstance(e.get("text"), str)
               and isinstance(e.get("bbox"), list) and len(e["bbox"]) == 4 and all(map(number, e["bbox"]))
-              and isinstance(e.get("was", ""), str))
+              and isinstance(e.get("was", ""), str) and isinstance(e.get("heading", False), bool))
         if not ok:
             raise CorrectionError(f"{path}: entry {n} isn't {{page: number, bbox: [x0, y0, x1, y1], text: string, "
-                                  f"was: string (optional)}}: {json.dumps(e, ensure_ascii=False)[:200]}")
+                                  f"was: string (optional), heading: true or false (optional)}}: "
+                                  f"{json.dumps(e, ensure_ascii=False)[:200]}")
+        if e.get("heading") and not e["text"].strip():
+            raise CorrectionError(f"{path}: entry {n} is a heading without text (empty text drops a line): "
+                                  f"{json.dumps(e, ensure_ascii=False)[:200]}")
     return entries, hashlib.sha256(data).hexdigest()
 
 
@@ -57,7 +64,8 @@ def _overlap(a, b) -> float:
 
 def apply(pages: list[Page], entries: list[dict]) -> dict[str, int]:
     """Correct the pages' lines in place, before anything is made of them (layout, furniture, notes, paragraphs):
-    how many entries were applied, how many of their lines read differently from `was`, how many lines were dropped.
+    how many entries were applied, how many of their lines read differently from `was`, how many lines were dropped,
+    how many were made headings.
     CorrectionError, and no line changed, when an entry doesn't match exactly one line of its own."""
     by_number = {p.number: p for p in pages}
     problems, taken, matched = [], set(), []
@@ -78,12 +86,15 @@ def apply(pages: list[Page], entries: list[dict]) -> dict[str, int]:
             matched.append((page, hits[0], e))
     if problems:
         raise CorrectionError(f"{len(problems)} of {len(entries)} corrections don't fit the pages: " + "; ".join(problems))
-    differ = dropped = 0
+    differ = dropped = headings = 0
     for page, ln, e in matched:
         differ += "was" in e and ln.text.strip() != e["was"].strip()
         if e["text"].strip():
             ln.text, ln.conf, ln.checked = e["text"].strip(), None, True
+            if e.get("heading"):
+                ln.heading = True
+                headings += 1
         else:
             page.lines = [other for other in page.lines if other is not ln]
             dropped += 1
-    return {"applied": len(matched), "differ_from_was": differ, "dropped": dropped}
+    return {"applied": len(matched), "differ_from_was": differ, "dropped": dropped, "headings": headings}

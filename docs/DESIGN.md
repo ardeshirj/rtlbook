@@ -572,6 +572,10 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   matches no line or more than one, when two entries match one line, or when its page isn't among those converted:
   a correction that silently did nothing would leave the error in a published book. `was`, the reading that was
   corrected, is optional: a line read differently now (another engine version) is still corrected, and counted.
+  `"heading": true` (optional; not with empty text, which is refused) makes the line a heading, as an edition's
+  chapter line is with `--lines` (`Line.heading`): a paragraph of its own that starts a section and is never taken
+  for a running head; its text may be the engine's own. It is how a story's title in ordinary type becomes a chapter:
+  layout doesn't find it, and it joined the paragraph beside it (§4.4).
   Lines the engine lost can't be put in. They are applied after the page cache and before anything is made of the
   lines (layout, running heads, notes, paragraphs), so `work/pages` stays the engine's reading and a run with another
   file needs no OCR. A corrected line has no confidence (it is sure: no rule that drops junk read with little
@@ -580,7 +584,7 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   the uncorrected lines beside it are repaired as ever; within a paragraph a checked line's « » and parentheses are
   counted and never changed. The steps a set's line gets still run (letters, half-spaces, marks closed up, digits).
   Not with `--lines`. `report.json` has the file's SHA-256, the entries applied, those whose line read differently
-  from `was`, and the lines dropped (`corrections`). The regression, the snapshot tests and the scorecard never take
+  from `was`, the lines dropped and the headings made (`corrections`). The regression, the snapshot tests and the scorecard never take
   a corrections file: baselines and release records are the engine's own output, and a test holds it.
 - **Covers:** a cover is the page's largest image, or, when that covers less than most of the area all its images
   cover (a scan stored in strips), that whole area cut from the page rendered in colour. It is the package's cover

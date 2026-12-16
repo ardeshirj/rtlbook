@@ -82,7 +82,7 @@ def test_a_corrected_line_is_set_as_a_sets_line_beside_lines_still_repaired(tmp_
     assert text.count(REPAIRED) == 2 and epub.count(REPAIRED) == 2  # the misread lines beside it, repaired
     assert MISREAD not in text and "رادیدم" not in text
     assert report["corrections"] == {"sha256": hashlib.sha256(fixes.read_bytes()).hexdigest(), "applied": 1,
-                                     "differ_from_was": 0, "dropped": 0}
+                                     "differ_from_was": 0, "dropped": 0, "headings": 0}
     assert report["joined_words_split"] == 2
 
     read = _scan(tmp_path / "read", second=checked)  # the same text as the engine's own reading: repaired
@@ -138,7 +138,9 @@ def test_an_entry_matching_no_line_stops_the_conversion(tmp_path):
 def test_a_file_of_another_shape_and_a_set_with_corrections_are_refused_before_the_ocr(tmp_path):
     scan = _scan(tmp_path / "scan")
     for bad in ({"page": 1}, [{"page": 1, "bbox": [1, 2, 3], "text": "x"}], [{"page": "1", "bbox": [1, 2, 3, 4], "text": "x"}],
-                [{"page": 1, "bbox": [1, 2, 3, 4], "text": "x", "wsa": "y"}], [{"page": 1, "bbox": [1, 2, 3, 4]}]):
+                [{"page": 1, "bbox": [1, 2, 3, 4], "text": "x", "wsa": "y"}], [{"page": 1, "bbox": [1, 2, 3, 4]}],
+                [{"page": 1, "bbox": [1, 2, 3, 4], "text": "x", "heading": "yes"}],  # true or false only
+                [{"page": 1, "bbox": [1, 2, 3, 4], "text": " ", "heading": True}]):  # a heading without text
         with pytest.raises(conversion.ConvertError, match="--corrections"):
             conversion.run(conversion.Settings(scan, tmp_path / "b.epub", tmp_path / "w", corrections=_file(tmp_path, bad)))
     (tmp_path / "corrections.json").write_text("not json", "utf-8")
@@ -162,7 +164,7 @@ def test_a_corrected_line_is_sure_and_checked():
     assert "نشان" not in " ".join(p.text for p in build_paragraphs(page(junk())))
     pages = page(junk())
     done = corrections.apply(pages, [{"page": 1, "bbox": [300, 100, 900, 160], "text": "نشانِ کتابخانه"}])
-    assert done == {"applied": 1, "differ_from_was": 0, "dropped": 0}
+    assert done == {"applied": 1, "differ_from_was": 0, "dropped": 0, "headings": 0}
     assert pages[0].lines[0].conf is None and pages[0].lines[0].checked
     assert "نشانِ کتابخانه" in " ".join(p.text for p in build_paragraphs(pages))
 
@@ -171,6 +173,34 @@ def test_a_corrected_line_is_sure_and_checked():
     corrections.apply(pages, [{"page": 1, "bbox": [300, 680, 1700, 740], "text": "گفت» که می‌رود و"}])
     text = build_paragraphs(pages)[0].text
     assert text.startswith("او آمد، و نشست و گفت» که می‌رود و")
+
+
+def test_an_entry_makes_its_line_a_heading_that_starts_a_section(tmp_path):
+    """Two stories, each title in ordinary type, sunk on its story's first page, the text right under it: read as it
+    is, a title joins its story's first paragraph. Marked as headings (the text the engine's own, the same as
+    `was`), each is a paragraph of its own and starts a section of the EPUB."""
+    settings = cache_key(OcrSettings(reader=reader_for("auto", "scan")))
+    body = lambda n: [Line(f"این سطر شمارهٔ {i} از داستان {n} است که ادامه دارد و تمام نمی‌شود تا",
+                           (300, 1100 + 80 * i, 1700, 1160 + 80 * i), 95.0) for i in range(12)]
+    scan, titles = tmp_path / "scan", {1: "داستان باران", 2: "داستان آفتاب"}
+    (scan / "pages").mkdir(parents=True)
+    for n, title in titles.items():
+        page = Page(n, "ocr", 2000, 3000, [Line(title, (800, 1000, 1200, 1060), 95.0), *body(n)], settings=settings)
+        (scan / "pages" / f"{n:04d}.json").write_text(rg._page_json(page.to_dict()), "utf-8")
+    (scan / "source.json").write_text(json.dumps({
+        "name": "b", "pdf": "b.pdf", "pages": None, "page_count": 2, "digest": "0" * 64,
+        "kinds": [{"number": n, "kind": "scan", "dpi": 300} for n in titles]}), "utf-8")
+
+    plain, text, _ = _convert(tmp_path, "plain", source=scan)
+    assert plain["headings"] == 0 and "داستان باران این سطر" in text  # the title, glued to the story
+
+    fixes = _file(tmp_path, [{"page": n, "bbox": [800, 1000, 1200, 1060], "text": t, "was": t, "heading": True}
+                             for n, t in titles.items()])
+    report, text, epub = _convert(tmp_path, "fixed", source=scan, corrections=fixes)
+    assert report["corrections"]["headings"] == 2 and report["corrections"]["differ_from_was"] == 0
+    assert report["headings"] == 2 and report["sections"] == 2
+    assert "## داستان باران\n\n" in text and "## داستان آفتاب\n\n" in text
+    assert epub.count("<h2") == 2  # each title a heading in the EPUB
 
 
 def test_a_page_is_cached_and_saved_without_the_mark():

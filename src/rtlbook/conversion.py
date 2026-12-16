@@ -234,8 +234,8 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
         except corrections.CorrectionError as e:
             raise ConvertError(f"--corrections {s.corrections}: {e}")
         on_event("message", text=f"Corrections from {s.corrections.name}: {corrected['applied']} applied "
-                 f"({corrected['dropped']} dropping its line, {corrected['differ_from_was']} on a line read differently "
-                 "from its 'was')", style=None)
+                 f"({corrected['dropped']} dropping its line, {corrected['headings']} making it a heading, "
+                 f"{corrected['differ_from_was']} on a line read differently from its 'was')", style=None)
     slivers, note_pages = book.lay_out(page_results)
     write_pages_txt(work, page_results)
 
