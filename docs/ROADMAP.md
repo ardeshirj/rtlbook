@@ -229,7 +229,7 @@ holding up (DESIGN.md §3).
 ## 5. Later
 - Typewritten books (none found yet).
 - Arabic, Urdu and Hebrew, as configuration where possible. Each adds public-domain books to the regression check
-  (their saved pages in `bench/regress/pages/`, about 0.5 MB of text a book). Move that folder to other storage (its
+  (their saved pages in `bench/regress/<book>/pages/`, about 0.5 MB of text a book). Move those to other storage (its
   own repository, Git LFS, or a release asset CI downloads) once the repository passes ~100 MB or the check needs page
   images; until then plain git keeps a refresh's diff readable line by line.
   - **Arabic, first trial (2026-12-11):** Gibran's دمعة وابتسامة (New York 1914, ~170 dpi Naskh), 20 pages

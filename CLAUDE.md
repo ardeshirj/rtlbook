@@ -22,18 +22,21 @@ Where things are: `README.md` (usage, how to release), `docs/DESIGN.md` (the eng
 - **Measure OCR or text changes** with `rtlbook eval` and `tests/test_ground_truth.py`; keep or beat the baselines in
   `tests/data/*/README.md`. Run `make regress` before and after: every changed paragraph is looked at
   (`output/regress/report.html`) before `make regress SAVE=1`. The snapshot tests (`make test`, CI) run it from the
-  saved pages in `bench/regress/pages/`: after an OCR change, `make regress-pages` too, in the same commit. The
+  saved pages in `bench/regress/<book>/`: after an OCR change, `make regress-pages` too, in the same commit. The
   full regression (the books with public scans, from their PDFs) runs in CI on every push, more letters or words wrong
   failing it (a slowdown only reported, as GitHub's processors vary); a release runs it again on its tag (below).
-- **Saved pages** (`bench/regress/pages/`) are book text in this public repo: only public-domain books, checked before
-  every commit that adds or changes one. Its PDF is in `input/public-domain/` (never `input/test/`); the author died
-  70+ years ago, and so did every editor, translator or annotator whose text is on the saved pages (leave a later
-  edition's notes or index out by the page range in `bench/regress-books.json`); a reprint or plain retyping adds
-  nothing new; it's recorded in `input/BOOKS.md` and has its row, with the reason, in that folder's `README.md`. If
-  any of it is unknown, ask. Only what `make regress-pages` wrote: no PDFs, images or edits by hand.
+- **A regression book** is one folder, `bench/regress/<book>/` (`bench/regress/README.md` says what is kept where): nothing of
+  a book goes anywhere else in git.
+- **Saved pages** (`bench/regress/<book>/pages/`) and a book's checked text (`reference.txt` there) are book text in
+  this public repo: only public-domain books, checked before every commit that adds or changes one. Its PDF is in
+  `input/public-domain/` (never `input/test/`); the author died 70+ years ago, and so did every editor, translator or
+  annotator whose text is on the saved pages (leave a later edition's notes or index out by the page range in its
+  `book.json`); a reprint or plain retyping adds nothing new; it's recorded in `input/BOOKS.md` and has its row, with
+  the reason, in `bench/regress/README.md`. If any of it is unknown, ask. Only what `make regress-pages` wrote: no
+  PDFs, images or edits by hand.
 - **A regression book's scan** is fetched from FarsiEPUB's copy of it, named by its SHA-256 (`url` and `sha256` in
-  `bench/regress-books.json`; `source`, where it came from, is a record and never fetched; DESIGN.md 4.10). A new
-  book there gets all three; the copy is put there from FarsiEPUB's repository, before the list names it.
+  its `book.json`; `source`, where it came from, is a record and never fetched; DESIGN.md 4.10). A new book gets all
+  three; the copy is put there from FarsiEPUB's repository, before its `book.json` names it.
 - Experiments go in `output/poc/<NN>-<name>/` (git-ignored); keep outcomes, with numbers, in `DESIGN.md` or
   `LESSONS.md`, never citing those folders.
 - `DESIGN.md` holds only the built (or dropped) engine; plans go in `ROADMAP.md` and move to `DESIGN.md` when shipped.

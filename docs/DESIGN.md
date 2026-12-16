@@ -243,7 +243,7 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   page's foot rule found again (`_with_foot`, §4.4). Each reader and finder names itself with its version, without loading a model
   (`named`), for report.json's `lines_found_by` and `read_by` and the cache key. A pure refactor: the same lines and
   text, so `OCR_REVISION` stayed; the cache key names the finder only when it isn't the default one, so the pages
-  cached and saved before it (`bench/regress/pages/`) still match. `--reader page` uses no finder (Tesseract finds
+  cached and saved before it (`bench/regress/<book>/pages/`) still match. `--reader page` uses no finder (Tesseract finds
   and reads in one call), so its key never names one.
 - **ParisaOCR reads a scan's lines** (2026-10-16, `--reader auto`; `--scan-reader tesseract` for Tesseract on scans
   only, exported PDFs keeping the whole-page call; `--reader tesseract` cuts every PDF's lines): ParisaOCR's
@@ -471,9 +471,12 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   footnote's, matched in order; a note's mark stays in its paragraph's text (`[^N]`), so a moved mark is a change. It
   fails while anything differs; `output/regress/report.html` shows each changed paragraph beside the baseline's (whose
   text stays in `output/regress/baseline/`, never in git), and `make regress SAVE=1` accepts the run. Books:
-  public-domain ones in `bench/regress-books.json`, baselines in `bench/regress/` (counts and fingerprints only);
-  modern ones in `input/regress-books.json`, baselines local; a book whose PDF isn't here is skipped. A book with a
-  person-checked text (`reference`: a file in `bench/regress/references/`, or an EPUB's address, fetched once into
+  public-domain ones a folder each, `bench/regress/<book>/` (2026-12-15; before, a list, `bench/regress-books.json`,
+  and a folder for each kind of data): `book.json` (its PDF, pages, scan and checked text), `baseline.json` (counts
+  and fingerprints only), its saved pages, and `reference.txt` when it has a checked text, so all that is kept of a
+  book is read, added and removed in one place (`bench/regress/README.md`); modern ones listed in
+  `input/regress-books.json`, baselines local; a book whose PDF isn't here is skipped. A book with a
+  person-checked text (`reference`: the file in its folder, or an EPUB's address, fetched once into
   `input/references/`) is also scored, letters and words wrong, when its paragraphs change, and fails if either gets
   worse: *Buried Alive* 1963 pp. 9–126, 0.46% and 8.8% (mostly spacing and the edition's own titles). Its first run, on
   0.14.1's output, found the couplet work's side effects on all seven books, which led to 0.16.0's fixes. Its checked
@@ -482,7 +485,7 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   from; each checked against the scan by a person). On it 0.19.0 has 0.59% of letters wrong, not the 0.44% it had on
   the edition without them, where its lost lines were in neither text.
 - **Snapshot tests** (2026-12-14, `tests/test_snapshots.py`, in `make test` and CI, about 25 s): the public-domain
-  books' pages as read from their PDFs are kept in `bench/regress/pages/` (536 pages of six books, 3.7 MB of JSON, a
+  books' pages as read from their PDFs are kept in their folders, `bench/regress/<book>/pages/` (536 pages of six books, 3.7 MB of JSON, a
   text line to a line so a diff reads line by line; public domain only, CLAUDE.md), with each PDF's page count, kinds
   and digest (`source.json`). `convert` takes such a folder in place of the PDF (refusing pages read with other OCR
   settings) and each book must give its baseline, so nothing unaccepted is pushed; from the saved pages they give
@@ -491,7 +494,7 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   and an engine change, its pages and baselines are one commit; one folder to move out later.
 - **The full regression, in each release** (2026-12-14): the OCR itself, which the snapshot tests can't see, read as
   a server would, line finding and cutting included, which the saved pages hold already done: on every book with a
-  scan to fetch (its address and checksum in `bench/regress-books.json`): *Buried Alive* 1963, *The Blind Owl* 1936
+  scan to fetch (its address and checksum in its `book.json`): *Buried Alive* 1963, *The Blind Owl* 1936
   and, since 2026-12-15, *Stray Dog* 1963 and *Three Drops of Blood* 1962. **Fetched from a copy of our own**
   (2026-12-15): the baselines are fingerprints of these exact files, so one deleted, moved or overwritten at its
   source would end every comparison with the past. Each book's `url` is FarsiEPUB's copy,
@@ -503,7 +506,7 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   is scored (Buried Alive); the others are measured, and how many paragraphs changed from their baseline is reported,
   not failed: a person judges those, as with `make regress`. Each book is decided alone, and all of them reported as
   one total (errors summed, seconds over all pages) for reading only: a total can hide one book's loss behind
-  another's gain. `regress --bench FILE --fetch` downloads each book's scan (`bench/regress-books.json` gives
+  another's gain. `regress --bench FILE --fetch` downloads each book's scan (its `book.json` gives
   its address and SHA-256; *Buried Alive* 1963, 17.6 MB), checks a checked text fetched from an address against its
   pinned SHA-256 (`reference_sha256`: a corrected text would shift the counts, so it stops the run until
   re-baselined; one in the repository needs no pin), reads it in a fresh work folder and writes `ocr-bench.json`: letters and words wrong, seconds a page,
