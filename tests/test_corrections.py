@@ -82,7 +82,7 @@ def test_a_corrected_line_is_set_as_a_sets_line_beside_lines_still_repaired(tmp_
     assert text.count(REPAIRED) == 2 and epub.count(REPAIRED) == 2  # the misread lines beside it, repaired
     assert MISREAD not in text and "رادیدم" not in text
     assert report["corrections"] == {"sha256": hashlib.sha256(fixes.read_bytes()).hexdigest(), "applied": 1,
-                                     "differ_from_was": 0, "dropped": 0, "headings": 0}
+                                     "differ_from_was": 0, "dropped": 0, "headings": 0, "added": 0}
     assert report["joined_words_split"] == 2
 
     read = _scan(tmp_path / "read", second=checked)  # the same text as the engine's own reading: repaired
@@ -140,7 +140,10 @@ def test_a_file_of_another_shape_and_a_set_with_corrections_are_refused_before_t
     for bad in ({"page": 1}, [{"page": 1, "bbox": [1, 2, 3], "text": "x"}], [{"page": "1", "bbox": [1, 2, 3, 4], "text": "x"}],
                 [{"page": 1, "bbox": [1, 2, 3, 4], "text": "x", "wsa": "y"}], [{"page": 1, "bbox": [1, 2, 3, 4]}],
                 [{"page": 1, "bbox": [1, 2, 3, 4], "text": "x", "heading": "yes"}],  # true or false only
-                [{"page": 1, "bbox": [1, 2, 3, 4], "text": " ", "heading": True}]):  # a heading without text
+                [{"page": 1, "bbox": [1, 2, 3, 4], "text": " ", "heading": True}],  # a heading without text
+                [{"page": 1, "bbox": [1, 2, 3, 4], "text": "x", "add": 1}],
+                [{"page": 1, "bbox": [1, 2, 3, 4], "text": "", "add": True}],  # a line added needs text
+                [{"page": 1, "bbox": [1, 2, 3, 4], "text": "x", "was": "y", "add": True}]):  # and had no reading
         with pytest.raises(conversion.ConvertError, match="--corrections"):
             conversion.run(conversion.Settings(scan, tmp_path / "b.epub", tmp_path / "w", corrections=_file(tmp_path, bad)))
     (tmp_path / "corrections.json").write_text("not json", "utf-8")
@@ -164,7 +167,7 @@ def test_a_corrected_line_is_sure_and_checked():
     assert "نشان" not in " ".join(p.text for p in build_paragraphs(page(junk())))
     pages = page(junk())
     done = corrections.apply(pages, [{"page": 1, "bbox": [300, 100, 900, 160], "text": "نشانِ کتابخانه"}])
-    assert done == {"applied": 1, "differ_from_was": 0, "dropped": 0, "headings": 0}
+    assert done == {"applied": 1, "differ_from_was": 0, "dropped": 0, "headings": 0, "added": 0}
     assert pages[0].lines[0].conf is None and pages[0].lines[0].checked
     assert "نشانِ کتابخانه" in " ".join(p.text for p in build_paragraphs(pages))
 
@@ -201,6 +204,49 @@ def test_an_entry_makes_its_line_a_heading_that_starts_a_section(tmp_path):
     assert report["headings"] == 2 and report["sections"] == 2
     assert "## داستان باران\n\n" in text and "## داستان آفتاب\n\n" in text
     assert epub.count("<h2") == 2  # each title a heading in the EPUB
+
+
+def test_a_line_is_added_where_none_was_found(tmp_path):
+    """A story's title alone on its page, which the engine found no line on, and a heading the print doesn't have
+    above a page's first line: each added by an entry with its box, in its place by reading order. Without `add`
+    the same entry matches no line; over a found line it is refused, the line named."""
+    settings = cache_key(OcrSettings(reader=reader_for("auto", "scan")))
+    body = lambda n: [Line(f"این سطر شمارهٔ {i} از داستان {n} است که ادامه دارد و تمام نمی‌شود تا",
+                           (300, 400 + 80 * i, 1700, 460 + 80 * i), 95.0) for i in range(12)]
+    scan = tmp_path / "scan"
+    (scan / "pages").mkdir(parents=True)
+    for n, lines in ((1, body(1)), (2, []), (3, body(3))):  # page 2: nothing found on it
+        page = Page(n, "ocr", 2000, 3000, lines, settings=settings)
+        (scan / "pages" / f"{n:04d}.json").write_text(rg._page_json(page.to_dict()), "utf-8")
+    (scan / "source.json").write_text(json.dumps({
+        "name": "b", "pdf": "b.pdf", "pages": None, "page_count": 3, "digest": "0" * 64,
+        "kinds": [{"number": n, "kind": "scan", "dpi": 300} for n in (1, 2, 3)]}), "utf-8")
+    saved = (scan / "pages" / "0002.json").read_text("utf-8")
+    entries = [{"page": 3, "bbox": [800, 1500, 1200, 1560], "text": "پایان", "add": True},  # after page 3's text
+               {"page": 2, "bbox": [800, 1400, 1200, 1460], "text": "داستان دوم", "heading": True, "add": True},
+               {"page": 1, "bbox": [800, 200, 1200, 260], "text": "داستان اول", "heading": True, "add": True}]
+    report, text, epub = _convert(tmp_path, "added", source=scan, corrections=_file(tmp_path, entries))
+    assert report["corrections"]["added"] == 3 and report["corrections"]["applied"] == 3
+    assert report["corrections"]["headings"] == 2 and report["headings"] == 2 and report["sections"] == 2
+    paras = [p for p in text.split("\n\n") if p]
+    assert paras[0] == "## داستان اول" and "داستان ۱" in paras[1]  # above the page's first line
+    assert paras.index("## داستان دوم") == max(i for i, p in enumerate(paras) if "داستان ۱" in p) + 1
+    assert paras[-1].endswith("پایان") and epub.count("<h2") == 2
+    assert (scan / "pages" / "0002.json").read_text("utf-8") == saved  # the saved page is still the engine's
+
+    pages = [Page(1, "ocr", 2000, 3000, body(1)), Page(2, "ocr", 2000, 3000, [])]
+    with pytest.raises(corrections.CorrectionError) as e:
+        corrections.apply(pages, [
+            {"page": 2, "bbox": [800, 1400, 1200, 1460], "text": "داستان دوم"},  # no `add`: there is no line
+            {"page": 1, "bbox": [800, 455, 1200, 475], "text": "روی خط", "add": True},  # touches the first line
+            {"page": 2, "bbox": [800, 1400, 1200, 1460], "text": "داستان دوم", "add": True},
+            {"page": 2, "bbox": [900, 1450, 1300, 1500], "text": "باز همان‌جا", "add": True},  # over the one added
+            {"page": 9, "bbox": [800, 1400, 1200, 1460], "text": "صفحهٔ دیگر", "add": True}])
+    message = str(e.value)
+    assert "4 of 5" in message and "page 2, box [800, 1400, 1200, 1460]: matches no line" in message
+    assert "adds a line over the found line at [300, 400, 1700, 460]" in message
+    assert "adds a line over the one added at [800, 1400, 1200, 1460]" in message and "page 9" in message
+    assert len(pages[0].lines) == 12 and pages[1].lines == []  # nothing changed
 
 
 def test_a_page_is_cached_and_saved_without_the_mark():

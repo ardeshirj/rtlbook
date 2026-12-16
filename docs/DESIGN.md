@@ -576,7 +576,13 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   chapter line is with `--lines` (`Line.heading`): a paragraph of its own that starts a section and is never taken
   for a running head; its text may be the engine's own. It is how a story's title in ordinary type becomes a chapter:
   layout doesn't find it, and it joined the paragraph beside it (§4.4).
-  Lines the engine lost can't be put in. They are applied after the page cache and before anything is made of the
+  `"add": true` (2026-12-16; first ruled out, then needed: a story's title alone on a page where the layout found
+  no line, a first story the printing gives no title) puts a new checked line at the entry's box, where the engine
+  found none; it takes its place by reading order like any line. It needs text and takes no `was`. Its box may not
+  touch a found line's, nor another added line's, at all, and the line it touches is named: the person draws the box
+  in the blank it fills, so any overlap means the line is there already, to be corrected, and the half-overlap that
+  matches an entry to its line would let a found line be set twice. An entry without `add` still fails where there
+  is no line. They are applied after the page cache and before anything is made of the
   lines (layout, running heads, notes, paragraphs), so `work/pages` stays the engine's reading and a run with another
   file needs no OCR. A corrected line has no confidence (it is sure: no rule that drops junk read with little
   confidence takes it) and is checked text, exactly as a set's line: `Line.checked`, which is what turns the
@@ -584,7 +590,7 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   the uncorrected lines beside it are repaired as ever; within a paragraph a checked line's « » and parentheses are
   counted and never changed. The steps a set's line gets still run (letters, half-spaces, marks closed up, digits).
   Not with `--lines`. `report.json` has the file's SHA-256, the entries applied, those whose line read differently
-  from `was`, the lines dropped and the headings made (`corrections`). The regression, the snapshot tests and the scorecard never take
+  from `was`, the lines dropped, the headings made and the lines added (`corrections`). The regression, the snapshot tests and the scorecard never take
   a corrections file: baselines and release records are the engine's own output, and a test holds it.
 - **Covers:** a cover is the page's largest image, or, when that covers less than most of the area all its images
   cover (a scan stored in strips), that whole area cut from the page rendered in colour. It is the package's cover
