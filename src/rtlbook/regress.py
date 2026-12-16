@@ -17,8 +17,9 @@ domain only, checked first, CLAUDE.md). Everything after the OCR is then checked
 (tests/test_snapshots.py); a change to the OCR itself only by `make regress` here, from the PDFs, after which the
 pages are saved again (`make regress-pages`). Pages read with other OCR settings than the engine's are refused.
 
-A book whose text a person has checked names it as its `reference`: an EPUB's address (a FarsiEPUB library book at
-level `checked`, fetched once into input/references/) or a local path. Its output is then also scored against
+A book whose text a person has checked names it as its `reference`: a local path (a public-domain book's, kept in
+bench/regress/references/) or an EPUB's address (a FarsiEPUB library book at level `checked`, fetched once into
+input/references/). Its output is then also scored against
 it, letters and words wrong, so a change is seen to make the text more or less right, not only different. Only the
 scores are kept in the baseline, never the text.
 """
@@ -400,7 +401,9 @@ def release_results(folder: Path, upto: str | None = None) -> list[dict]:
 
 def check(now: dict, releases: list[dict]) -> tuple[list[str], list[str], list[str]]:
     """The full regression's verdict on ocr-bench.json's books: (failures, slower, notes). Failures: more letters or
-    words wrong than the last release (the newest of `releases`, oldest first), else than the book's baseline. Slower:
+    words wrong than the last release (the newest of `releases`, oldest first), else than the book's baseline; than
+    the baseline also when the last release scored the book against another checked text (its `reference`), which a
+    note says: errors are compared like for like. Slower:
     a page more than SLOWER times the last release's seconds, or peak memory more than SLOWER times its, or more than
     DRIFT times the drift reference's (the last release whose slowdown was accepted, else the first); compared only on
     the same processor, which a note says otherwise. A slowdown stops a release unless it is accepted."""
@@ -410,6 +413,10 @@ def check(now: dict, releases: list[dict]) -> tuple[list[str], list[str], list[s
     for name, b in now["books"].items():
         prev = (last or {}).get("books", {}).get(name)
         was = (prev or {}).get("score")
+        if was is not None and prev.get("reference") != b.get("reference"):
+            notes.append(f"{name}: its checked text changed since {last.get('version')} ({prev.get('reference')} -> "
+                         f"{b.get('reference')}): errors compared with its baseline")
+            was = None
         if was is None:
             base = Book(name, Path(b["pdf"]))
             was = json.loads(base.baseline.read_text("utf-8")).get("score") if base.baseline.exists() else None

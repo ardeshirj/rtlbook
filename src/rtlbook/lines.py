@@ -15,7 +15,7 @@ import re
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from rtlbook import __version__, ocr, pdf, preprocess
+from rtlbook import __version__, finders, ocr, pdf, preprocess
 from rtlbook.suggest import Lexicon, normalize
 from rtlbook.text import normalize_text, persian_digits
 
@@ -144,7 +144,8 @@ def prepare(pdf_path: Path, pages_spec: str, split: str, out: Path, common: Path
             checked = [t for t in p.read_text(encoding="utf-8").splitlines() if t.strip()]
         found = 0
         segments = []  # keep marks without letters (- « *) so the crop includes them; drop parts with no letters
-        for line in ocr.ocr_words(preprocess.prepare(img), lang, psm):
+        # Tesseract's lines with those its layout lost (finders.raw_lines, as convert finds them; no foot rule retry)
+        for line in finders.raw_lines(lambda im, p: ocr.ocr_words(im, lang, p or psm), preprocess.prepare(img)):
             segments += [part for part in split_at_gaps(line) if any(WORD_CHARS.search(w.text) for w in part)]
         for words in segments:
             if max(w.y1 for w in words) - min(w.y0 for w in words) < MIN_LINE_H:

@@ -172,6 +172,12 @@ def test_the_full_regression_stops_on_more_errors_and_on_a_slowdown_on_the_same_
     (tmp_path / "saved").mkdir()
     (tmp_path / "saved" / "a.json").write_text(json.dumps({"score": {"char_errors": 400, "word_errors": 2000}}))
     assert rg.check(run(rec(400, 2001)), [])[0] == ["a: more words wrong, 2000 -> 2001"]
+    # the checked text changed since the last release: compared with the baseline, said so
+    old_text = run({**rec(390, 1990), "reference": "https://example.org/a.epub"}, version="0.19.0")
+    now = run({**rec(410, 2000), "reference": "tests/data/a/reference.txt"})
+    failures, _, notes = rg.check(now, [old_text])
+    assert failures == ["a: more letters wrong, 400 -> 410"] and any("checked text changed" in x for x in notes)
+    assert rg.check(run({**rec(395, 1995), "reference": "tests/data/a/reference.txt"}), [old_text])[0] == []
 
 
 def test_the_releases_results_are_read_oldest_first_up_to_a_version(tmp_path):

@@ -3,7 +3,7 @@
  "route": "ocr",
  "width": 2197,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[303, 358, 1900, 365], [296, 458, 1900, 466]],
  "lines": [
@@ -17,6 +17,7 @@
   {"text": "میخندند ، نمی‌دانند که من بیشتر به آنها میخندم من از خودم و", "bbox": [351, 1173, 1855, 1259], "conf": 98.0, "heading": false, "id": null},
   {"text": "از همه خواننده این مزخرفها بیزارم .", "bbox": [1020, 1303, 1852, 1368], "conf": 93.0, "heading": false, "id": null},
   {"text": "این یادداشتها با یک دسته ورق در کشو میز او بود . ولیکن", "bbox": [350, 1402, 1703, 1484], "conf": 100.0, "heading": false, "id": null},
+  {"text": "خود او در تحتخواب افتاده نفس کشیدن از یادش رفته بود .", "bbox": [559, 1525, 1855, 1592], "conf": 95.0, "heading": false, "id": null},
   {"text": "پاریس ۱۱ اسفند ماه ۱۳۰۸", "bbox": [510, 1618, 1060, 1682], "conf": 100.0, "heading": false, "id": null},
   {"text": "شگه", "bbox": [1037, 2149, 1198, 2310], "conf": 0.0, "heading": false, "id": null}
  ],

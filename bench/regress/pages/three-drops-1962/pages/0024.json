@@ -3,7 +3,7 @@
  "route": "ocr",
  "width": 2161,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[295, 351, 1866, 358], [295, 450, 1866, 458]],
  "lines": [
@@ -28,7 +28,8 @@
   {"text": "به چشمش نیامده بود و روی شقیقه هایش موی سفید پیدا شده بود", "bbox": [345, 2413, 1828, 2478], "conf": 100.0, "heading": false, "id": null},
   {"text": "یک بسته سیگار رو برویش بود وپی در پی از آن میکشید .", "bbox": [612, 2518, 1833, 2603], "conf": 100.0, "heading": false, "id": null},
   {"text": "اولین بار بود که همایون در مسئله مرگ غور و تفکر می کرد ،", "bbox": [349, 2632, 1680, 2712], "conf": 100.0, "heading": false, "id": null},
-  {"text": "ولی فکرش بجائی نمی‌رسید . هیچ عقیده و فرضی نمیتوانست او را", "bbox": [351, 2751, 1834, 2839], "conf": 98.0, "heading": false, "id": null}
+  {"text": "ولی فکرش بجائی نمی‌رسید . هیچ عقیده و فرضی نمیتوانست او را", "bbox": [351, 2751, 1834, 2839], "conf": 98.0, "heading": false, "id": null},
+  {"text": "قانع بکند .", "bbox": [1581, 2863, 1834, 2950], "conf": 97.0, "heading": false, "id": null}
  ],
  "notes": []
 }

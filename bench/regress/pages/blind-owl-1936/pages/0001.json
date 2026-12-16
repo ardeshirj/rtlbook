@@ -3,10 +3,13 @@
  "route": "ocr",
  "width": 2480,
  "height": 3507,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [],
  "lines": [
+  {"text": "مرا)گرون رامخ", "bbox": [1036, 531, 1714, 734], "conf": 0.0, "heading": false, "id": null},
+  {"text": "NMOIODO", "bbox": [1036, 1113, 1707, 1358], "conf": 0.0, "heading": false, "id": null},
+  {"text": ")", "bbox": [1137, 1361, 1669, 1585], "conf": 0.0, "heading": false, "id": null},
   {"text": "بمبی - ۱۳۱۵", "bbox": [1083, 2522, 1667, 2679], "conf": 5.0, "heading": false, "id": null}
  ],
  "notes": []

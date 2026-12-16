@@ -3,7 +3,7 @@
  "route": "ocr",
  "width": 2080,
  "height": 2955,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[521, 458, 1847, 463], [524, 2267, 1861, 2274]],
  "lines": [
@@ -14,6 +14,7 @@
   {"text": "یکی را از ملوک مرضی هایل بود که اعادت ذکر آن ناکردن اولی", "bbox": [559, 931, 1709, 1005], "conf": 100.0, "heading": false, "id": null},
   {"text": "طایفه حکمای یونان متفق شدند که مرین دردرا دوائی نیست مگر زهره", "bbox": [566, 1022, 1836, 1100], "conf": 100.0, "heading": false, "id": null},
   {"text": "آدمی بچندین صفت موصوف بفرمود طلب کردن دهقان پسری یافتند برآن", "bbox": [567, 1108, 1834, 1194], "conf": 100.0, "heading": false, "id": null},
+  {"text": "صورت ۲که حکیمان گفته بودند پدرش را و مادرش را بخواند و", "bbox": [698, 1216, 1837, 1287], "conf": 100.0, "heading": false, "id": null},
   {"text": "نسعمم", "bbox": [566, 1254, 675, 1271], "conf": 0.0, "heading": false, "id": null},
   {"text": "بیکران خشنود گردانیدند۳ وقاضی ۴ فتوی داد که خون یکی از رعیت ریختن", "bbox": [567, 1310, 1837, 1384], "conf": 95.0, "heading": false, "id": null},
   {"text": "سلامت پادشه را روا باشد جلاًّد قصد کرد پسر سرسوی آسمان بر آورد۶", "bbox": [572, 1407, 1838, 1476], "conf": 81.0, "heading": false, "id": null},
@@ -28,8 +29,7 @@
   {"text": "تمیهییییتاییتیحیتیتتتیتمییمتهوهیفلا", "bbox": [524, 2262, 1861, 2279], "conf": 0.0, "heading": false, "id": null},
   {"text": "- ۱ -ص ، دشمنان . ۲ - صفت ۳- کرد، گردانید .۴- و قاضی", "bbox": [533, 2278, 1852, 2345], "conf": 0.0, "heading": false, "id": null},
   {"text": "نیز ۵ -ا سلامت نفس . ۶ - ص : کرد ،۷ ص : دنیابخون .", "bbox": [619, 2365, 1793, 2423], "conf": 0.0, "heading": false, "id": null},
-  {"text": "تمب۹م", "bbox": [1452, 2460, 1688, 2477], "conf": 0.0, "heading": false, "id": null},
-  {"text": "ی ی جزبا", "bbox": [571, 2449, 1200, 2478], "conf": 0.0, "heading": false, "id": null},
+  {"text": "گشتنم۹ه با -", "bbox": [571, 2449, 1688, 2478], "conf": 0.0, "heading": false, "id": null},
   {"text": "۸ = بکشتنم . ۹ ، می.", "bbox": [1404, 2459, 1793, 2501], "conf": 0.0, "heading": false, "id": null}
  ],
  "notes": []

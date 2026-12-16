@@ -3,7 +3,7 @@
  "route": "ocr",
  "width": 2161,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [],
  "lines": [
@@ -20,7 +20,8 @@
   {"text": ".چال ...................................", "bbox": [344, 2477, 1817, 2556], "conf": 0.0, "heading": false, "id": null},
   {"text": "هی که سش را کشت .....", "bbox": [345, 2616, 1819, 2691], "conf": 0.0, "heading": false, "id": null},
   {"text": "مجلل", "bbox": [1696, 2763, 1819, 2825], "conf": 100.0, "heading": false, "id": null},
-  {"text": ".......م..........ی.........یت..", "bbox": [346, 2775, 1101, 2825], "conf": 0.0, "heading": false, "id": null}
+  {"text": ".......م..........ی.........یت..", "bbox": [346, 2775, 1101, 2825], "conf": 0.0, "heading": false, "id": null},
+  {"text": ".چ .................................", "bbox": [348, 2874, 1818, 2947], "conf": 0.0, "heading": false, "id": null}
  ],
  "notes": []
 }

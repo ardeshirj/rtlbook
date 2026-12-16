@@ -3,7 +3,7 @@
  "route": "ocr",
  "width": 2480,
  "height": 3509,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "page", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "tesseract 5.3.0 fas, whole pages", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "page", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "tesseract 5.3.0 fas, whole pages", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [],
  "lines": [
@@ -24,6 +24,7 @@
   {"text": "خوب. من پیرهن سیاهم را می‌پوشم. چراعباس که چشمش لوچه. بهش «عباس لوچ»", "bbox": [377, 1681, 1960, 1740], "conf": 89.5, "heading": false, "id": null},
   {"text": "نمی‌گند؟ گوادرات... گو- واد-رات... گو- وادرات- فردا روزنامه... پیرهن سیاهم- فردا...", "bbox": [453, 1772, 2106, 1837], "conf": 85.3, "heading": false, "id": null},
   {"text": "تیر ماه ۱۳۲۵", "bbox": [1087, 2076, 1405, 2173], "conf": 73.4, "heading": false, "id": null},
+  {"text": "دایان", "bbox": [1190, 2422, 1291, 2488], "conf": 61.0, "heading": false, "id": null},
   {"text": "ان", "bbox": [1279, 2488, 1289, 2497], "conf": 58.5, "heading": false, "id": null},
   {"text": "ط0ع .102 قطن اجه 9 سوه 3", "bbox": [963, 3310, 1594, 3348], "conf": 28.3, "heading": false, "id": null},
   {"text": "1۱", "bbox": [1259, 3360, 1295, 3387], "conf": 77.4, "heading": false, "id": null}

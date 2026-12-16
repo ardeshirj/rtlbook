@@ -3,10 +3,11 @@
  "route": "ocr",
  "width": 2197,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[295, 359, 1900, 365], [295, 460, 1901, 467]],
  "lines": [
+  {"text": "آتش‌پرست۶۹", "bbox": [313, 358, 1889, 467], "conf": 45.0, "heading": false, "id": null},
   {"text": "- یک چیزی بیادم انداختی ؛ یک روز در ایران برایم پیش", "bbox": [340, 520, 1706, 600], "conf": 99.0, "heading": false, "id": null},
   {"text": "آمد غریبی روی داد . تا کنون به هیچکس حتی به رفیقم کست", "bbox": [343, 612, 1853, 707], "conf": 100.0, "heading": false, "id": null},
   {"text": "هم که با من بود نگفتم ترسیدم بمن بخندد . میدانی که من", "bbox": [341, 726, 1854, 821], "conf": 100.0, "heading": false, "id": null},

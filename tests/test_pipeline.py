@@ -133,7 +133,8 @@ def test_a_container_s_cpu_quota_sets_the_pages_read_side_by_side(tmp_path, monk
 
 def test_a_page_is_read_through_a_finder_registered_in_the_slot(monkeypatch):
     """The finder slot: a finder made up here gives two lines (and a speck, dropped); each is cut out and read by the
-    line reader (with its padding, the page's edge cutting it), the finder named in the cache key and report.json."""
+    line reader (with LINE_PAD, the page's edge cutting it, or the finder's own `pad`), the finder named in the cache
+    key and report.json; it gets the page binarized and as it was."""
     from PIL import Image
 
     import rtlbook.pipeline as pl
@@ -144,7 +145,8 @@ def test_a_page_is_read_through_a_finder_registered_in_the_slot(monkeypatch):
 
         def __init__(self, lang, psm): pass
 
-        def find(self, image, rule):
+        def find(self, image, rule, gray=None):
+            seen.append((image, gray))
             return [finders.FoundLine((10, 10, 200, 50)), finders.FoundLine((10, 60, 20, 62)),
                     finders.FoundLine((10, 100, 300, 140), ((150, 100, 300, 140), (10, 100, 140, 140)))]
 
@@ -161,21 +163,26 @@ def test_a_page_is_read_through_a_finder_registered_in_the_slot(monkeypatch):
     settings = pl.OcrSettings(reader="sizes", finder="boxes")
     key = pl.cache_key(settings)
     assert key["finder"] == "boxes" and key["lines_found_by"] == "boxes 1.0" and key["read_by"] == "sizes"
-    page = Image.new("L", (400, 200), 255)
-    lines = pl.read_lines(page, page, key)
+    gray, binarized, seen = Image.new("L", (400, 200), 255), Image.new("L", (400, 200), 255), []
+    lines = pl.read_lines(gray, binarized, key)
     assert [(ln.text, ln.bbox) for ln in lines] == [("212x56", (10, 10, 200, 50)), ("312x56", (10, 100, 300, 140))]
+    assert seen[0][0] is binarized and seen[0][1] is gray  # the finder sees both pages; a detector, the unbinarized
+
+    Boxes.pad = (0, 0)  # a finder's own margin around a cut line (its boxes already grown): none here
+    monkeypatch.setattr(pl, "_FINDERS", {})
+    assert [ln.text for ln in pl.read_lines(gray, binarized, key)] == ["190x40", "290x40"]
 
 
 def test_the_default_finder_keeps_the_cache_keys_of_before(monkeypatch):
-    """Pages cached and saved before the finder slot (v0.19.0) still match: the default finder adds no key, and the
-    engine's names come out as they did."""
+    """The default finder adds no key to the cache's, and the engine's names come out as they did before the finder
+    slot (v0.19.0); only the OCR's revision changed since (2: the lines Tesseract's layout lost found again)."""
     import rtlbook.pipeline as pl
     from rtlbook import ocr, readers
 
     monkeypatch.setattr(ocr, "tesseract_version", lambda: "tesseract 5.3.0")
     monkeypatch.setattr(ocr, "models_digest", lambda lang: "7bad54865291")
     monkeypatch.setattr(readers.ParisaOCR, "model_name", classmethod(lambda cls, folder=None: cls.NAME))
-    before = {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": True, "crop": 0.0, "revision": 1,
+    before = {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": True, "crop": 0.0, "revision": 2,
               "lines_found_by": "tesseract 5.3.0 fas", "tesseract_models": "7bad54865291"}
     assert pl.cache_key(pl.OcrSettings()) == {**before, "reader": "page",
                                                "read_by": "tesseract 5.3.0 fas, whole pages"}

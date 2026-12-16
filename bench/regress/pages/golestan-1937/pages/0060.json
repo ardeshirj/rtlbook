@@ -3,10 +3,11 @@
  "route": "ocr",
  "width": 2080,
  "height": 2955,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[294, 405, 1663, 413], [306, 2279, 1670, 2284]],
  "lines": [
+  {"text": "- ۴باب اول", "bbox": [350, 337, 1070, 399], "conf": 77.0, "heading": false, "id": null},
   {"text": "کنار گرفت و نعمت بی اندازه بخشید و آزاد کرد و گویند هم در آن هفته", "bbox": [339, 461, 1635, 541], "conf": 99.0, "heading": false, "id": null},
   {"text": "شفا بافت .", "bbox": [1425, 572, 1623, 612], "conf": 71.0, "heading": false, "id": null},
   {"text": "همچنان در فکر آن بیتم که گفت", "bbox": [1027, 655, 1621, 732], "conf": 99.0, "heading": false, "id": null},

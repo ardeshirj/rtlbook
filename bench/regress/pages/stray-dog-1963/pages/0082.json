@@ -3,7 +3,7 @@
  "route": "ocr",
  "width": 2173,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[346, 359, 1823, 365], [351, 457, 1827, 463]],
  "lines": [
@@ -21,6 +21,7 @@
   {"text": "را پس زد. گوشهٔ حریری که جلو دهن مومیائی واقع شده بود", "bbox": [367, 1690, 1811, 1786], "conf": 98.0, "heading": false, "id": null},
   {"text": "جویده و مثل اینکه آلوده بخون خشک شده بود . گوشت صورت", "bbox": [367, 1810, 1811, 1890], "conf": 100.0, "heading": false, "id": null},
   {"text": "باستخوان چسبیده بود و چشمهایش بحالت وحشت انگیز", "bbox": [511, 1927, 1805, 2009], "conf": 100.0, "heading": false, "id": null},
+  {"text": "هی -", "bbox": [364, 1971, 476, 2012], "conf": 88.0, "heading": false, "id": null},
   {"text": "درخشید . و ار نرملتفت شد دید یک لوله فلزی مانند دعا که بحلقهٔ", "bbox": [368, 2057, 1810, 2130], "conf": 100.0, "heading": false, "id": null},
   {"text": "سیمی وصل شده بود روی سینهٔ مومیائی بحالت موقت آویخته بود .", "bbox": [370, 2174, 1812, 2251], "conf": 97.0, "heading": false, "id": null},
   {"text": "دکتر وارنر لوله را از سیم جدا کرد ، همینکه باز نمود دو ورق", "bbox": [368, 2291, 1811, 2384], "conf": 99.0, "heading": false, "id": null},

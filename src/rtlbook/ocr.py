@@ -42,8 +42,13 @@ def models_digest(lang: str) -> str:
 
 
 def ocr_lines(image: Image.Image, lang: str, psm: int = 3) -> list[Line]:
+    return lines_of(split_columns(ocr_words(image, lang, psm)))
+
+
+def lines_of(parts: list[list[Word]]) -> list[Line]:
+    """Lines of read words: their text, box and mean confidence."""
     lines = []
-    for part in split_columns(ocr_words(image, lang, psm)):
+    for part in parts:
         text = " ".join(wd.text for wd in part)
         conf = sum(wd.conf for wd in part) / len(part)
         box = (min(wd.x0 for wd in part), min(wd.y0 for wd in part), max(wd.x1 for wd in part), max(wd.y1 for wd in part))

@@ -73,13 +73,15 @@ def _in_stretch(nums: set[int]) -> bool:
 
 
 def _outermost(page: Page) -> list[Line]:
-    """The page's top and bottom lines (not headings): where its running head and foot are, however deep its
-    margins (a scan's text block sits lower on some pages than _in_margin's zone allows)."""
-    lines = [ln for ln in page.lines if not ln.heading]
-    if not lines:
+    """The lines of the page's top and bottom rows (not headings): where its running head and foot are, however deep
+    its margins (a scan's text block sits lower on some pages than _in_margin's zone allows). A row: a head can share
+    it with the page number and the chapter's name (Golestan, 1937), set a little higher."""
+    from rtlbook.layout import rows
+
+    found = rows([ln for ln in page.lines if not ln.heading])
+    if not found:
         return []
-    top, bottom = min(lines, key=lambda l: l.bbox[1]), max(lines, key=lambda l: l.bbox[3])
-    return [top] if top is bottom else [top, bottom]
+    return found[0] if len(found) == 1 else found[0] + found[-1]
 
 
 def running_headers(pages: list[Page], min_share: float = 0.2) -> set[str]:

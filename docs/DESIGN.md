@@ -128,6 +128,26 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   line heights (the rule had been twice the height). Masnavi, 8 pages: 59 lines split before, 164 now; Bustan 112, now
   164; three prose scans and two typed books, about 3,000 lines: no split before or after. The footnote scorecard is
   unchanged but for one more mark after its word (26 of 30), whole pages and the exported PDF the same.
+- **Lines Tesseract's layout lost** (2026-12-15, `finders._with_missed`): on some pages its layout finds no line at all
+  in a row of clean print, in every page mode (3, 4, 6 and 11, with or without binarizing or a resolution given), and
+  cropped otherwise the page gives the line back: a paragraph's short last line, a whole line, a story's title, a
+  running head, a couplet. Every row of ink on the binarized page that no found line's box covers (each box taken 0.3 of
+  the page's usual line height further above and below, for the dots and tails it leaves out; only between the found
+  lines' left and right ends, so a scan's dark edge doesn't count), 0.5 to 2.5 line heights high and at least one wide,
+  is cut out alone, within the text's column and with the other lines taken out, and its lines are found there: as a
+  column of lines, else as one line, else (`--psm 13`) as one raw line with no layout (on some clean lines every layout
+  mode finds nothing, even alone with a wide margin), its box clipped to its ink and cut into words where the ink has
+  gaps of 0.3 line heights. A line found there is at least 0.5 line heights high (a speck found alone is none: the next
+  mode is tried) and wider than high (not a scan's edge). Pieces of one row are joined into one line; the column split
+  comes after (a lost couplet's halves found apart as its neighbours'). Both routes, a scan's lines for the reader and
+  an exported PDF's whole pages, and the line set cutter (`rtlbook lines`, `finders.raw_lines`, before its own split at
+  gaps). A cost of 0.01–0.02 s a page, and the reading of the lines found. Charand-o Parand (1962), pages 5–141 against
+  Wikisource's proofread text: runs of 4 words or more missing 26 → 8 (225 → 37 words; 6 of the 8 are words joined or
+  split, not lost), letters wrong 2.41% → 1.81%. The regression books, every change looked at: 262 lines found again in
+  all nine (Bustan 175, its couplets' halves; Golestan its heads, headings and couplets; Buried Alive a chapter's last
+  line and a story's title), 4 of them not print, all in the handwritten Blind Owl (its drawn title page; the tops of a
+  line whose box Tesseract cut short). Buried Alive's checked text lacked six of those lines, lost in the output it was
+  checked from; with them added (§4.10) it scores 0.59% → 0.46% of letters wrong.
 - **Slivers and specks** (2026-12-11, `layout.drop_slivers`): a "line" under 40% of the book's usual line height
   (the tails of a line's letters, found as a line of their own) or narrower than that height (a piece of an
   ornamental frame, a smudge), read with confidence under 30, is dropped where it lies between the rows of text (no
@@ -194,7 +214,10 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   pages or more each within 4 pages of the one before. Such a line is removed at a page's top or bottom or in the
   margin zone; a chapter's title in big type on its first page, the same words as its head, stays. Golestan: 67 heads
   left in the text before, 3 now (two short chapters' heads, read on 2 pages each); typed novels and the
-  ground-truth books unchanged, except a site banner removed once more in two of them.
+  ground-truth books unchanged, except a site banner removed once more in two of them. A page's top and bottom are its whole top and bottom rows
+  (`furniture._outermost`, 2026-12-15): the head shares its row with the page number and the chapter's name, set a
+  little higher, and once Tesseract's lost lines were found again (above) the head was no longer the topmost line and
+  stayed in the text; Golestan: 2 heads left in the text, 4 before.
 
 ### 4.5 OCR engines and accuracy
 - **Built:** Tesseract 5 with `tessdata_best` (`fas`). About 1–2 s per page per core for an exported PDF.
@@ -211,10 +234,13 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   line read as nothing. An exported PDF gains nothing from cut lines (0.52% either way), so `auto` reads its whole
   pages in one call (`--reader page`). The reader joins the cache key.
 - **The finder slot** (2026-12-15, `--finder`, default `tesseract`): what finds the lines a line reader reads is
-  pluggable as the reader is. A finder (`finders.Finder`) gives a binarized page's lines, each a box and, where it
-  has them, its words' boxes; `finders.FINDERS` registers them. Tesseract's is the layout analysis above with its own
-  repairs: lines split at column gaps (`ocr.split_columns`) and the lines under a page's foot rule found again
-  (`finders._with_foot`, §4.4). Each reader and finder names itself with its version, without loading a model
+  pluggable as the reader is. A finder (`finders.Finder`) gives a binarized page's lines (it gets the page before
+  binarizing too, for a detector trained on page images), each a box and, where it has them, its words' boxes, split
+  at column gaps (`finders.columns`, `ocr.split_columns`: a finder giving only boxes gives a row's pieces as its
+  words); its `pad` is the margin cut around a line for reading (Tesseract's: `LINE_PAD`); `finders.FINDERS`
+  registers them. Tesseract's is the layout analysis above with its own repairs (`finders.find_words`, also an
+  exported PDF's whole-page route): the lines it lost found again (`_with_missed`), the split, and the lines under a
+  page's foot rule found again (`_with_foot`, §4.4). Each reader and finder names itself with its version, without loading a model
   (`named`), for report.json's `lines_found_by` and `read_by` and the cache key. A pure refactor: the same lines and
   text, so `OCR_REVISION` stayed; the cache key names the finder only when it isn't the default one, so the pages
   cached and saved before it (`bench/regress/pages/`) still match. `--reader page` uses no finder (Tesseract finds
@@ -447,10 +473,14 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   text stays in `output/regress/baseline/`, never in git), and `make regress SAVE=1` accepts the run. Books:
   public-domain ones in `bench/regress-books.json`, baselines in `bench/regress/` (counts and fingerprints only);
   modern ones in `input/regress-books.json`, baselines local; a book whose PDF isn't here is skipped. A book with a
-  person-checked text (`reference`: a FarsiEPUB library EPUB, fetched once into `input/references/`) is also
-  scored, letters and words wrong, when its paragraphs change, and fails if either gets worse: *Buried Alive* 1963
-  pp. 9–126 (1,399 checked lines), 0.44% and 8.8% (mostly spacing and the edition's own titles). Its first run, on
-  0.14.1's output, found the couplet work's side effects on all seven books, which led to 0.16.0's fixes.
+  person-checked text (`reference`: a file in `bench/regress/references/`, or an EPUB's address, fetched once into
+  `input/references/`) is also scored, letters and words wrong, when its paragraphs change, and fails if either gets
+  worse: *Buried Alive* 1963 pp. 9–126, 0.46% and 8.8% (mostly spacing and the edition's own titles). Its first run, on
+  0.14.1's output, found the couplet work's side effects on all seven books, which led to 0.16.0's fixes. Its checked
+  text (2026-12-15) is kept here, not fetched, so the regression depends on no published book: FarsiEPUB's checked
+  edition with six body lines added that it lacked (Tesseract's layout had lost them in the output it was checked
+  from; each checked against the scan by a person). On it 0.19.0 has 0.59% of letters wrong, not the 0.44% it had on
+  the edition without them, where its lost lines were in neither text.
 - **Snapshot tests** (2026-12-14, `tests/test_snapshots.py`, in `make test` and CI, about 25 s): the public-domain
   books' pages as read from their PDFs are kept in `bench/regress/pages/` (536 pages of six books, 3.7 MB of JSON, a
   text line to a line so a diff reads line by line; public domain only, CLAUDE.md), with each PDF's page count, kinds
@@ -474,12 +504,13 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   not failed: a person judges those, as with `make regress`. Each book is decided alone, and all of them reported as
   one total (errors summed, seconds over all pages) for reading only: a total can hide one book's loss behind
   another's gain. `regress --bench FILE --fetch` downloads each book's scan (`bench/regress-books.json` gives
-  its address and SHA-256; *Buried Alive* 1963, 17.6 MB), checks its checked text against its
+  its address and SHA-256; *Buried Alive* 1963, 17.6 MB), checks a checked text fetched from an address against its
   pinned SHA-256 (`reference_sha256`: a corrected text would shift the counts, so it stops the run until
-  re-baselined), reads it in a fresh work folder and writes `ocr-bench.json`: letters and words wrong, seconds a page,
+  re-baselined; one in the repository needs no pin), reads it in a fresh work folder and writes `ocr-bench.json`: letters and words wrong, seconds a page,
   peak memory, mean confidence, pages below 80, the processor. `--previous bench/releases` compares it with the
-  releases' results kept in the repository (`vX.Y.Z.json`; before the first, the book's baseline). More letters or
-  words wrong (counts, the pages and checked text being the same) fails it. A page 30% slower, or 30% more memory,
+  releases' results kept in the repository (`vX.Y.Z.json`; before the first, the book's baseline; and the baseline
+  when the last release scored the book against another checked text, which a note says: like for like). More letters
+  or words wrong (counts, the pages and checked text being the same) fails it. A page 30% slower, or 30% more memory,
   than the last release, or 50% more than the drift reference (the first release measured, or the last whose
   slowdown was accepted), is reported, only on the same processor: GitHub's runners differ (in one day four models,
   1.27 to 3.08 s a page for the same code) and vary by 10–20% on one. On another processor speed isn't compared,

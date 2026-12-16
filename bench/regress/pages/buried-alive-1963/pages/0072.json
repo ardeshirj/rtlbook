@@ -3,10 +3,11 @@
  "route": "ocr",
  "width": 2197,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[303, 355, 1894, 365], [303, 456, 1894, 466]],
  "lines": [
+  {"text": "آبجی خانم۷۵", "bbox": [324, 355, 1881, 466], "conf": 96.0, "heading": false, "id": null},
   {"text": "خواهند کرد . وقتی ماه محرم و صفر میآمد هنگام جولان و", "bbox": [353, 501, 1846, 587], "conf": 100.0, "heading": false, "id": null},
   {"text": "خود نمائی آبجی خانم میرسید ، در هیچ روضه خوانی نبود که او", "bbox": [351, 616, 1848, 709], "conf": 99.0, "heading": false, "id": null},
   {"text": "در بالای مجلس نباشد . در تعزیه ها از یکساعت پیش از ظهر برای", "bbox": [350, 735, 1849, 818], "conf": 99.0, "heading": false, "id": null},
@@ -27,7 +28,8 @@
   {"text": "آن یک تسبیح دراز که رنگ سیاه آن از بسکه گردانیده بودند", "bbox": [356, 2396, 1854, 2491], "conf": 100.0, "heading": false, "id": null},
   {"text": "زرد شده بود در دستش می‌گرفت و صلوات میفرستاد . حالا همه", "bbox": [359, 2508, 1854, 2594], "conf": 97.0, "heading": false, "id": null},
   {"text": "آرزویش این بود که هر طوری شده یک سفر به کربلا برود و در", "bbox": [360, 2618, 1852, 2706], "conf": 100.0, "heading": false, "id": null},
-  {"text": "آنجا مجاور بشود .", "bbox": [1424, 2731, 1854, 2813], "conf": 100.0, "heading": false, "id": null}
+  {"text": "آنجا مجاور بشود .", "bbox": [1424, 2731, 1854, 2813], "conf": 100.0, "heading": false, "id": null},
+  {"text": "ولی خواهرش در این قسمت هیچ توجه مخصوصی ظاهر", "bbox": [362, 2869, 1707, 2941], "conf": 99.0, "heading": false, "id": null}
  ],
  "notes": []
 }

@@ -3,7 +3,7 @@
  "route": "ocr",
  "width": 2161,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[286, 352, 1873, 359], [288, 448, 1876, 455]],
  "lines": [
@@ -11,6 +11,7 @@
   {"text": "احمد باو خیره نگاه می کرد . ربابه باز گفت :", "bbox": [696, 487, 1671, 572], "conf": 100.0, "heading": false, "id": null},
   {"text": "« من ارسی نوهایم را با یک النگو که ننم بمن داده بود، رویش", "bbox": [340, 605, 1675, 703], "conf": 97.0, "heading": false, "id": null},
   {"text": "سه تا نگین دارد ، آنها را هم پیچیده ام . زمستانها تو ارسی میدوزی،", "bbox": [342, 715, 1824, 804], "conf": 100.0, "heading": false, "id": null},
+  {"text": "همچین نیست !»", "bbox": [1484, 860, 1825, 917], "conf": 95.0, "heading": false, "id": null},
   {"text": "احمد با سراشاره کرد آری .", "bbox": [1094, 956, 1673, 1032], "conf": 100.0, "heading": false, "id": null},
   {"text": "«تو زن دهاتی‌هم می‌گیری؟»", "bbox": [1089, 1074, 1677, 1165], "conf": 96.0, "heading": false, "id": null},
   {"text": "احمد بطرز مخصوصی باوخیره مینگریست. ربابه این تغییرحالت", "bbox": [340, 1191, 1676, 1275], "conf": 98.0, "heading": false, "id": null},

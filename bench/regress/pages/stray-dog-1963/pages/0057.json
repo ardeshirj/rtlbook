@@ -3,10 +3,11 @@
  "route": "ocr",
  "width": 2173,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[351, 354, 1803, 359], [351, 450, 1805, 455]],
  "lines": [
+  {"text": "۵۸سگ ولگرد", "bbox": [944, 369, 1802, 434], "conf": 76.0, "heading": false, "id": null},
   {"text": "موجهای پر جوش و خروش که روی سرشان تاجی از کف سفید", "bbox": [367, 496, 1790, 573], "conf": 100.0, "heading": false, "id": null},
   {"text": "دیده میشد ، میآمدند و زیر پای او روی شنها خرد میشدند .", "bbox": [372, 614, 1789, 689], "conf": 100.0, "heading": false, "id": null},
   {"text": "باران ریز سمجی شروع به باریدن کرد . هوا تاریک میشد .", "bbox": [369, 720, 1785, 807], "conf": 100.0, "heading": false, "id": null},

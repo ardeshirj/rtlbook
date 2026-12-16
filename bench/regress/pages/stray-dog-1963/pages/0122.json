@@ -3,7 +3,7 @@
  "route": "ocr",
  "width": 2173,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[340, 361, 1830, 366], [340, 459, 1833, 465]],
  "lines": [
@@ -18,6 +18,7 @@
   {"text": "تمام قوا هنرنمائی میکرد شاید این بهترین قطعه‌ای بود که در", "bbox": [352, 1289, 1814, 1370], "conf": 99.0, "heading": false, "id": null},
   {"text": "عمر خود اجرا میکرد . - اما همینکه بطرف هاسمیک برگشت", "bbox": [353, 1398, 1819, 1479], "conf": 96.0, "heading": false, "id": null},
   {"text": "و خواست در چشمان او تأثیر ساز و احساساتش را دریابد ،", "bbox": [507, 1498, 1817, 1589], "conf": 100.0, "heading": false, "id": null},
+  {"text": "ملتفت", "bbox": [355, 1518, 482, 1574], "conf": 99.0, "heading": false, "id": null},
   {"text": "شد که جای او خالی است . هاسمیک رفته بود و لای در را باز", "bbox": [358, 1625, 1820, 1702], "conf": 100.0, "heading": false, "id": null},
   {"text": "گذاشته بود ، ناگهان ویلون را از زیر چانه‌اش برداشت ، جلو", "bbox": [355, 1730, 1821, 1812], "conf": 96.0, "heading": false, "id": null},
   {"text": "آمددید گیلاس ود کا کمی از سرش خالی شده ، به ته سیگاری", "bbox": [358, 1839, 1815, 1926], "conf": 100.0, "heading": false, "id": null},

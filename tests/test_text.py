@@ -325,6 +325,20 @@ def test_running_heads_that_change_by_section():
     assert [p.text for p in paras if p.heading] == ["باب اول", "باب دوم"]
 
 
+def test_a_running_head_beside_the_page_number_is_removed():
+    """A head that shares its row with the page number, set a little higher, below the margin zone: the page's top
+    row is its edge, not its topmost line alone (Golestan, once the heads Tesseract's layout lost were found)."""
+    words = "سیب انار به گیلاس هلو انگور توت".split()
+    body = lambda n: [Line(f"متن {words[n % 7]} و {words[n // 7 % 7]} سطر {words[i]} ادامه دارد",
+                           (100, 300 + i * 70, 900, 350 + i * 70), 90.0) for i in range(6)]
+    pages = [Page(n, "ocr", width=1000, height=1400, lines=[
+        Line(f"- {n} -", (450, 222, 550, 262), 80.0),  # the page number, a little higher than the head
+        Line("در سیرت پادشاهان" if n % 2 else "باب اول", (600, 230, 900, 275), 80.0), *body(n)]) for n in range(1, 9)]
+    paras = build_paragraphs(pages)
+    assert not any(h in p.text for p in paras for h in ("سیرت", "باب"))
+    assert sum("ادامه دارد" in p.text for p in paras) >= 1  # the text stays
+
+
 def test_screenplay_dialogue_splits():
     pages = [page(1, line("سارا : امروز هوا خیلی خوب است و می خواهم", 100),
                   line("علی : من هم می آیم", 500),

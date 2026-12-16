@@ -3,10 +3,11 @@
  "route": "ocr",
  "width": 2173,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[357, 356, 1829, 362], [343, 452, 1818, 458]],
  "lines": [
+  {"text": "تخت ابونصر", "bbox": [976, 385, 1190, 437], "conf": 98.0, "heading": false, "id": null},
   {"text": "تغییراتی وجود دارد . منهم تاکنون بهمین عقیده باقی بودم .", "bbox": [367, 498, 1799, 584], "conf": 99.0, "heading": false, "id": null},
   {"text": "ولی مطابق این سند معلوم میشود هر مردی که میمرده زنهایش", "bbox": [365, 604, 1802, 683], "conf": 100.0, "heading": false, "id": null},
   {"text": "را با او زنده چال میکرده اند تا درآن دنیا همدم او باشند .", "bbox": [366, 710, 1803, 789], "conf": 100.0, "heading": false, "id": null},

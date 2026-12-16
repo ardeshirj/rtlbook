@@ -3,10 +3,11 @@
  "route": "ocr",
  "width": 2197,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[298, 355, 1898, 361], [298, 455, 1899, 461]],
  "lines": [
+  {"text": "اسیرفرانسوی۵۱", "bbox": [319, 355, 1883, 461], "conf": 96.0, "heading": false, "id": null},
   {"text": "میخواستیم از راه هلند برویم بفرانسه . بیشتر شبها راه میافتادیم،", "bbox": [354, 512, 1852, 595], "conf": 99.0, "heading": false, "id": null},
   {"text": "بدبختانه آلمانی هم بلد نبودیم ، من چون گوشم سنگین بود چند", "bbox": [348, 612, 1846, 708], "conf": 100.0, "heading": false, "id": null},
   {"text": "کلمه بیشتر آلمانی یاد نگرفتم ، اما رفیقم بهتر از من یاد گرفته", "bbox": [347, 728, 1851, 824], "conf": 100.0, "heading": false, "id": null},

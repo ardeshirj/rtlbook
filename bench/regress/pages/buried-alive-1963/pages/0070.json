@@ -3,10 +3,11 @@
  "route": "ocr",
  "width": 2197,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [],
  "lines": [
+  {"text": "آبجی خانم", "bbox": [934, 1102, 1258, 1234], "conf": 100.0, "heading": false, "id": null},
   {"text": "آبجی خانم خواهر بزرگ ماهرخ بود ، ولی هر کس که", "bbox": [336, 1370, 1704, 1470], "conf": 100.0, "heading": false, "id": null},
   {"text": "سابقه نداشت و آنها را میدید ممکن نبود باور بکند که با هم", "bbox": [337, 1483, 1857, 1577], "conf": 100.0, "heading": false, "id": null},
   {"text": "خواهر هستند . آبجی خانم بلند بالا ، لاغر ، گندمگون ، لبهای", "bbox": [337, 1590, 1856, 1686], "conf": 96.0, "heading": false, "id": null},

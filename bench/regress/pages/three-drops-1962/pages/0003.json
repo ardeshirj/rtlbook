@@ -3,10 +3,12 @@
  "route": "ocr",
  "width": 2161,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [],
  "lines": [
+  {"text": "صادق هدایت", "bbox": [886, 555, 1297, 653], "conf": 100.0, "heading": false, "id": null},
+  {"text": "چاپ ششم", "bbox": [988, 1423, 1190, 1495], "conf": 100.0, "heading": false, "id": null},
   {"text": "تهران - ۱۳۴۱", "bbox": [937, 2148, 1256, 2213], "conf": 96.0, "heading": false, "id": null}
  ],
  "notes": []

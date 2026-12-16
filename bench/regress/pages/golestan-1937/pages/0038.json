@@ -3,7 +3,7 @@
  "route": "ocr",
  "width": 2080,
  "height": 2955,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[328, 427, 1698, 437], [343, 2316, 1699, 2323]],
  "lines": [
@@ -28,6 +28,7 @@
   {"text": "با فرومایه روزگار مبر کز نی بوریا شکر نخوری", "bbox": [456, 2020, 1666, 2097], "conf": 80.0, "heading": false, "id": null},
   {"text": "وزیر این سخن بشنید طوعا و کرهاً بپسندید و بر حسن رای ملک", "bbox": [386, 2102, 1644, 2189], "conf": 99.0, "heading": false, "id": null},
   {"text": "خواند و گفت آنچه خداوند دام ملکه فرمود عین حقیقت است که", "bbox": [383, 2211, 1541, 2282], "conf": 100.0, "heading": false, "id": null},
+  {"text": "- آفرین", "bbox": [1564, 2215, 1705, 2298], "conf": 81.0, "heading": false, "id": null},
   {"text": "۱- بود، رفت .۲- همه را کشتن .۳ - همچنان ۴- بکرم", "bbox": [399, 2335, 1626, 2394], "conf": 42.0, "heading": false, "id": null},
   {"text": "اخلاق .ه - درهم آورد و-", "bbox": [416, 2416, 1644, 2478], "conf": 40.0, "heading": false, "id": null}
  ],

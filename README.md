@@ -99,7 +99,7 @@ What has been verified:
 
 Not yet done or known to be weak:
 - **Scans and accuracy are measured on few books so far:** on hand-checked pages of a 1932 letterpress scan, 0.3% of
-  letters are misread (Tesseract alone: 6–8%); on a whole 1963 printing against its checked text, 0.44% of letters and
+  letters are misread (Tesseract alone: 6–8%); on a whole 1963 printing against its checked text, 0.46% of letters and
   8.8% of words; an exported story against its own stored text, 0.5%. Typewriters aren't measured; ornamental frames
   and very close lines can still turn into junk lines; a scan takes about five times as long as an exported PDF
   (about 5–6 s a page on one core).

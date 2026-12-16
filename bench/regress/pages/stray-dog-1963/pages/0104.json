@@ -3,10 +3,11 @@
  "route": "ocr",
  "width": 2173,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[346, 356, 1826, 365], [347, 454, 1822, 462]],
  "lines": [
+  {"text": "۱۰۶سگ ولگرد", "bbox": [964, 375, 1810, 439], "conf": 62.0, "heading": false, "id": null},
   {"text": "« اینم فرنگیمون ! میگن خوشقولی را باید از فرنگیها", "bbox": [368, 487, 1681, 585], "conf": 95.0, "heading": false, "id": null},
   {"text": "یاد کرفت ! »", "bbox": [1520, 627, 1800, 688], "conf": 97.0, "heading": false, "id": null},
   {"text": "«- گورس حتماً مییاد ، خیلی خوش قوله . »", "bbox": [748, 715, 1681, 801], "conf": 95.0, "heading": false, "id": null},

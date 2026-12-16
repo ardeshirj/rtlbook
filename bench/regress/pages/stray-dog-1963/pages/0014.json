@@ -3,7 +3,7 @@
  "route": "ocr",
  "width": 2173,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[363, 352, 1815, 359], [359, 447, 1806, 455]],
  "lines": [
@@ -28,7 +28,8 @@
   {"text": "میگشت و خورا کها را بو میکشید ، و گاهی زن صاحبش با وجود", "bbox": [363, 2436, 1792, 2517], "conf": 100.0, "heading": false, "id": null},
   {"text": "مخالفت شوهر خود یک لقمهٔ مهر و محبت برایش میگرفت .", "bbox": [367, 2537, 1790, 2626], "conf": 99.0, "heading": false, "id": null},
   {"text": "بعد نوکر پیر میآمد ، او را صدا میزد : « پات . . . پات . . . » و", "bbox": [363, 2656, 1786, 2733], "conf": 96.0, "heading": false, "id": null},
-  {"text": "خوراکش را در ظطرف مخصوصی که کنار لانهٔ چوبی او بود", "bbox": [360, 2761, 1790, 2839], "conf": 89.0, "heading": false, "id": null}
+  {"text": "خوراکش را در ظطرف مخصوصی که کنار لانهٔ چوبی او بود", "bbox": [360, 2761, 1790, 2839], "conf": 89.0, "heading": false, "id": null},
+  {"text": "میریخت .", "bbox": [1572, 2893, 1790, 2947], "conf": 90.0, "heading": false, "id": null}
  ],
  "notes": []
 }

@@ -3,7 +3,7 @@
  "route": "ocr",
  "width": 2173,
  "height": 3301,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "parisaocr", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "parisaocr fa-0.1 onnx", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [[362, 350, 1802, 355], [359, 442, 1804, 448]],
  "lines": [
@@ -12,6 +12,7 @@
   {"text": "و بوسیله یک پرده از تالار مجزا بشود . بعد از کمکهای جزئی", "bbox": [375, 580, 1791, 658], "conf": 100.0, "heading": false, "id": null},
   {"text": "درصورتیکه مایل باشید میتوانید بمحل عشقبازی خودتان بروید", "bbox": [376, 689, 1792, 766], "conf": 99.0, "heading": false, "id": null},
   {"text": "و یا آنجا بالای اطاق ساکت می نشینید و عملیات راکنترول", "bbox": [377, 804, 1793, 883], "conf": 100.0, "heading": false, "id": null},
+  {"text": "میکنید .", "bbox": [1602, 933, 1793, 1007], "conf": 95.0, "heading": false, "id": null},
   {"text": "گورست : « - ولی چیزی که هست ، در آنزمان شرایط", "bbox": [379, 1050, 1680, 1129], "conf": 90.0, "heading": false, "id": null},
   {"text": "مخصوصی برای انجام این مراسم بجا میآورده‌اند که امروزه", "bbox": [380, 1170, 1798, 1257], "conf": 99.0, "heading": false, "id": null},
   {"text": "فراموش شده . »", "bbox": [1456, 1287, 1795, 1348], "conf": 96.0, "heading": false, "id": null},

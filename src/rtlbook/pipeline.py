@@ -7,7 +7,7 @@ import os
 import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
@@ -20,11 +20,11 @@ _READERS: dict = {}  # line readers, made once per worker process
 _FINDERS: dict = {}  # line finders, the same
 PAGE = "page"  # the reader setting for whole pages read in Tesseract's one call
 LINE_PAD = (8, 12)  # pixels above and below, and at each end, around a cut line at 300 dpi (DESIGN.md §4.5)
-OCR_REVISION = 1  # raised by any change to what a page's OCR finds or reads, here, in preprocess or ocr (a threshold,
-                  # a constant, a step): every cached and saved page is read again (DESIGN.md §3). A new Tesseract,
-                  # its language models or a reader's model need none: cache_key holds the version, the models' digest
-                  # and the reader's name (a ParisaOCR fine-tuned again is exported under a new name)
-MIN_LINE_H, MAX_LINE_H = 12, 400  # pixels at 300 dpi: a shorter "line" is a speck, a taller one a picture
+OCR_REVISION = 2  # raised by any change to what a page's OCR finds or reads, here, in finders, preprocess or ocr (a
+                  # threshold, a constant, a step): every cached and saved page is read again (DESIGN.md §3). A new
+                  # Tesseract, its language models or a reader's model need none: cache_key holds the version, the
+                  # models' digest and the reader's name (a ParisaOCR fine-tuned again is exported under a new name)
+MIN_LINE_H, MAX_LINE_H = finders.MIN_LINE_H, finders.MAX_LINE_H  # a shorter "line" is a speck, a taller one a picture
 
 
 @dataclass(frozen=True)
@@ -69,9 +69,8 @@ def _process_page(number: int, settings: dict) -> dict:
     page.rules = preprocess.horizontal_rules(img if settings["binarize"] else preprocess.binarize(gray), settings["dpi"])
     rule = foot_rule(page.rules, page.height)
     if settings["reader"] == PAGE:
-        page.lines = finders._with_foot(lambda im, psm: ocr.ocr_lines(im, settings["lang"], psm or settings["psm"]), img,
-                                        rule, lambda ln: ln.bbox,
-                                        lambda ln, dy: replace(ln, bbox=(ln.bbox[0], ln.bbox[1] + dy, ln.bbox[2], ln.bbox[3] + dy)))
+        page.lines = ocr.lines_of(finders.find_words(
+            lambda im, psm: ocr.ocr_words(im, settings["lang"], psm or settings["psm"]), img, rule))
     else:
         page.lines = read_lines(gray, img, settings, rule)
     page.seconds = round(time.perf_counter() - start, 2)
@@ -96,9 +95,9 @@ def read_lines(gray, img, settings: dict, rule: tuple[int, int, int, int] | None
         _FINDERS[finder_name] = finders.get(finder_name, settings["lang"], settings["psm"])
     reader, finder = _READERS[name], _FINDERS[finder_name]
     scale = settings["dpi"] / 300
-    py, px = (round(p * scale) for p in LINE_PAD)
+    py, px = (round(p * scale) for p in getattr(finder, "pad", LINE_PAD))
     lines = []
-    for found in finder.find(img, rule):
+    for found in finder.find(img, rule, gray):
         x0, y0, x1, y1 = found.box
         if not MIN_LINE_H * scale <= y1 - y0 <= MAX_LINE_H * scale:
             continue

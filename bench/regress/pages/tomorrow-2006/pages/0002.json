@@ -3,7 +3,7 @@
  "route": "ocr",
  "width": 2480,
  "height": 3509,
- "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "page", "revision": 1, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "tesseract 5.3.0 fas, whole pages", "tesseract_models": "7bad54865291"},
+ "settings": {"route": "ocr", "dpi": 300, "lang": "fas", "psm": 4, "binarize": true, "crop": 0.0, "reader": "page", "revision": 2, "lines_found_by": "tesseract 5.3.0 fas", "read_by": "tesseract 5.3.0 fas, whole pages", "tesseract_models": "7bad54865291"},
  "seconds": 0,
  "rules": [],
  "lines": [
@@ -14,6 +14,7 @@
   {"text": "پنجره حرف‌ها را پخش می‌کرد. نه. غمی ندارم! به درک که ولش کردم: - اتاق دود زده,", "bbox": [380, 708, 2106, 775], "conf": 83.3, "heading": false, "id": null},
   {"text": "قمپز اصغرء سیاهی که به دست‌وپل آدم می‌چسبه. دوبه‌هم‌زنی, پرچانگی و لوس‌بازی بچه‌ها,", "bbox": [380, 802, 2106, 869], "conf": 73.6, "heading": false, "id": null},
   {"text": "کبابی «حق دوست»» رخت‌خواب سرد - هرجا که برمء اين‌ها هم دنبالم می‌آید. نه چیزی را", "bbox": [380, 899, 2106, 965], "conf": 85.6, "heading": false, "id": null},
+  {"text": "گمونکردم نا", "bbox": [356, 978, 2106, 1083], "conf": 0.5, "heading": false, "id": null},
   {"text": "چرا خوابم نمی‌برد؟ شاید برای اینه که مهتاب روی صورتم افتاده. باید بی‌خود غلت نزنم", "bbox": [380, 1158, 2060, 1218], "conf": 85.4, "heading": false, "id": null},
   {"text": "- عصبانی شدم. باید همه‌چی را فراموش کنم» حتی خودم را تا خوابم ببره. اما پیش از", "bbox": [378, 1255, 2103, 1315], "conf": 88.4, "heading": false, "id": null},
   {"text": "فراموشی چه هستم؟ وقتی که همه چی را فراموش کردم چه نیستم؟ من درست نمی‌دونم", "bbox": [380, 1352, 2106, 1411], "conf": 90.6, "heading": false, "id": null},

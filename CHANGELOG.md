@@ -6,8 +6,7 @@ When the version changes is at the end, under "Versions and releases"; how to re
 
 ## 0.20.0
 - **The line finder is pluggable, as the line reader is:** `rtlbook convert --finder` (default `tesseract`, the only
-  one yet) picks what finds a scan's lines before a line reader reads them. The same lines and text as before: pages
-  already cached are reused.
+  one yet) picks what finds a scan's lines before a line reader reads them. By itself it changes no line or text.
 - **An unknown `--reader`, `--scan-reader` or `--finder` is refused before the OCR**, with the valid names, where it
   stopped with a Python error or was ignored.
 - **The full regression reads four books, from a copy of our own:** *Stray Dog* 1963 and *Three Drops of Blood*
@@ -15,6 +14,18 @@ When the version changes is at the end, under "Versions and releases"; how to re
   SHA-256, so a file deleted, moved or overwritten at its source no longer stops a release or strands the baselines;
   `source` records where it came from and is never fetched. The search of a Wikimedia Commons file's history for the
   pinned version is gone with it. A missing file or another SHA-256 stops the run, naming the book.
+- **Lines Tesseract's layout lost are found again:** on some pages it found no line at all in a row of clean print (a
+  paragraph's short last line, a whole line, a story's title, a running head, a couplet), in every page mode. Each row
+  of ink that no found line covers is now cut out alone and its lines found there, as a raw line if no layout mode
+  finds one; `rtlbook lines` (training lines) finds them too. Charand-o Parand (1962) against Wikisource's proofread
+  text: runs of missing words 26 → 8, letters wrong 2.41% → 1.81%; Bustan's pages in the regression: 63 couplets
+  more. Every page is read again (the OCR's revision is 2).
+- **Buried Alive's checked text is kept in the repository** (`bench/regress/references/`), so the regression depends
+  on no published book, with six lines the edition lacked (lost by the engine it was checked from): on it 0.19.0 has
+  0.59% of letters wrong, this version 0.46%. When a book's checked text changes, the regression compares its errors
+  with the book's baseline, not with the last release's on the other text.
+- **Running heads beside a page number:** a page's top and bottom row counts as its edge, not only its topmost line,
+  so a section's head set beside the page number leaves the text (Golestan).
 
 ## 0.19.0 (2026-12-15)
 - **A page after the text** (an "About this book" page, say): `rtlbook convert … --back-matter about.xhtml
