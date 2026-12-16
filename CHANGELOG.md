@@ -4,7 +4,7 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## 0.20.0
+## 0.20.0 (2026-12-15)
 - **The line finder is pluggable, as the line reader is:** `rtlbook convert --finder` (default `tesseract`, the only
   one yet) picks what finds a scan's lines before a line reader reads them. By itself it changes no line or text.
 - **An unknown `--reader`, `--scan-reader` or `--finder` is refused before the OCR**, with the valid names, where it
