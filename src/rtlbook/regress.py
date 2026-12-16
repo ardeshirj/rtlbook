@@ -236,14 +236,13 @@ def epub_text(data: bytes) -> str:
     return "\n\n".join(out)
 
 
-def reference_text(book: Book) -> str | None:
-    """The book's checked text, fetched once into input/references/ when it's an address (an input, beside the scans:
-    CI keeps both between runs)."""
+def reference_file(book: Book) -> Path | None:
+    """The book's checked text, as a file here: its own, or fetched once into input/references/ when it's an address
+    (an input, beside the scans)."""
     if not book.reference:
         return None
     if not book.reference.startswith(("http://", "https://")):
-        path = Path(book.reference)
-        return epub_text(path.read_bytes()) if path.suffix == ".epub" else path.read_text("utf-8")
+        return Path(book.reference)
     kept = Path("input/references") / f"{book.name}.epub"
     pinned = lambda: not book.reference_sha256 or hashlib.sha256(kept.read_bytes()).hexdigest() == book.reference_sha256
     if not kept.exists() or not pinned():
@@ -255,7 +254,23 @@ def reference_text(book: Book) -> str | None:
             raise RuntimeError(f"{book.name}: its checked text ({book.reference}) changed: its errors would count "
                                "differently. Re-baseline it: make regress SAVE=1, then its new reference_sha256 "
                                "where the book is listed")
-    return epub_text(kept.read_bytes())
+    return kept
+
+
+def reference_text(book: Book) -> str | None:
+    path = reference_file(book)
+    if path is None:
+        return None
+    return epub_text(path.read_bytes()) if path.suffix == ".epub" else path.read_text("utf-8")
+
+
+def reference_sha256(book: Book) -> str | None:
+    """The checked text's file, by its content: what tells a corrected text from a moved one (check)."""
+    try:
+        path = reference_file(book)
+        return hashlib.sha256(path.read_bytes()).hexdigest() if path else None
+    except (OSError, RuntimeError):
+        return None  # it couldn't be read: the book isn't scored either, which fails the run
 
 
 def score(book: Book, paras: list[str]) -> dict | None:
@@ -360,7 +375,8 @@ def bench_record(book: Book, paras: list[str], measure: dict) -> dict:
     how big, and how sure the reader was."""
     rep = measure["report"]
     pages = rep.get("pages") or 1
-    return {"pdf": str(book.pdf), "pages": book.pages, "reference": book.reference, "page_count": pages, "read_by": rep["engine"].get("read_by"),
+    return {"pdf": str(book.pdf), "pages": book.pages, "reference": book.reference,
+            "reference_sha256": reference_sha256(book), "page_count": pages, "read_by": rep["engine"].get("read_by"),
             "jobs": rep["ocr_settings"].get("jobs"), "score": score(book, paras),
             "seconds_a_page": round(measure["seconds"] / pages, 2),
             "seconds_a_page_one_thread": rep.get("ocr_seconds_per_page_single_thread"),
@@ -408,8 +424,10 @@ def release_results(folder: Path, upto: str | None = None) -> list[dict]:
 def check(now: dict, releases: list[dict]) -> tuple[list[str], list[str], list[str]]:
     """The full regression's verdict on ocr-bench.json's books: (failures, slower, notes). Failures: more letters or
     words wrong than the last release (the newest of `releases`, oldest first), else than the book's baseline; than
-    the baseline also when the last release scored the book against another checked text (its `reference`), which a
-    note says: errors are compared like for like. Slower:
+    the baseline also when the last release scored the book against another checked text, which a note says: errors
+    are compared like for like. Another text: another file by its content (`reference_sha256`, in the records after
+    0.20.0) when both records have it, so a moved or renamed text is the same and one corrected in place is not; else
+    another path or address (`reference`). Slower:
     a page more than SLOWER times the last release's seconds, or peak memory more than SLOWER times its, or more than
     DRIFT times the drift reference's (the last release whose slowdown was accepted, else the first); compared only on
     the same processor, which a note says otherwise. A slowdown stops a release unless it is accepted."""
@@ -419,9 +437,12 @@ def check(now: dict, releases: list[dict]) -> tuple[list[str], list[str], list[s
     for name, b in now["books"].items():
         prev = (last or {}).get("books", {}).get(name)
         was = (prev or {}).get("score")
-        if was is not None and prev.get("reference") != b.get("reference"):
+        old, new = prev and prev.get("reference_sha256"), b.get("reference_sha256")
+        by = "reference_sha256" if old and new else "reference"
+        if was is not None and prev.get(by) != b.get(by):
             notes.append(f"{name}: its checked text changed since {last.get('version')} ({prev.get('reference')} -> "
-                         f"{b.get('reference')}): errors compared with its baseline")
+                         f"{b.get('reference')}{', another file by its SHA-256' if old and new else ''}): errors "
+                         "compared with its baseline")
             was = None
         if was is None:
             base = Book(name, Path(b["pdf"]))

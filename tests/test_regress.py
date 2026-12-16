@@ -180,6 +180,41 @@ def test_the_full_regression_stops_on_more_errors_and_on_a_slowdown_on_the_same_
     assert rg.check(run({**rec(395, 1995), "reference": "tests/data/a/reference.txt"}), [old_text])[0] == []
 
 
+def test_a_changed_checked_text_is_known_by_its_content_when_both_records_have_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(rg, "SAVED", tmp_path / "saved")
+    (tmp_path / "saved" / "a").mkdir(parents=True)
+    (tmp_path / "saved" / "a" / "baseline.json").write_text(json.dumps({"score": {"char_errors": 400, "word_errors": 2000}}))
+    rec = lambda c, path, sha=None: {"pdf": "input/public-domain/a.pdf", "seconds_a_page": 2.0, "peak_mb": 600,
+                                     "score": {"char_errors": c, "word_errors": 2000}, "reference": path,
+                                     **({"reference_sha256": sha} if sha else {})}
+    run = lambda book, version="0.21.0": {"version": version, "cpu": "X", "cpus": 2, "books": {"a": book}}
+    last = run(rec(390, "bench/regress/a/reference.txt", "1" * 64), "0.20.1")
+    # corrected in place: the same path, another file. Compared with the baseline (400), not the release (390)
+    failures, _, notes = rg.check(run(rec(395, "bench/regress/a/reference.txt", "2" * 64)), [last])
+    assert failures == [] and any("checked text changed" in x and "SHA-256" in x for x in notes)
+    assert rg.check(run(rec(401, "bench/regress/a/reference.txt", "2" * 64)), [last])[0] == ["a: more letters wrong, 400 -> 401"]
+    # moved, the same file: still compared with the release
+    failures, _, notes = rg.check(run(rec(395, "elsewhere/a.txt", "1" * 64)), [last])
+    assert failures == ["a: more letters wrong, 390 -> 395"] and notes == []
+    # a record from before the SHA-256 was kept: by its path, as before
+    before = run(rec(390, "bench/regress/a/reference.txt"), "0.20.0")
+    assert rg.check(run(rec(395, "bench/regress/a/reference.txt", "2" * 64)), [before])[0] == ["a: more letters wrong, 390 -> 395"]
+    assert any("checked text changed" in x for x in rg.check(run(rec(395, "elsewhere/a.txt", "1" * 64)), [before])[2])
+
+
+def test_the_release_record_names_the_checked_text_by_its_content(tmp_path):
+    import hashlib
+
+    text = tmp_path / "reference.txt"
+    text.write_text("باد آمد و باران زد.", "utf-8")
+    book = rg.Book("a", Path("input/public-domain/a.pdf"), reference=str(text))
+    report = {"pages": 1, "engine": {}, "ocr_settings": {}}
+    b = rg.bench_record(book, ["باد آمد و باران زد."], {"report": report, "seconds": 2.0, "peak_mb": 300})
+    assert b["reference_sha256"] == hashlib.sha256(text.read_bytes()).hexdigest() and b["score"]["char_errors"] == 0
+    none = rg.bench_record(rg.Book("b", Path("b.pdf")), [], {"report": report, "seconds": 2.0, "peak_mb": 300})
+    assert none["reference_sha256"] is None and none["score"] is None
+
+
 def test_the_releases_results_are_read_oldest_first_up_to_a_version(tmp_path):
     for v in ("0.18.0", "0.9.1", "0.18.10", "0.19.0"):
         (tmp_path / f"v{v}.json").write_text(json.dumps({"version": v}))

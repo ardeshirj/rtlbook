@@ -64,4 +64,5 @@ first; the pages to read, a later edition's notes or index left out), then `make
 - **A checked text is corrected only with a person's check against the scan**, in the commit that needs it, with the
   errors before and after on the new text written in its folder's `README.md`. Errors counted against two different
   texts aren't comparable: the regression then compares a book with its baseline, not with the last release, and
-  says so.
+  says so. It knows the text by its content: each release's numbers record the file's SHA-256
+  (`reference_sha256`; before it, only its path).

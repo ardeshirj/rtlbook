@@ -512,7 +512,9 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   re-baselined; one in the repository needs no pin), reads it in a fresh work folder and writes `ocr-bench.json`: letters and words wrong, seconds a page,
   peak memory, mean confidence, pages below 80, the processor. `--previous bench/releases` compares it with the
   releases' results kept in the repository (`vX.Y.Z.json`; before the first, the book's baseline; and the baseline
-  when the last release scored the book against another checked text, which a note says: like for like). More letters
+  when the last release scored the book against another checked text, which a note says: like for like; another
+  text is another file by its SHA-256, `reference_sha256` in each record since 2026-12-15, so one corrected in place
+  is seen and one only moved is not; against an older record, another path). More letters
   or words wrong (counts, the pages and checked text being the same) fails it. A page 30% slower, or 30% more memory,
   than the last release, or 50% more than the drift reference (the first release measured, or the last whose
   slowdown was accepted), is reported, only on the same processor: GitHub's runners differ (in one day four models,
