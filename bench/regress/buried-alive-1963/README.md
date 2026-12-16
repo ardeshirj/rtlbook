@@ -13,3 +13,9 @@ the regression doesn't depend on a published book. Public domain only, as the sa
 Buried Alive, pages 9–126: 0.19.0, 535 letters wrong of 90,802 (0.59%), 2,115 words; 0.20.0 (the lines Tesseract's
 layout lost found again), 414 (0.46%), 2,083 words. Against the edition without the six lines 0.19.0 had 401: the
 lines it lost were in neither text, so the score undercounted.
+
+0.21.0 (2026-12-16; story titles no longer taken for running heads): 389 letters wrong (0.43%), 2,087 words. Six
+titles are back in the text (PDF pages 39, 52, 59, 64, 70, 81), so 25 fewer letters are wrong; 4 more words are,
+because the titles come back as printed, in two words and beside ornaments read as words that were already in the
+text, where the checked text writes three of them as one word, and one title is read short of a letter or two. The
+checked text is as it was: its titles are still to be checked against the scan by a person.
