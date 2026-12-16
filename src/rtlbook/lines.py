@@ -45,15 +45,30 @@ def crop_box(words: list[ocr.Word], width: int, height: int) -> tuple[int, int, 
     return max(0, x0 - pad_x), max(0, y0 - pad_y), min(width, x1 + pad_x), min(height, y1 + pad_y)
 
 
-def split_at_gaps(words: list[ocr.Word]) -> list[list[ocr.Word]]:
-    """Words are in reading order (right to left): split where the gap to the next word is very wide."""
+def split_at_gaps(words: list[ocr.Word], ink=None) -> list[list[ocr.Word]]:
+    """Words are in reading order (right to left): split where the gap to the next word is very wide. `ink` (the
+    binarized page's dark pixels, an array of rows by columns): a gap is as wide as the page is blank there
+    (`_blank`), so a word Tesseract found but read as nothing, no word here but its ink still in the line, doesn't
+    part its line in two (a line its layout lost, found again: finders.raw_lines)."""
     height = sorted(w.y1 - w.y0 for w in words)[len(words) // 2]
     parts = [[words[0]]]
     for prev, w in zip(words, words[1:]):
-        if prev.x0 - w.x1 > GAP_SPLIT * height:
+        gap = prev.x0 - w.x1
+        if gap > GAP_SPLIT * height and ink is not None:
+            gap = _blank(ink[min(prev.y0, w.y0):max(prev.y1, w.y1), w.x1:prev.x0])
+        if gap > GAP_SPLIT * height:
             parts.append([])
         parts[-1].append(w)
     return parts
+
+
+def _blank(ink) -> int:
+    """The widest run of columns without ink."""
+    widest = run = 0
+    for on in ink.any(axis=0):
+        run = 0 if on else run + 1
+        widest = max(widest, run)
+    return widest
 
 
 def match_key(text: str) -> str:
@@ -123,6 +138,8 @@ def prepare(pdf_path: Path, pages_spec: str, split: str, out: Path, common: Path
     more = more_words.read_text(encoding="utf-8").split() if more_words else []
     lex = Lexicon.build(common.read_text(encoding="utf-8").split(), more, book_words)
 
+    import numpy as np
+
     out.mkdir(parents=True, exist_ok=True)
     index_path = out / "lines.json"
     index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else {"book": pdf_path.name, "lines": []}
@@ -145,8 +162,10 @@ def prepare(pdf_path: Path, pages_spec: str, split: str, out: Path, common: Path
         found = 0
         segments = []  # keep marks without letters (- « *) so the crop includes them; drop parts with no letters
         # Tesseract's lines with those its layout lost (finders.raw_lines, as convert finds them; no foot rule retry)
-        for line in finders.raw_lines(lambda im, p: ocr.ocr_words(im, lang, p or psm), preprocess.prepare(img)):
-            segments += [part for part in split_at_gaps(line) if any(WORD_CHARS.search(w.text) for w in part)]
+        page = preprocess.prepare(img)
+        ink = np.asarray(page.convert("L")) < 128
+        for line in finders.raw_lines(lambda im, p: ocr.ocr_words(im, lang, p or psm), page):
+            segments += [part for part in split_at_gaps(line, ink) if any(WORD_CHARS.search(w.text) for w in part)]
         for words in segments:
             if max(w.y1 for w in words) - min(w.y0 for w in words) < MIN_LINE_H:
                 continue

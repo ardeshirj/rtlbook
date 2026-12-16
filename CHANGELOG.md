@@ -4,6 +4,13 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
+## 0.21.0
+- **`rtlbook lines` no longer cuts one line as two** where a word in it was found but read as nothing: the hole it
+  left between the words read was taken for the wide gap that parts a running title from its page number. A gap now
+  counts only as far as the page is blank there. Buried Alive (1963), page 72: the last line, found again after
+  Tesseract's layout lost it, is one crop as `convert` finds it, where `convert --lines` set its two halves as a
+  couplet inside a sentence; the other 268 crops of 13 pages cut before and after are the same.
+
 ## 0.20.0 (2026-12-15)
 - **The line finder is pluggable, as the line reader is:** `rtlbook convert --finder` (default `tesseract`, the only
   one yet) picks what finds a scan's lines before a line reader reads them. By itself it changes no line or text.

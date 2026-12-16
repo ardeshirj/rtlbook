@@ -22,6 +22,24 @@ def test_split_at_gaps_parts_a_running_title_from_the_page_number():
     assert [len(p) for p in lines.split_at_gaps(words)] == [2, 1]
 
 
+def test_a_word_read_as_nothing_does_not_split_its_line():
+    """A wide gap between two read words is a split only as far as the page is blank there: with the ink of a word
+    that was found but read as nothing in it, the line stays one (Buried Alive 1963, a page's last line found again);
+    a speck in a blank gap doesn't join a running title to its page number."""
+    import numpy as np
+
+    w = lambda x0, x1: Word("…", x0, x1, 10, 50, 90)  # noqa: E731
+    words = [w(900, 1000), w(800, 890), w(300, 400), w(200, 290)]  # a 400 px gap in the middle
+    blank = np.zeros((60, 1100), bool)
+    assert [len(p) for p in lines.split_at_gaps(words, blank)] == [2, 2]
+    unread = blank.copy()
+    unread[20:45, 420:560] = unread[20:45, 590:780] = True  # two words' ink in the gap
+    assert [len(p) for p in lines.split_at_gaps(words, unread)] == [4]
+    speck = blank.copy()
+    speck[30:33, 600:603] = True
+    assert [len(p) for p in lines.split_at_gaps(words, speck)] == [2, 2]
+
+
 def test_prefill_picks_the_closest_checked_line():
     checked = ["سلام دنیا", "روز خوبی بود"]
     assert lines.prefill(checked, "روز خوبي بود") == "روز خوبی بود"
