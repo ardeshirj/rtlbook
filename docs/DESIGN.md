@@ -218,6 +218,15 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   (`furniture._outermost`, 2026-12-15): the head shares its row with the page number and the chapter's name, set a
   little higher, and once Tesseract's lost lines were found again (above) the head was no longer the topmost line and
   stayed in the text; Golestan: 2 heads left in the text, 4 before.
+  **A row far from where pages start is no edge** (2026-12-16): the top row of a story's first page is its title,
+  sunk 6 to 14 line heights below where the book's pages start (Hedayat's collections, 1962–63), or alone in the
+  middle of its own page; in ordinary type, with the same words heading the pages after it, it was taken for the head
+  and left out. A page's top row counts as its edge only within 4 usual line heights of the usual top of the pages'
+  top rows (`furniture.usual_edges`, `SUNK`; the bottom row likewise from the usual bottom); running heads sit within
+  1 (Golestan). The sunk title is still counted with the heads that repeat it, which a short story has on two pages
+  only. Titles back in the text: Three Drops (1962) 8, Stray Dog (1963) 7, Buried Alive (1963) 6; no other word
+  changed in the six regression books, Golestan's heads removed as before. In Stray Dog and Buried Alive the title
+  joins the paragraph beside it: making it a heading is not built.
 
 ### 4.5 OCR engines and accuracy
 - **Built:** Tesseract 5 with `tessdata_best` (`fas`). About 1–2 s per page per core for an exported PDF.

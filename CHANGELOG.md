@@ -5,6 +5,15 @@ publishes the engine's image and puts it on GitHub's Releases page. A version's 
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
 ## 0.21.0
+- **Story titles are no longer taken for running heads** (since 0.14.0): in a collection whose stories' titles are
+  set in ordinary type, a title alone on its page, or sunk at the top of the story's first page, was left out of
+  the text, because the same words head the pages after it. A page's top row is now its edge only where the book's
+  pages start (within 4 line heights; the bottom row likewise), so such a title stays and its running heads still
+  go. Three Drops of Blood (1962): 8 titles back; Stray Dog (1963): 7; Buried Alive (1963): 6, letters wrong
+  against its checked text 414 → 389, words 2,083 → 2,087 (the titles come back as printed, in two words and
+  beside ornaments read as words, where the checked text writes three of them as one word). Golestan's running
+  heads are removed as before; no other text changed in the regression's books. A title that joins the paragraph
+  beside it is not yet made a heading.
 - **`rtlbook lines` no longer cuts one line as two** where a word in it was found but read as nothing: the hole it
   left between the words read was taken for the wide gap that parts a running title from its page number. A gap now
   counts only as far as the page is blank there. Buried Alive (1963), page 72: the last line, found again after

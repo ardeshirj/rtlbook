@@ -11,7 +11,8 @@ import statistics
 from dataclasses import replace
 
 from rtlbook.chars import ARABIC_LETTERS, LETTERS, PRIVATE_USE, TO_PERSIAN_DIGITS
-from rtlbook.furniture import BIG_TYPE, _outermost, is_furniture, running_headers, section_heads
+from rtlbook.furniture import (BIG_TYPE, _outermost, is_furniture, running_headers, section_heads,
+                               usual_edges)
 from rtlbook.headings import match_heading, numbered_title
 from rtlbook.model import Line, Page, Paragraph, usual_line_height
 # The punctuation fixes, here too for callers that import them from text (pair_quotes is only re-exported)
@@ -173,6 +174,7 @@ def build_paragraphs(
     headers = running_headers(pages)
     line_h = usual_line_height(pages) or 0
     heads = section_heads(pages, line_h)
+    page_edges = usual_edges(pages)  # where the book's pages start and end
     paras: list[Paragraph] = []
     cur: Paragraph | None = None
     prev_full = False
@@ -187,7 +189,7 @@ def build_paragraphs(
         prev_top = prev_bottom = None
         edges = _page_edges(page)
         roles = couplet_roles(page, edges)
-        outer = _outermost(page)
+        outer = _outermost(page, page_edges, line_h)
         prev_box = None
         page_sparse = page.number in sparse
         first_on_page = True

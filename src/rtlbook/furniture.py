@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import difflib
 import re
+import statistics
 
 from rtlbook.model import Line, Page
 
@@ -72,16 +73,45 @@ def _in_stretch(nums: set[int]) -> bool:
     return any(b - a <= STRETCH_GAP and c - b <= STRETCH_GAP for a, b, c in zip(n, n[1:], n[2:]))
 
 
-def _outermost(page: Page) -> list[Line]:
+SUNK = 4  # usual line heights: a page's top row set this far below where the book's pages start (its bottom row this
+          # far above where they end) isn't at the page's edge. A story's title on its opening page is sunk 6 to 14
+          # (Hedayat's collections, 1962-63); a running head sits within 1 of the usual top (Golestan, 1937)
+
+
+def usual_edges(pages: list[Page]) -> tuple[float, float] | None:
+    """Where the book's pages start and end: the usual top of a page's top row and bottom of its bottom row (medians,
+    in pixels, over the pages with two rows or more); None for fewer than three such pages."""
+    from rtlbook.layout import rows
+
+    tops, bottoms = [], []
+    for p in pages:
+        found = rows([ln for ln in p.lines if not ln.heading])
+        if len(found) >= 2:
+            tops.append(min(ln.bbox[1] for ln in found[0]))
+            bottoms.append(max(ln.bbox[3] for ln in found[-1]))
+    return (statistics.median(tops), statistics.median(bottoms)) if len(tops) >= 3 else None
+
+
+def _outermost(page: Page, edges: tuple[float, float] | None = None, line_h: float = 0) -> list[Line]:
     """The lines of the page's top and bottom rows (not headings): where its running head and foot are, however deep
     its margins (a scan's text block sits lower on some pages than _in_margin's zone allows). A row: a head can share
-    it with the page number and the chapter's name (Golestan, 1937), set a little higher."""
+    it with the page number and the chapter's name (Golestan, 1937), set a little higher. A row far from where the
+    book's pages start and end (`edges`, usual_edges; SUNK usual line heights `line_h`) is no edge: a story's title
+    sunk on its opening page, or alone on a page, is the text's, though its words head the pages after it; so is the
+    last line of a page that ends short."""
     from rtlbook.layout import rows
 
     found = rows([ln for ln in page.lines if not ln.heading])
     if not found:
         return []
-    return found[0] if len(found) == 1 else found[0] + found[-1]
+    top, bottom = found[0], found[-1]
+    at_top = at_bottom = True
+    if edges and line_h:
+        at_top = min(ln.bbox[1] for ln in top) <= edges[0] + SUNK * line_h
+        at_bottom = max(ln.bbox[3] for ln in bottom) >= edges[1] - SUNK * line_h
+    if top is bottom:
+        return top if at_top or at_bottom else []
+    return (top if at_top else []) + (bottom if at_bottom else [])
 
 
 def running_headers(pages: list[Page], min_share: float = 0.2) -> set[str]:
@@ -103,13 +133,14 @@ def running_headers(pages: list[Page], min_share: float = 0.2) -> set[str]:
 
 def section_heads(pages: list[Page], line_h: float) -> set[str]:
     """Keys of running heads that change with the book's sections (the chapter's name over its pages, as in
-    Golestan), among the lines at a page's very top or bottom (_outermost), short and not in big type (a chapter's
-    title on its first page, which its head repeats): OCR's readings of one head are counted together
+    Golestan), among the lines of a page's top or bottom row (_outermost, wherever the row is: a story's title sunk on
+    its opening page is counted with the heads that repeat it, on two pages only in a short story), short and not in
+    big type (a chapter's title on its first page, which its head repeats): OCR's readings of one head are counted together
     (_is_running_header), and a head is one that repeats within a stretch of pages (_in_stretch), however few pages
     its section has."""
     edge: dict[str, set[int]] = {}
     for p in pages:
-        for ln in _outermost(p):
+        for ln in _outermost(p):  # a title sunk on its page too: it stays (is_furniture), and counts with its heads
             if not _big_type(ln, line_h) and len(ln.text.split()) <= STRETCH_WORDS and len(k := _margin_key(ln.text)) >= 3:
                 edge.setdefault(k, set()).add(p.number)
     groups: list[tuple[set[str], set[int]]] = []  # one head's readings, and the pages they're on

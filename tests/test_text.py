@@ -339,6 +339,33 @@ def test_a_running_head_beside_the_page_number_is_removed():
     assert sum("ادامه دارد" in p.text for p in paras) >= 1  # the text stays
 
 
+def test_a_storys_title_sunk_on_its_page_stays_though_its_words_head_the_pages_after():
+    """A collection of stories: each title in ordinary type, alone in the middle of its own page or sunk at the top of
+    the story's first page, then the same words as the running head of every other page of the story, below the margin zone (two pages of a
+    short story: with its title, the three a head is known by). The
+    title is the page's top row but not at the page's edge (far below where the pages start): it stays, its heads go."""
+    words = "سیب انار به گیلاس هلو انگور توت".split()
+    body = lambda n, top=300, rows=12: [Line(f"متن {words[n % 7]} و {words[n // 7 % 7]} سطر {words[i % 7]} ادامه دارد",
+                                             (100, top + i * 70, 900, top + 50 + i * 70), 90.0) for i in range(rows)]
+    pages, n = [], 1
+    for title, alone in (("داستان گرداب", True), ("داستان چنگال", False)):
+        if alone:  # the title page: one line, mid-page
+            pages.append(Page(n, "ocr", width=1000, height=1400, lines=[Line(title, (350, 600, 650, 660), 95.0)]))
+        else:  # the story's first page: the title sunk, the text under it
+            pages.append(Page(n, "ocr", width=1000, height=1400,
+                              lines=[Line(title, (350, 560, 650, 620), 95.0)] + body(n, top=720, rows=6)))
+        n += 1
+        for k in range(4):  # a short story: its title heads two pages only, the book's name the others
+            head = title if k % 2 else "نام کتاب"
+            pages.append(Page(n, "ocr", width=1000, height=1400,
+                              lines=[Line(f"{head} {n}", (300, 230, 700, 275), 80.0)] + body(n)))
+            n += 1
+    text = " ".join(p.text for p in build_paragraphs(pages))
+    assert text.count("داستان گرداب") == 1 and text.count("داستان چنگال") == 1  # each title once: its heads gone
+    assert "نام کتاب" not in text
+    assert text.index("داستان چنگال") < text.index("متن", text.index("داستان چنگال"))  # and before its story
+
+
 def test_screenplay_dialogue_splits():
     pages = [page(1, line("سارا : امروز هوا خیلی خوب است و می خواهم", 100),
                   line("علی : من هم می آیم", 500),
