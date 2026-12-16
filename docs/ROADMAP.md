@@ -171,6 +171,17 @@ holding up (DESIGN.md §3).
 - A wide word gap inside one verse line is sometimes split as a column gap; the pieces are no couplet (too uneven),
   but stay two lines.
 
+### A page whose only line the layout lost (open, 2026-12-16)
+- **Problem:** lines Tesseract's layout loses are found again from the rows of ink no found line covers (DESIGN.md
+  §4.4), but not on a page where it found no line at all. Three Drops of Blood (1962), PDF page 146: a half-title
+  page with one word, a story's title, has no line, so the story runs on inside the one before; nine pages of the
+  same layout are read. Until it is fixed a person adds the line (`convert --corrections`, `"add": true`).
+- **Cause (not yet proven):** the recovery measures a lost row by the page's found lines (their usual height, the
+  column they span), and gives up when there are none (`finders._with_missed`).
+- **Approach (to investigate):** on such a page, measure by the book's usual line height and the page's ink.
+- **Cost:** a change to the OCR: its revision raised, every page read again, the saved pages written again, a full
+  regression from the PDFs. Not in 0.21.0.
+
 ### Ragged lines end paragraphs (open, 2026-11-14)
 - **Problem:** paragraphs are rebuilt partly from whether a line reaches the left margin. In a typed PDF whose
   lines are not justified (ragged), many lines stop short mid-sentence, and each one ends a paragraph. Seen on a
