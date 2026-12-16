@@ -22,11 +22,11 @@ core-amd64: ## The image for linux/amd64 hosts, rtlbook:core-amd64 (emulated, so
 test: ## Run the tests in rtlbook:dev (tests that need PDFs in input/ run when they are there)
 	docker run --rm -v "$$PWD":/app -w /app --entrypoint python rtlbook:dev -m pytest -q -p no:cacheprovider tests
 
-regress: ## Each book of bench/regress-books.json (and input/'s) against its last output: make regress [SAVE=1] [BOOK=name]
+regress: ## Each book of bench/regress/ (and input/regress-books.json's) against its last output: make regress [SAVE=1] [BOOK=name]
 	docker run --rm -v "$$PWD":/app -w /app --user "$$(id -u):$$(id -g)" --entrypoint rtlbook rtlbook:dev regress \
 		$(if $(SAVE),--save) $(if $(BOOK),--book $(BOOK))
 
-regress-pages: ## The public-domain books' pages, read from their PDFs, into bench/regress/pages/ (what CI converts from; public domain only, CLAUDE.md)
+regress-pages: ## The public-domain books' pages, read from their PDFs, into bench/regress/<book>/ (what CI converts from; public domain only, CLAUDE.md)
 	docker run --rm -v "$$PWD":/app -w /app --user "$$(id -u):$$(id -g)" --entrypoint rtlbook rtlbook:dev regress \
 		--save-pages $(if $(BOOK),--book $(BOOK))
 

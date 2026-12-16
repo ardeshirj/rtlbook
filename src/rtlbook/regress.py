@@ -6,21 +6,21 @@ differences are seen and accepted. Each book is converted as `convert` does, in 
 output/regress/ (the OCR cache stays there, so a change after OCR reruns in seconds), and compared with its baseline:
 the report's counts, and each paragraph's fingerprint (a hash of its text, never the text: no book text in git).
 
-The books: public-domain ones in bench/regress-books.json, their baselines in bench/regress/ (committed); the rest
-(modern, copyrighted) in input/regress-books.json, their baselines in output/regress/baseline/ (both git-ignored).
-The text of each baseline is kept beside it in output/regress/baseline/ (git-ignored), for the report page that shows
-what changed, old and new side by side.
+The books: public-domain ones each in its own folder, bench/regress/<book>/ (committed; bench/regress/README.md):
+book.json (its PDF, pages, scan address and checked text), baseline.json, and its saved pages; the rest (modern,
+copyrighted) listed in input/regress-books.json, their baselines in output/regress/baseline/ (both git-ignored).
+The text of every baseline is kept in output/regress/baseline/ (git-ignored), for the report page that shows what
+changed, old and new side by side.
 
 Where there are no PDFs (CI), a public-domain book is converted from its saved pages instead: the OCR results of its
-pages, with what the PDF would tell (page count, page kinds, digest), in bench/regress/pages/ (committed: public
+pages, with what the PDF would tell (page count, page kinds, digest), in its folder's pages/ and source.json (committed: public
 domain only, checked first, CLAUDE.md). Everything after the OCR is then checked on every push, by the snapshot tests
 (tests/test_snapshots.py); a change to the OCR itself only by `make regress` here, from the PDFs, after which the
 pages are saved again (`make regress-pages`). Pages read with other OCR settings than the engine's are refused.
 
-A book whose text a person has checked names it as its `reference`: a local path (a public-domain book's, kept in
-bench/regress/references/) or an EPUB's address (a FarsiEPUB library book at level `checked`, fetched once into
-input/references/). Its output is then also scored against
-it, letters and words wrong, so a change is seen to make the text more or less right, not only different. Only the
+A book whose text a person has checked names it as its `reference`: a file (a public-domain book's, reference.txt in
+its folder) or an EPUB's address (fetched once into input/references/). Its output is then also scored against it,
+letters and words wrong, so a change is seen to make the text more or less right, not only different. Only the
 scores are kept in the baseline, never the text.
 """
 
@@ -42,11 +42,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-BOOKS = Path("bench/regress-books.json")  # public-domain books (committed)
-LOCAL_BOOKS = Path("input/regress-books.json")  # the rest (git-ignored)
-SAVED = Path("bench/regress")  # public-domain books' baselines (committed)
-WORK = Path("output/regress")  # work folders, local baselines, their texts, the report page
-DATA = SAVED / "pages"  # public-domain books' saved pages, what CI converts from (committed)
+SAVED = Path("bench/regress")  # public-domain books, a folder each (committed): BOOK, BASELINE, its saved pages
+BOOK = "book.json"  # in a book's folder: its PDF, pages, scan address (url, sha256, source) and checked text
+BASELINE = "baseline.json"
+LOCAL_BOOKS = Path("input/regress-books.json")  # the rest, a list (git-ignored)
+WORK = Path("output/regress")  # work folders, local baselines, every baseline's text, the report page
 NOTES = "===== notes ====="  # after the paragraphs, the book's notes, one to a paragraph, compared the same way
 COUNTS = ("pages", "paragraphs", "headings", "sections", "poems", "couplets", "notes", "notes_with_a_mark",
           "half_spaces_made", "joined_words_split", "slivers_dropped", "epubcheck_ok")
@@ -68,7 +68,7 @@ class Book:
 
     @property
     def baseline(self) -> Path:
-        return (SAVED if self.public else WORK / "baseline") / f"{self.name}.json"
+        return self.saved / BASELINE if self.public else WORK / "baseline" / f"{self.name}.json"
 
     @property
     def baseline_text(self) -> Path:
@@ -76,7 +76,8 @@ class Book:
 
     @property
     def saved(self) -> Path:
-        return DATA / self.name
+        """A public-domain book's folder: its saved pages (source.json, pages/) beside its baseline."""
+        return SAVED / self.name
 
     def source(self) -> Path | None:
         """What to convert: the PDF, else its saved pages; None when neither is here."""
@@ -88,12 +89,17 @@ class Book:
 
 
 def books(only: list[str] | None = None) -> list[Book]:
+    """The public-domain books (each folder of SAVED with a BOOK, by name; a checked text named there is a file in
+    the folder, or an address), then the local list's."""
+    book = lambda name, b, ref: Book(name, Path(b["pdf"]), b.get("pages"), ref, b.get("url"), b.get("sha256"),
+                                     b.get("reference_sha256"))
     found = []
-    for path in (BOOKS, LOCAL_BOOKS):
-        if path.exists():
-            found += [Book(b["name"], Path(b["pdf"]), b.get("pages"), b.get("reference"), b.get("url"), b.get("sha256"),
-                           b.get("reference_sha256"))
-                      for b in json.loads(path.read_text("utf-8"))]
+    for path in sorted(SAVED.glob(f"*/{BOOK}")):
+        b = json.loads(path.read_text("utf-8"))
+        ref = b.get("reference")
+        found.append(book(path.parent.name, b, str(path.parent / ref) if ref and "://" not in ref else ref))
+    if LOCAL_BOOKS.exists():
+        found += [book(b["name"], b, b.get("reference")) for b in json.loads(LOCAL_BOOKS.read_text("utf-8"))]
     return [b for b in found if not only or b.name in only]
 
 
@@ -108,7 +114,7 @@ def _get(url: str, timeout: int = 300) -> bytes:
 def fetch(book: Book) -> None:
     """The book's PDF from its address into its place (input/public-domain/), when it isn't there: the full
     regression can then read it anywhere (CI's runners). The address is the copy kept for the regression, named by the
-    file's SHA-256, which the file must match; where it came from (`source` in the books' list) is a record, never
+    file's SHA-256, which the file must match; where it came from (`source` in its book.json) is a record, never
     fetched."""
     if not book.url:
         return
@@ -183,8 +189,8 @@ def _page_json(d: dict) -> str:
 
 
 def save_pages(book: Book) -> int:
-    """The book's pages, as last read from its PDF (its work folder's cache), into bench/regress/pages/<name>/ with what
-    the PDF tells: what CI converts from. Returns the number of pages saved."""
+    """The book's pages, as last read from its PDF (its work folder's cache), into its folder (bench/regress/<name>/:
+    pages/ and source.json) with what the PDF tells: what CI converts from. Returns the number of pages saved."""
     from dataclasses import asdict
 
     from rtlbook import __version__, pdf
@@ -247,8 +253,8 @@ def reference_text(book: Book) -> str | None:
             kept.write_bytes(r.read())
         if not pinned():
             raise RuntimeError(f"{book.name}: its checked text ({book.reference}) changed: its errors would count "
-                               "differently. Re-baseline it: make regress SAVE=1, then its new reference_sha256 in "
-                               f"{BOOKS.name}")
+                               "differently. Re-baseline it: make regress SAVE=1, then its new reference_sha256 "
+                               "where the book is listed")
     return epub_text(kept.read_bytes())
 
 
@@ -514,7 +520,7 @@ def run(o: Options, say: Callable[[str], None] = print) -> int:
     if o.bench and not o.only:
         found = from_scans(found)  # the full regression: every book with a public scan
     if not found:
-        say(f"No books: list them in {BOOKS} or {LOCAL_BOOKS}")
+        say(f"No books: a folder each in {SAVED}/ (with {BOOK}), or listed in {LOCAL_BOOKS}")
         return 2
     results, failed = [], False
     for book in found:

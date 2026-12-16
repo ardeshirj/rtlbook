@@ -1,5 +1,5 @@
-"""Snapshot tests: each public-domain book of bench/regress-books.json, converted from its saved pages
-(bench/regress/pages/: the OCR results as last read from its PDF), gives its committed baseline (bench/regress/) paragraph
+"""Snapshot tests: each public-domain book of bench/regress/ (a folder each), converted from its saved pages (the
+OCR results as last read from its PDF: pages/ and source.json), gives its committed baseline (baseline.json) paragraph
 for paragraph, and the same counts. So everything after the OCR is checked on every push, in seconds, without a PDF.
 
 A change fails until a person accepts it: `make regress` (from the PDFs, with the report page of what changed, old and

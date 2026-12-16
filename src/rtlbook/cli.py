@@ -412,7 +412,7 @@ def bench(
 @app.command()
 def regress(
     save: Annotated[bool, typer.Option("--save", help="Make this run the books' baselines (after checking what changed)")] = False,
-    save_pages: Annotated[bool, typer.Option("--save-pages", help="Save the public-domain books' pages, as read from their PDFs, into bench/regress/pages/ (what CI converts from)")] = False,
+    save_pages: Annotated[bool, typer.Option("--save-pages", help="Save the public-domain books' pages, as read from their PDFs, into their folders in bench/regress/ (what CI converts from)")] = False,
     only: Annotated[Optional[list[str]], typer.Option("--book", help="Only this book (its name; can repeat)")] = None,
     jobs: Annotated[int, typer.Option("-j", "--jobs", help="Parallel pages (0: the CPUs it may use)")] = 4,
     fetch: Annotated[bool, typer.Option("--fetch", help="Download a book's PDF from its public address when it isn't here (checked by its SHA-256)")] = False,
@@ -422,7 +422,7 @@ def regress(
     speed_reported: Annotated[bool, typer.Option("--speed-reported", help="With --bench: a slowdown is reported, not failed, and not read again (CI, on every push)")] = False,
 ) -> None:
     """The engine against its own last output on a fixed set of books: what a change does to each, paragraph by
-    paragraph (bench/regress-books.json, and input/regress-books.json for books not public domain). With --bench, the
+    paragraph (a folder each in bench/regress/, and input/regress-books.json for books not public domain). With --bench, the
     full regression before a release: the OCR too, from the PDFs, scored against the books' checked texts."""
     from rtlbook import regress as rg
 

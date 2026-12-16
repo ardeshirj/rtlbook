@@ -9,7 +9,7 @@ def test_a_book_against_its_baseline(tmp_path, monkeypatch):
     monkeypatch.setattr(rg, "SAVED", tmp_path / "saved")
     monkeypatch.setattr(rg, "WORK", tmp_path / "work")
     book = rg.Book("کتاب", rg.Path("input/public-domain/a.pdf"), "1-3")
-    assert book.public and book.baseline.parent == tmp_path / "saved"
+    assert book.public and book.baseline == tmp_path / "saved" / "کتاب" / "baseline.json"
     assert not rg.Book("b", rg.Path("input/test/b.pdf")).public  # not public domain: its baseline stays local
 
     paras = ["## فصل یک", "باد آمد و باران زد.", "شب شد\tما رفتیم"]
@@ -54,7 +54,7 @@ def test_a_book_against_its_checked_text(tmp_path, monkeypatch):
 
 
 def _saved_book(folder, settings):
-    """Two made-up pages saved as bench/regress/pages keeps them: source.json and pages/."""
+    """Two made-up pages saved as a book's folder in bench/regress/ keeps them: source.json and pages/."""
     from rtlbook.model import Line, Page
 
     words = ["باد آمد و باران زد و ما در خانه ماندیم تا شب شد و", "همه خوابیدند و کسی چیزی نگفت."]
@@ -169,8 +169,8 @@ def test_the_full_regression_stops_on_more_errors_and_on_a_slowdown_on_the_same_
     accepted = run(rec(400, 2000, s=2.5), version="0.18.1", ok="a more accurate reader")
     assert rg.check(run(rec(400, 2000, s=3.1)), [first, accepted])[1] == []
     # no release's numbers: the book's baseline score
-    (tmp_path / "saved").mkdir()
-    (tmp_path / "saved" / "a.json").write_text(json.dumps({"score": {"char_errors": 400, "word_errors": 2000}}))
+    (tmp_path / "saved" / "a").mkdir(parents=True)
+    (tmp_path / "saved" / "a" / "baseline.json").write_text(json.dumps({"score": {"char_errors": 400, "word_errors": 2000}}))
     assert rg.check(run(rec(400, 2001)), [])[0] == ["a: more words wrong, 2000 -> 2001"]
     # the checked text changed since the last release: compared with the baseline, said so
     old_text = run({**rec(390, 1990), "reference": "https://example.org/a.epub"}, version="0.19.0")
@@ -198,3 +198,22 @@ def test_the_full_regression_reads_every_book_with_a_public_scan_and_adds_them_u
                                               "peak_mb": mb, "low_confidence_pages": 1}
     t = rg.total({"a": book(10, 1000, 5, 100, 2.0, 10, 300), "b": book(30, 1000, 15, 100, 4.0, 30, 400)})
     assert (t["cer"], t["wer"], t["seconds_a_page"], t["peak_mb"], t["pages"]) == (0.02, 0.1, 3.5, 400, 40)
+
+
+def test_the_books_table_is_the_folders():
+    """bench/regress/README.md's table of the books says what the folders hold: every book, its pages, whether its
+    scan is fetched and whether it has a checked text; and every folder there is a whole book."""
+    import re
+
+    rows = {m[1]: [c.strip() for c in m[2].split("|")] for m in
+            re.finditer(r"^\| `([a-z0-9-]+)` \|(.*)\|$", (rg.SAVED / "README.md").read_text("utf-8"), re.M)}
+    found = {b.name: b for b in rg.books() if b.baseline.parent.parent == rg.SAVED}
+    assert set(rows) == set(found) == {p.name for p in rg.SAVED.iterdir() if p.is_dir()}
+    for name, (_, pages, scan, text, why) in rows.items():
+        book = found[name]
+        assert book.public and book.baseline.exists() and (book.saved / "source.json").exists(), name
+        assert pages.replace("–", "-") == book.pages if book.pages else pages.startswith("all "), name
+        assert (scan == "yes") == bool(book.url and book.sha256 and book.url.endswith(f"/{book.sha256}.pdf")), name
+        assert ("reference.txt" in text) == bool(book.reference), name
+        assert not book.reference or (Path(book.reference).is_file() and (book.saved / "README.md").exists()), name
+        assert why, name

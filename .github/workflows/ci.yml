@@ -3,7 +3,7 @@
 #               and on a tag: its CHANGELOG.md section is dated, and no image yet. The image prints the tag's version,
 #               or git describe's on other pushes.
 #   test        the tests, the snapshot tests among them (the public-domain books from their saved pages,
-#               bench/regress/pages/, against their baselines)
+#               bench/regress/<book>/, against their baselines)
 #   regression  the full regression (docs/DESIGN.md §4.10): every book with a public scan read from its PDF on 2 CPUs,
 #               line finding and cutting included, which the saved pages can't show, against the last release in
 #               bench/releases/. More letters or words wrong in a scored book fails it; a slowdown is only reported
@@ -108,14 +108,12 @@ jobs:
           name: image
           path: ${{ runner.temp }}
       - run: docker load -i "$RUNNER_TEMP/image.tar"
-      - name: The scans and checked texts kept from earlier runs (each still checked by its SHA-256)
-        # farsiepub.org asked again only when bench/regress-books.json changes, or after 7 days unused
+      - name: The scans kept from earlier runs (each still checked by its SHA-256)
+        # farsiepub.org asked again only when a book's bench/regress/<book>/book.json changes, or after 7 days unused
         uses: actions/cache@v5
         with:
-          path: |
-            input/public-domain
-            input/references
-          key: regress-inputs-${{ hashFiles('bench/regress-books.json') }}
+          path: input/public-domain
+          key: regress-inputs-${{ hashFiles('bench/regress/*/book.json') }}
       - name: Full regression (2 CPUs), against the last release in bench/releases/
         run: tools/release regression ci
       - uses: actions/upload-artifact@v7
