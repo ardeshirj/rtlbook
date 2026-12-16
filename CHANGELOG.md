@@ -4,7 +4,7 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## 0.21.0
+## 0.21.0 (2026-12-16)
 - **Story titles are no longer taken for running heads** (since 0.14.0): in a collection whose stories' titles are
   set in ordinary type, a title alone on its page, or sunk at the top of the story's first page, was left out of
   the text, because the same words head the pages after it. A page's top row is now its edge only where the book's
@@ -31,6 +31,9 @@ When the version changes is at the end, under "Versions and releases"; how to re
   counts only as far as the page is blank there. Buried Alive (1963), page 72: the last line, found again after
   Tesseract's layout lost it, is one crop as `convert` finds it, where `convert --lines` set its two halves as a
   couplet inside a sentence; the other 268 crops of 13 pages cut before and after are the same.
+- **The regression's data, a folder per book:** `bench/regress/<book>/` holds a book's list entry, baseline, saved
+  pages and checked text (`bench/regress/README.md`); `bench/regress-books.json` is gone. A release's record now
+  has its checked text's SHA-256, so a text corrected in place is known from one only moved.
 
 ## 0.20.0 (2026-12-15)
 - **The line finder is pluggable, as the line reader is:** `rtlbook convert --finder` (default `tesseract`, the only
