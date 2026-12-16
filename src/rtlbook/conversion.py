@@ -1,7 +1,8 @@
 """A PDF into an EPUB, the whole of `rtlbook convert` but its arguments and its console: the pages chosen and their
-kinds, the script check, the OCR (or a checked set's lines, or saved pages), book.py's steps on the text, the title
-and author, the EPUB, epubcheck and report.json. `convert` builds the Settings, shows the events as they come
-(on_event) and prints the report run returns; any other program can call run the same way.
+kinds, the script check, the OCR (or a checked set's lines, or saved pages), a person's corrections of its lines
+(corrections.py), book.py's steps on the text, the title and author, the EPUB, epubcheck and report.json. `convert`
+builds the Settings, shows the events as they come (on_event) and prints the report run returns; any other program
+can call run the same way.
 
 Apart from book.py, which holds only the steps on the text that the scorecard (bench.py) shares: these read the PDF
 and the page cache and write the work folder and the EPUB.
@@ -41,7 +42,7 @@ class Language:
 
     epub: str  # the EPUB's language code
     digits: str  # --digits auto: "fa" (Persian ۰-۹) or "keep"
-    split_joined: bool  # words run together split (joined.py; a scan's, and not a checked set's)
+    split_joined: bool  # words run together split (joined.py; a scan's, and not in a checked line)
     half_spaces: bool  # half-spaces made (halfspace.py)
 
 
@@ -83,6 +84,7 @@ class Settings:
     edition: Path | None = None
     half_spaces: bool = True
     back_page: BackPage | None = None
+    corrections: Path | None = None
 
 
 # on_event(kind, **fields), in this order: doctype (kinds), script (check; when checked), start (pages, document,
@@ -151,7 +153,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     """Convert s.pdf into s.output, its work files (pages, text, notes, epubcheck's report, report.json) in s.work:
     returns the report (report.json's content). ConvertError when the input is refused (before the OCR, or saved pages
     read with other settings)."""
-    from rtlbook import backmatter, book, epub, fromset, frontmatter
+    from rtlbook import backmatter, book, corrections, epub, fromset, frontmatter
     from rtlbook.pipeline import (OcrSettings, claim_cache, cpus, describe, extract_pages, reader_for, saved_pages,
                                   saved_source)
     from rtlbook.validate import epubcheck
@@ -167,6 +169,14 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     if pdf_path.is_dir() and (not saved or lines):
         raise ConvertError(f"{pdf_path} is a folder: a PDF, or a folder of saved pages (with source.json) without "
                            "--lines")
+    fixes = None  # --corrections: its entries and the file's SHA-256, read before the OCR
+    if s.corrections and lines:
+        raise ConvertError("--corrections and --lines don't go together: a set's lines are checked already")
+    if s.corrections:
+        try:
+            fixes = corrections.load(s.corrections)
+        except (OSError, corrections.CorrectionError) as e:
+            raise ConvertError(f"--corrections: {e}")
     numbers, kinds = select_pages(pdf_path, s.pages, saved)
     on_event("doctype", kinds=kinds)
     digest = saved["digest"] if saved else pdf.digest(pdf_path)
@@ -217,12 +227,22 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
             pdf_path, numbers, work / "pages", settings, max(1, jobs), done)
     on_event("ocr_done")
     timings["extract"] = time.perf_counter() - t0
+    corrected = None
+    if fixes:  # after the page cache (work/pages stays the engine's reading), before anything is made of the lines
+        try:
+            corrected = {"sha256": fixes[1], **corrections.apply(page_results, fixes[0])}
+        except corrections.CorrectionError as e:
+            raise ConvertError(f"--corrections {s.corrections}: {e}")
+        on_event("message", text=f"Corrections from {s.corrections.name}: {corrected['applied']} applied "
+                 f"({corrected['dropped']} dropping its line, {corrected['differ_from_was']} on a line read differently "
+                 "from its 'was')", style=None)
     slivers, note_pages = book.lay_out(page_results)
     write_pages_txt(work, page_results)
 
     t0 = time.perf_counter()
     scan = document_type(kinds).kind == "scan"  # an exported PDF's gaps are the ones typed
-    split, halves = book.fix_words(page_results, s.split_joined and scan and not lines and language_on.split_joined,
+    # checked lines (a set's, corrected ones) keep the book's gaps and marks, each by itself: joined.py, text.py
+    split, halves = book.fix_words(page_results, s.split_joined and scan and language_on.split_joined,
                                    s.half_spaces and language_on.half_spaces)
     timings["joined"] = time.perf_counter() - t0  # and the half-spaces, a few milliseconds
 
@@ -236,7 +256,6 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     t0 = time.perf_counter()
     digit_style = language_on.digits if s.digits == "auto" else s.digits
     built = book.build(page_results, drop=s.drop_lines, min_line_conf=s.min_line_conf,
-                       ocr_fixes=not lines,  # checked text has no OCR misreads to fix
                        paired_quotes=ed.get("quotes") == "paired", digit_style=digit_style, chunk_pages=s.chunk_pages)
     paras, sections, book_notes = built.paragraphs, built.sections, built.notes
     write_text(work, paras, book_notes)
@@ -295,6 +314,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
         "notes_with_a_mark": sum(n.referenced for n in book_notes),
         "half_spaces_made": halves,
         "lines_from_set": dict(from_set) if lines else None,
+        "corrections": corrected,
         "script": {"expected": scripts.expected, "found": scripts.found, "pages": scripts.seen} if check_script else None,
         "warning": confidence_message(mean_conf),
         "paragraphs": len(paras),

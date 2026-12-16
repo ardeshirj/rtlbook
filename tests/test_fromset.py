@@ -32,6 +32,7 @@ def test_each_line_takes_the_sets_text_in_its_place(tmp_path):
     assert [p.number for p in got] == [1, 2] and (got[0].width, got[0].height) == (1500, 2250)
     assert [ln.text for ln in got[0].lines] == ["او بخانه رفت", "کتاب را دید", "نامه را نوشت؟", "فردا میآید"]
     assert got[0].lines[0].bbox == (100, 100, 1400, 180) and got[0].lines[0].conf == 100.0
+    assert all(ln.checked for p in got for ln in p.lines)  # a set's text: none of the repairs of what OCR misreads
     assert sources == {"checked": 1, "agreed": 1, "skip": 1, "unsure": 1, "ocr": 2}  # the skipped line is left out
     assert got[0].settings["set"] == "my-book-v1"
 

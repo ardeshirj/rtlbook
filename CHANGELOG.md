@@ -14,6 +14,14 @@ When the version changes is at the end, under "Versions and releases"; how to re
   beside ornaments read as words, where the checked text writes three of them as one word). Golestan's running
   heads are removed as before; no other text changed in the regression's books. A title that joins the paragraph
   beside it is not yet made a heading.
+- **A person's corrections:** `rtlbook convert … --corrections FILE` takes a JSON list of `{page, bbox, text, was}`
+  (the PDF's page, the line's box as in the work folder's `pages/NNNN.json`) and replaces the text of the one line
+  each entry matches; empty text leaves the line out. A corrected line is taken as checked, like a set's line (no
+  joined words split, no punctuation repaired), while the lines beside it are repaired as before. An entry matching
+  no line, or two, or a line already corrected, stops the run, named by page and box; a line now read differently
+  from `was` is still corrected and counted. Not with `--lines`; lines the engine lost can't be added.
+  `report.json` has the file's SHA-256 and the counts (`corrections`). The regression, the snapshot tests and the
+  scorecard never take one.
 - **`rtlbook lines` no longer cuts one line as two** where a word in it was found but read as nothing: the hole it
   left between the words read was taken for the wide gap that parts a running title from its page number. A gap now
   counts only as far as the page is blank there. Buried Alive (1963), page 72: the last line, found again after

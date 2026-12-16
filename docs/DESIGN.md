@@ -561,10 +561,27 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   just before its line, where the printed title isn't a usable line (cut in two, or never cut). `"quotes": "paired"`
   keeps only quotes that open and close in one paragraph, for old typesetting that repeats « at the start of every
   line of a long quotation. The set keeps the text as printed: an edition only changes the book.
-- **Checked text is trusted** (2026-10-19): with `--lines`, the fixes for what OCR misreads are off (a » with no «
+- **Checked text is trusted** (2026-10-19; line by line since 2026-12-16, `Line.checked`): with `--lines`, the fixes for what OCR misreads are off (a » with no «
   before it in its paragraph is a real one, not a comma read wrong; no mirrored parentheses to turn), and a dialogue
   line starts a paragraph only after a sentence's end or a colon, so a turn opened mid-sentence at a line break stays
   in it. Unsure lines' text goes into the book (their print, where a crop held two lines or cut one).
+- **A person's corrections** (2026-12-16, `convert --corrections FILE`, `corrections.py`): a JSON list of `{page,
+  bbox, text, was}`, the PDF's page and the line's box as in `work/pages`. Each entry replaces the text of the one
+  line whose box it matches (intersection over union of 0.5 or more, the rule a set's checked lines are carried over
+  by); empty text leaves the line out. The file is refused whole, every problem named by page and box, when an entry
+  matches no line or more than one, when two entries match one line, or when its page isn't among those converted:
+  a correction that silently did nothing would leave the error in a published book. `was`, the reading that was
+  corrected, is optional: a line read differently now (another engine version) is still corrected, and counted.
+  Lines the engine lost can't be put in. They are applied after the page cache and before anything is made of the
+  lines (layout, running heads, notes, paragraphs), so `work/pages` stays the engine's reading and a run with another
+  file needs no OCR. A corrected line has no confidence (it is sure: no rule that drops junk read with little
+  confidence takes it) and is checked text, exactly as a set's line: `Line.checked`, which is what turns the
+  joined-word split and the OCR punctuation fixes off, line by line (whole-book switches for `--lines` before), so
+  the uncorrected lines beside it are repaired as ever; within a paragraph a checked line's « » and parentheses are
+  counted and never changed. The steps a set's line gets still run (letters, half-spaces, marks closed up, digits).
+  Not with `--lines`. `report.json` has the file's SHA-256, the entries applied, those whose line read differently
+  from `was`, and the lines dropped (`corrections`). The regression, the snapshot tests and the scorecard never take
+  a corrections file: baselines and release records are the engine's own output, and a test holds it.
 - **Covers:** a cover is the page's largest image, or, when that covers less than most of the area all its images
   cover (a scan stored in strips), that whole area cut from the page rendered in colour. It is the package's cover
   image (`cover-image`, and `<meta name="cover">` for older systems), with no cover page in the spine: the book opens
@@ -578,7 +595,7 @@ Runs in Docker through the `./rtlbook` wrapper, which only shares the repository
 `bench` (the scorecard, §4.10), `regress` (the engine against its last output, §4.10). Options: the README.
 
 A thin CLI (2026-12-15): `rtlbook convert`'s sequence (pages and their kinds, the script check, OCR or a set's lines
-or saved pages, `book.py`'s steps, title and author, the EPUB, epubcheck, report.json) is
+or saved pages, a person's corrections, `book.py`'s steps, title and author, the EPUB, epubcheck, report.json) is
 `conversion.run(Settings, on_event)`, which returns the report; the command only parses and checks its options, shows
 the events and prints. `rtlbook regress` is likewise `regress.run(Options, say)`. What an OCR language turns on
 (Persian digits, half-spaces, joined words, the EPUB's language) is `conversion.language`. A pure refactor: before and
@@ -596,7 +613,7 @@ check OCR ground truth against scans: far quicker and more reliable than correct
 Tesseract, ParisaOCR's model exported by `parisaocr_onnx.py`, epubcheck, fonts, word lists; `Dockerfile.readers` the
 scorecard's other readers), `src/rtlbook/` (one module a stage: `doctype`, `pdf`, `preprocess`, `ocr`, `finders`, `readers`,
 `pipeline`, `conversion`, `layout`, `text`, `punctuation`, `joined`, `halfspace`, `furniture`, `verse`, `notes`, `headings`,
-`frontmatter`, `book`, `epub`, `validate`; `evaluate`, `bench`, `regress`; `lines`, `fromset`, `suggest`; `bidi/`
+`frontmatter`, `book`, `epub`, `validate`; `evaluate`, `bench`, `regress`; `lines`, `fromset`, `corrections`, `suggest`; `bidi/`
 Kraken's bidi algorithm), `tests/` (`tests/data/`: public-domain ground truth), `bench/` (scorecard results, the
 regression's books, baselines and saved pages), `docs/`, and the git-ignored `input/` and `output/`.
 

@@ -1,0 +1,89 @@
+"""A person's corrections of lines the engine read (`convert --corrections FILE`, DESIGN.md §4.11): a JSON list of
+{"page": the PDF's page, "bbox": the line's box as in work/pages/NNNN.json, "text": the right text, "was": the
+engine's reading that was corrected (optional)}. Each entry replaces the text of the one line whose box it matches
+(MATCH, the rule a set's checked lines are carried over by); empty text leaves the line out. A corrected line is
+checked text, as a set's line is (model.Line.checked), and has no confidence: it is sure. Lines the engine lost
+can't be put in.
+
+A file that doesn't fit the pages is refused whole, every problem named: an entry matching no line or more than one,
+two entries for one line. A line read differently from an entry's `was` (another engine version) is still corrected,
+and counted.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from rtlbook.model import Page
+
+MATCH = 0.5  # an entry is a line's when their boxes overlap this much (intersection over union; lines.carry_over's)
+KEYS = {"page", "bbox", "text", "was"}
+
+
+class CorrectionError(ValueError):
+    """A corrections file that can't be read, or doesn't fit the pages: the message says where."""
+
+
+def load(path: Path) -> tuple[list[dict], str]:
+    """The file's entries, checked, and its SHA-256 (for report.json)."""
+    data = path.read_bytes()
+    try:
+        entries = json.loads(data.decode("utf-8"))
+    except ValueError as e:
+        raise CorrectionError(f"{path}: not JSON ({e})") from e
+    if not isinstance(entries, list):
+        raise CorrectionError(f"{path}: a JSON list of {{page, bbox, text, was}} entries")
+    number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    for n, e in enumerate(entries, 1):
+        ok = (isinstance(e, dict) and set(e) <= KEYS and isinstance(e.get("page"), int)
+              and not isinstance(e.get("page"), bool) and isinstance(e.get("text"), str)
+              and isinstance(e.get("bbox"), list) and len(e["bbox"]) == 4 and all(map(number, e["bbox"]))
+              and isinstance(e.get("was", ""), str))
+        if not ok:
+            raise CorrectionError(f"{path}: entry {n} isn't {{page: number, bbox: [x0, y0, x1, y1], text: string, "
+                                  f"was: string (optional)}}: {json.dumps(e, ensure_ascii=False)[:200]}")
+    return entries, hashlib.sha256(data).hexdigest()
+
+
+def _overlap(a, b) -> float:
+    """Intersection over union of two boxes (x0, y0, x1, y1), as lines.overlap."""
+    w, h = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
+    inter = max(0, w) * max(0, h)
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union else 0.0
+
+
+def apply(pages: list[Page], entries: list[dict]) -> dict[str, int]:
+    """Correct the pages' lines in place, before anything is made of them (layout, furniture, notes, paragraphs):
+    how many entries were applied, how many of their lines read differently from `was`, how many lines were dropped.
+    CorrectionError, and no line changed, when an entry doesn't match exactly one line of its own."""
+    by_number = {p.number: p for p in pages}
+    problems, taken, matched = [], set(), []
+    for e in entries:
+        where = f"page {e['page']}, box {e['bbox']}"
+        page = by_number.get(e["page"])
+        hits = [ln for ln in page.lines if _overlap(ln.bbox, e["bbox"]) >= MATCH] if page else []
+        if page is None:
+            problems.append(f"{where}: the page isn't among those converted")
+        elif not hits:
+            problems.append(f"{where}: matches no line")
+        elif len(hits) > 1:
+            problems.append(f"{where}: matches {len(hits)} lines ({', '.join(str(list(h.bbox)) for h in hits)})")
+        elif id(hits[0]) in taken:
+            problems.append(f"{where}: a second correction of the line at {list(hits[0].bbox)}")
+        else:
+            taken.add(id(hits[0]))
+            matched.append((page, hits[0], e))
+    if problems:
+        raise CorrectionError(f"{len(problems)} of {len(entries)} corrections don't fit the pages: " + "; ".join(problems))
+    differ = dropped = 0
+    for page, ln, e in matched:
+        differ += "was" in e and ln.text.strip() != e["was"].strip()
+        if e["text"].strip():
+            ln.text, ln.conf, ln.checked = e["text"].strip(), None, True
+        else:
+            page.lines = [other for other in page.lines if other is not ln]
+            dropped += 1
+    return {"applied": len(matched), "differ_from_was": differ, "dropped": dropped}

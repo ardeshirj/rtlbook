@@ -105,13 +105,17 @@ def load(book_words: list[str], words_dir: Path = WORDS_DIR) -> Splitter | None:
 
 def split_pages(pages: list[Page], words_dir: Path = WORDS_DIR) -> int | None:
     """Split joined words in the pages' lines, the book's words taken from the pages themselves: how many were split;
-    None without the word lists."""
+    None without the word lists. Checked lines (a set's, corrected ones: Line.checked) keep the book's gaps: None too
+    when every line is one."""
+    if all(ln.checked for p in pages for ln in p.lines):
+        return None
     splitter = load([w for p in pages for ln in p.lines for w in ln.text.split()], words_dir)
     if splitter is None:
         return None
     count = 0
     for p in pages:
         for ln in p.lines:
-            ln.text, n = splitter.fix(ln.text)
-            count += n
+            if not ln.checked:
+                ln.text, n = splitter.fix(ln.text)
+                count += n
     return count

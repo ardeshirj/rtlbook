@@ -184,6 +184,7 @@ Useful `convert` options:
 | `--cover IMAGE` | The cover, a PNG or JPEG (default: the largest image on page 1) |
 | `--no-cover` | No cover image |
 | `--lines SET` | Build from a checked set of lines (`rtlbook lines`' format, docs/TRAINING-DATA.md) instead of OCR |
+| `--corrections FILE` | A person's corrections of lines the engine read (see below); not with `--lines` |
 | `--no-half-spaces` | Keep the spaces before endings and after prefixes as read (see below) |
 | `-o PATH` | Output EPUB (default `output/<pdf name>.epub`) |
 | `--work DIR` | Work/cache folder (default `output/<name>.rtlbook/`). Re-runs reuse per-page OCR results |
@@ -194,6 +195,7 @@ What `convert` does automatically:
 - **Reads a scan's lines with ParisaOCR's model** (Tesseract finds the lines); an exported PDF's pages with Tesseract.
 - **Splits words run together** in scans of old type, where the gap after a letter that doesn't join the next is a hair wide (`ورفتم` → `و رفتم`), using word lists; `report.json` counts them (`joined_words_split`).
 - **Puts half-spaces where today's spelling has them**, before the plural `ها`, `تر`/`ترین` and a few endings, and after the prefixes `می`/`نمی` and `بی` (`می رفت` → `می‌رفت`), so the word doesn't break across lines and search finds it; `report.json` counts them (`half_spaces_made`).
+- **Takes a person's corrections** (`--corrections FILE`): a JSON list of `{"page": 72, "bbox": [362, 2869, 1707, 2941], "text": "…", "was": "…"}`, the PDF's page and the line's box as in the work folder's `pages/NNNN.json`. Each entry replaces the text of the one line whose box it matches (overlapping it by half or more); empty text leaves the line out; `was`, optional, is the reading that was corrected. A corrected line is taken as checked, like a set's line: no joined words split in it, no punctuation repaired. An entry that matches no line, or two, or a line another entry corrects, stops the run and is named by page and box; a line now read differently from `was` is still corrected and counted. Lines the engine lost can't be added. `report.json` records the file's SHA-256 and the counts (`corrections`); the page cache stays the engine's own reading.
 - **Records how the book was made** in the EPUB's metadata and `report.json` (`engine`): RTLBook's version, scan or exported, and which readers found and read the lines.
 - **Rebuilds paragraphs**, including dialogue lines (`سارا- …`, `علی : …`), and joins them across page breaks.
 - **Detects chapters** even when OCR misreads the heading (`نصل دو از دهم` → `فصل دوازدهم`). Books without chapters get ~20-page sections.

@@ -169,13 +169,18 @@ def drop_repeated_quotes(p: Paragraph) -> None:
     settle(closed=True)  # the paragraph's end ends the run
 
 
-def fix_unopened_guillemets(p: Paragraph) -> None:
+def fix_unopened_guillemets(p: Paragraph, keep: frozenset[int] | set[int] = frozenset()) -> None:
     """Tesseract often reads the Persian comma "،" as "»". A "»" with no open "«" before it in the
     paragraph can't be a closing quotation mark, so it's a comma. Works per paragraph, because a
-    quotation can open on one line and close on the next."""
+    quotation can open on one line and close on the next. `keep`: the segments that are checked lines (their marks
+    are real: counted, never changed)."""
     open_ = 0
     for i, seg in enumerate(p.segments):
         if not isinstance(seg, str) or not ("»" in seg or "«" in seg):
+            continue
+        if i in keep:
+            for ch in seg:
+                open_ += 1 if ch == "«" else -1 if ch == "»" and open_ else 0
             continue
         out = []
         for ch in seg:
@@ -191,10 +196,11 @@ def fix_unopened_guillemets(p: Paragraph) -> None:
         p.segments[i] = re.sub(r"،[ \t\u200c]*(?=[^\s.؛:؟!»?;])", "، ", seg)  # ...one after, unless a closing mark follows
 
 
-def fix_mirrored_parens(p: Paragraph) -> None:
+def fix_mirrored_parens(p: Paragraph, keep: frozenset[int] | set[int] = frozenset()) -> None:
     """RTL OCR often emits the closing parenthesis as "(" (its visual shape), and
     parentheticals often span lines: "(با صدای آهسته(" -> "(با صدای آهسته)".
-    Only paragraphs with more "(" than ")" are touched."""
+    Only paragraphs with more "(" than ")" are touched. `keep`: the segments that are checked lines (their
+    parentheses are real: followed, never changed)."""
     text = p.text
     if text.count("(") <= text.count(")"):
         return
@@ -205,6 +211,9 @@ def fix_mirrored_parens(p: Paragraph) -> None:
         chars = list(seg)
         for j, ch in enumerate(chars):
             if ch == "(":
+                if i in keep:
+                    open_ = True
+                    continue
                 if open_:
                     chars[j] = ")"
                 open_ = not open_

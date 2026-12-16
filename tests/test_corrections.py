@@ -1,0 +1,202 @@
+# Made-up Persian text (no book text).
+import hashlib
+import json
+import zipfile
+
+import pytest
+
+from rtlbook import conversion, corrections, regress as rg
+from rtlbook.model import Line, Page
+from rtlbook.pipeline import OcrSettings, cache_key, reader_for
+from rtlbook.text import build_paragraphs
+
+# What OCR misreads, in one line: two words run together (after a letter that never joins the next), a comma read as
+# a Latin one, and as a » nothing opened
+MISREAD = "من آن کتاب رادیدم, هوا» سرد بود و"
+REPAIRED = "من آن کتاب را دیدم، هوا، سرد بود و"
+BOX = [300, 480, 1700, 540]  # the second line of page 1
+
+
+def _scan(folder, second="روز بعد همه به باغ رفتند و تا عصر آنجا ماندند و"):
+    """A scan's two saved pages (as bench/regress/<book>/ keeps them), the first line of each misread by OCR."""
+    settings = cache_key(OcrSettings(reader=reader_for("auto", "scan")))
+    # دیدم, آفتاب: among the book's frequent words, so pieces a joined word is split into (joined.py)
+    texts = [MISREAD, second, "دیدم که باران آمد و دیدم که کسی در کوچه نبود تا",
+             "صبح شد و آفتاب درآمد و آفتاب گرم بود."]
+    (folder / "pages").mkdir(parents=True)
+    for n in (1, 2):
+        page = Page(n, "ocr", 2000, 3000, [Line(t, (300, 400 + 80 * i, 1700, 460 + 80 * i), 95.0)
+                                           for i, t in enumerate(texts)], settings=settings)
+        (folder / "pages" / f"{n:04d}.json").write_text(rg._page_json(page.to_dict()), "utf-8")
+    (folder / "source.json").write_text(json.dumps({
+        "name": "b", "pdf": "b.pdf", "pages": None, "page_count": 2, "digest": "0" * 64,
+        "kinds": [{"number": n, "kind": "scan", "dpi": 300} for n in (1, 2)]}), "utf-8")
+    return folder
+
+
+def _file(tmp_path, entries):
+    f = tmp_path / "corrections.json"
+    f.write_text(json.dumps(entries, ensure_ascii=False), "utf-8")
+    return f
+
+
+def _convert(tmp_path, name, **options):
+    work = tmp_path / f"{name}.work"
+    report = conversion.run(conversion.Settings(options.pop("source"), tmp_path / f"{name}.epub", work, **options))
+    with zipfile.ZipFile(tmp_path / f"{name}.epub") as z:
+        epub = "\n".join(z.read(n).decode("utf-8") for n in z.namelist() if n.endswith(".xhtml"))
+    return report, (work / "paragraphs.txt").read_text("utf-8"), epub
+
+
+def _set(tmp_path, text):
+    """A checked set of one line, with its (blank) PDF."""
+    import pypdfium2 as pdfium
+
+    doc = pdfium.PdfDocument.new()
+    doc.new_page(480, 720)  # points: 2000 x 3000 px at 300 dpi
+    doc.save(str(tmp_path / "set.pdf"))
+    folder = tmp_path / "set-v1"
+    folder.mkdir()
+    (folder / "lines.json").write_text(json.dumps({"book": "set.pdf", "lines": [
+        {"id": "p001-01", "page": 1, "split": "train", "box": BOX, "ocr": "چیزی"}]}, ensure_ascii=False), "utf-8")
+    (folder / "review.json").write_text(json.dumps({"p001-01": {"status": "done", "text": text}},
+                                                   ensure_ascii=False), "utf-8")
+    (folder / "p001-01.gt.txt").write_text(text + "\n", "utf-8")
+    return tmp_path / "set.pdf", folder
+
+
+def test_a_corrected_line_is_set_as_a_sets_line_beside_lines_still_repaired(tmp_path):
+    """The same text, with everything the OCR repairs would change in it, as a correction and as a set's checked
+    line: it reaches the EPUB the same way (the steps a set's line gets, no others), while the uncorrected lines
+    around it are repaired as ever."""
+    checked = "او رفت وآفتاب را ندید, شب» شد که آن‌را"  # a person's text: its joined word, Latin comma and » are the book's
+    pdf, folder = _set(tmp_path, checked)
+    _, from_set, set_epub = _convert(tmp_path, "set", source=pdf, lines=folder, no_cover=True)
+    as_set = from_set.strip()
+    assert "وآفتاب" in as_set and "»" in as_set and "," in as_set  # a set's line: none of the repairs
+
+    scan = _scan(tmp_path / "scan")
+    fixes = _file(tmp_path, [{"page": 1, "bbox": BOX, "text": checked}])
+    report, text, epub = _convert(tmp_path, "fixed", source=scan, corrections=fixes)
+    assert as_set in text and as_set in epub and as_set in set_epub  # the same text, in both books
+    assert text.count(REPAIRED) == 2 and epub.count(REPAIRED) == 2  # the misread lines beside it, repaired
+    assert MISREAD not in text and "رادیدم" not in text
+    assert report["corrections"] == {"sha256": hashlib.sha256(fixes.read_bytes()).hexdigest(), "applied": 1,
+                                     "differ_from_was": 0, "dropped": 0}
+    assert report["joined_words_split"] == 2
+
+    read = _scan(tmp_path / "read", second=checked)  # the same text as the engine's own reading: repaired
+    plain, text, _ = _convert(tmp_path, "plain", source=read)
+    assert plain["corrections"] is None and plain["joined_words_split"] == 4  # on both pages
+    assert as_set not in text and "وآفتاب" not in text and "شب، شد" in text and text.count(REPAIRED) == 2
+
+
+def test_a_line_dropped_and_a_reading_that_changed_since(tmp_path):
+    scan = _scan(tmp_path / "scan", second="خط دوم صفحه که باید برود و")
+    fixes = _file(tmp_path, [
+        {"page": 1, "bbox": BOX, "text": "", "was": "خط دوم صفحه که باید برود و"},  # dropped
+        {"page": 2, "bbox": [305, 478, 1690, 545], "text": "خط دوم درست شد و", "was": "خط دیگری بود"},  # read otherwise now
+        {"page": 2, "bbox": [300, 560, 1700, 620], "text": "باران آمد و همه رفته بودند تا"}])  # no `was`
+    before = (scan / "pages" / "0001.json").read_text("utf-8")
+    report, text, _ = _convert(tmp_path, "fixed", source=scan, corrections=fixes)
+    assert report["corrections"]["applied"] == 3 and report["corrections"]["dropped"] == 1
+    assert report["corrections"]["differ_from_was"] == 1  # still applied
+    assert text.count("باید برود") == 0 and "خط دوم درست شد" in text and "همه رفته بودند" in text
+    assert (scan / "pages" / "0001.json").read_text("utf-8") == before  # the pages stay the engine's reading
+
+
+def _pages():
+    return [Page(1, "ocr", 2000, 3000, [Line("خط یک", (300, 400, 1700, 460), 95.0),
+                                        Line("خط دو", (300, 480, 1700, 540), 95.0),
+                                        Line("خط دو", (310, 484, 1700, 540), 60.0)])]  # found twice
+
+
+def test_a_file_that_does_not_fit_the_pages_is_refused_whole():
+    pages = _pages()
+    entries = [{"page": 1, "bbox": [300, 400, 1700, 460], "text": "خط اول"},
+               {"page": 1, "bbox": [300, 2000, 1700, 2060], "text": "هیچ"},  # no line there
+               {"page": 1, "bbox": [302, 401, 1699, 461], "text": "باز خط اول"},  # the first line again
+               {"page": 1, "bbox": [300, 480, 1700, 540], "text": "خط دوم"},  # two lines there
+               {"page": 7, "bbox": [300, 400, 1700, 460], "text": "صفحهٔ دیگر"}]  # not a page of this run
+    with pytest.raises(corrections.CorrectionError) as e:
+        corrections.apply(pages, entries)
+    message = str(e.value)
+    assert "4 of 5" in message and "page 1, box [300, 2000, 1700, 2060]: matches no line" in message
+    assert "a second correction of the line at [300, 400, 1700, 460]" in message and "matches 2 lines" in message
+    assert "page 7, box [300, 400, 1700, 460]" in message
+    assert [ln.text for ln in pages[0].lines] == ["خط یک", "خط دو", "خط دو"]  # nothing changed
+
+
+def test_an_entry_matching_no_line_stops_the_conversion(tmp_path):
+    scan = _scan(tmp_path / "scan")
+    fixes = _file(tmp_path, [{"page": 2, "bbox": [300, 1000, 1700, 1060], "text": "هیچ"}])
+    with pytest.raises(conversion.ConvertError, match=r"page 2, box \[300, 1000, 1700, 1060\]: matches no line") as e:
+        conversion.run(conversion.Settings(scan, tmp_path / "b.epub", tmp_path / "w", corrections=fixes))
+    assert e.value.code == 2 and not (tmp_path / "b.epub").exists()
+
+
+def test_a_file_of_another_shape_and_a_set_with_corrections_are_refused_before_the_ocr(tmp_path):
+    scan = _scan(tmp_path / "scan")
+    for bad in ({"page": 1}, [{"page": 1, "bbox": [1, 2, 3], "text": "x"}], [{"page": "1", "bbox": [1, 2, 3, 4], "text": "x"}],
+                [{"page": 1, "bbox": [1, 2, 3, 4], "text": "x", "wsa": "y"}], [{"page": 1, "bbox": [1, 2, 3, 4]}]):
+        with pytest.raises(conversion.ConvertError, match="--corrections"):
+            conversion.run(conversion.Settings(scan, tmp_path / "b.epub", tmp_path / "w", corrections=_file(tmp_path, bad)))
+    (tmp_path / "corrections.json").write_text("not json", "utf-8")
+    with pytest.raises(conversion.ConvertError, match="not JSON"):
+        conversion.run(conversion.Settings(scan, tmp_path / "b.epub", tmp_path / "w",
+                                           corrections=tmp_path / "corrections.json"))
+    pdf, folder = _set(tmp_path, "خط")
+    with pytest.raises(conversion.ConvertError, match="--lines"):
+        conversion.run(conversion.Settings(pdf, tmp_path / "b.epub", tmp_path / "w", lines=folder,
+                                           corrections=_file(tmp_path, [])))
+
+
+def test_a_corrected_line_is_sure_and_checked():
+    """No confidence: junk read in the margin with little confidence goes, the same line corrected stays. Only its
+    own marks are trusted: in one paragraph, a » nothing opened stays in the corrected line and becomes a comma in
+    the line OCR read."""
+    body = [Line(f"این سطر شمارهٔ {i} از متن است که ادامه دارد و تمام نمی‌شود تا", (300, 600 + 80 * i, 1700, 660 + 80 * i), 95.0)
+            for i in range(20)]
+    junk = lambda: Line("نشان کتابخانه", (300, 100, 900, 160), 20.0)
+    page = lambda *top: [Page(1, "ocr", 2000, 3000, [*top, *body])]
+    assert "نشان" not in " ".join(p.text for p in build_paragraphs(page(junk())))
+    pages = page(junk())
+    done = corrections.apply(pages, [{"page": 1, "bbox": [300, 100, 900, 160], "text": "نشانِ کتابخانه"}])
+    assert done == {"applied": 1, "differ_from_was": 0, "dropped": 0}
+    assert pages[0].lines[0].conf is None and pages[0].lines[0].checked
+    assert "نشانِ کتابخانه" in " ".join(p.text for p in build_paragraphs(pages))
+
+    pages = [Page(1, "ocr", 2000, 3000, [Line("او آمد» و نشست و", (300, 600, 1700, 660), 95.0),
+                                         Line("گفت» که می‌رود و", (300, 680, 1700, 740), 95.0), *body[2:]])]
+    corrections.apply(pages, [{"page": 1, "bbox": [300, 680, 1700, 740], "text": "گفت» که می‌رود و"}])
+    text = build_paragraphs(pages)[0].text
+    assert text.startswith("او آمد، و نشست و گفت» که می‌رود و")
+
+
+def test_a_page_is_cached_and_saved_without_the_mark():
+    line = Line("خط", (0, 0, 10, 10), None, checked=True)
+    assert "checked" not in json.dumps(Page(1, "ocr", lines=[line], notes=[line]).to_dict())
+
+
+def test_the_regression_and_the_scorecard_never_take_a_corrections_file(tmp_path, monkeypatch):
+    """Baselines and release records are the engine's own output: `rtlbook regress` (and the snapshot tests, which
+    convert through it) builds its `convert` command without --corrections, and neither it nor the scorecard knows
+    of corrections at all."""
+    from pathlib import Path
+
+    from rtlbook import bench
+
+    seen = []
+
+    def run(cmd, **kwargs):
+        seen.append(cmd)
+        raise RuntimeError("stopped")
+
+    monkeypatch.setattr(rg.subprocess, "run", run)
+    for measure in (None, {}):
+        with pytest.raises(RuntimeError, match="stopped"):
+            rg.convert(rg.Book("b", Path("input/public-domain/b.pdf"), "1-3"), 2, source=tmp_path, work=tmp_path,
+                       measure=measure)
+    assert len(seen) == 2 and all("convert" in cmd and not any("corrections" in str(a) for a in cmd) for cmd in seen)
+    for module in (rg, bench):
+        assert "corrections" not in Path(module.__file__).read_text("utf-8")

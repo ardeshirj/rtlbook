@@ -154,9 +154,10 @@ def build_paragraphs(
     Headings: "فصل" + ordinal, a short line in large type, or a short numbered title ("۲ـ غلام")
     with space above it. A large-type title that wraps stays one heading.
 
-    ocr_fixes: the fixes for what OCR misreads (a comma read as » or ء, mirrored parentheses); off for checked text
-    (convert --lines), where a » with no « before it is a real one. Its marks can be trusted too, so there a dialogue
-    line starts a paragraph only after a sentence's end or a colon (a turn opened mid-sentence, at a line break, stays).
+    The fixes for what OCR misreads (a comma read as » or ء, mirrored parentheses) leave checked lines alone (a set's
+    with convert --lines, corrected ones with --corrections: Line.checked), where a » with no « before it is a real
+    one. Their marks can be trusted too, so such a dialogue line starts a paragraph only after a sentence's end or a
+    colon (a turn opened mid-sentence, at a line break, stays). ocr_fixes off: every line is taken as checked.
 
     Verse keeps its lines: where a line joins the next and both are set apart (short at the left, inset at the right,
     against their own page's text column), the break stays ("\\n", a <br/> in the EPUB); a paragraph whose every
@@ -180,6 +181,7 @@ def build_paragraphs(
     prev_full = False
     prev_text = ""
     pending_pages: list[int] = []
+    trusted: dict[int, set[int]] = {}  # by paragraph (its id()): the segments that are checked lines
     prev_apart = False  # the line before was set apart (on its own page)
     prev_box = None  # ...and its box, while on this page
     prev_role = None  # the line before was a couplet's "m1" or "m2"
@@ -194,7 +196,8 @@ def build_paragraphs(
         page_sparse = page.number in sparse
         first_on_page = True
         for number, ln in enumerate(page.lines, 1):
-            text = close_marks(fix_misread_commas(normalize_text(ln.text), comma_fix))
+            checked = ln.checked or not ocr_fixes
+            text = close_marks(fix_misread_commas(normalize_text(ln.text), CommaFix() if checked else comma_fix))
             if is_debris(ln, text) or (drop and drop.search(text)) or (ln.conf is not None and ln.conf < min_conf):
                 continue
             if is_furniture(ln, page, outer, headers, heads, line_h):
@@ -218,7 +221,7 @@ def build_paragraphs(
                 or (first_on_page and prev_sparse)
                 or cur.heading
                 or is_heading
-                or (DIALOGUE.match(re.sub(f"^[{PRIVATE_USE}]+", "", text)) and (ocr_fixes or _ends_sentence(prev_text)))
+                or (DIALOGUE.match(re.sub(f"^[{PRIVATE_USE}]+", "", text)) and (not checked or _ends_sentence(prev_text)))
                 or (not prev_full and _ends_sentence(prev_text))
                 or (pitch and prev_top is not None and ln.bbox[1] - prev_top > 2.2 * pitch)
             )
@@ -243,6 +246,8 @@ def build_paragraphs(
             cur.segments.extend(pending_pages)
             pending_pages = []
             cur.segments.append(text)
+            if checked:
+                trusted.setdefault(id(cur), set()).add(len(cur.segments) - 1)
             if ln.conf is not None:
                 cur.confs.append(ln.conf)
 
@@ -261,9 +266,8 @@ def build_paragraphs(
         paras[-1].segments.extend(pending_pages)
     for p in paras:
         drop_repeated_quotes(p)  # a typesetting habit, in checked text too
-        if ocr_fixes:
-            fix_mirrored_parens(p)
-            fix_unopened_guillemets(p)
+        fix_mirrored_parens(p, trusted.get(id(p), set()))
+        fix_unopened_guillemets(p, trusted.get(id(p), set()))
         close_marks_across_lines(p)
         lines = sum(1 for seg in p.segments if isinstance(seg, str) and seg.strip())
         p.verse = not p.poem and 0 < p.segments.count("\n") == lines - 1

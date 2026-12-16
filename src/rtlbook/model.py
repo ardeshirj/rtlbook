@@ -13,6 +13,9 @@ class Line:
     conf: float | None = None
     heading: bool = False  # a chapter heading, said so by an edition (convert --edition); else found by layout
     id: str | None = None  # the line's id in a training set (p057-17), for a book from checked lines
+    checked: bool = False  # its text is a person's (a set's line, a corrected one): the steps that repair what OCR
+                           # misreads leave it alone (joined words, punctuation). Never saved with a page: a cached
+                           # or saved page is the engine's reading
 
 
 @dataclass
@@ -33,7 +36,10 @@ class Page:
         return sum(confs) / len(confs) if confs else None
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        d = asdict(self)
+        for ln in d["lines"] + d["notes"]:
+            del ln["checked"]
+        return d
 
     @classmethod
     def from_dict(cls, d: dict) -> Page:
