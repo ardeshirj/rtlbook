@@ -18,4 +18,5 @@ lines it lost were in neither text, so the score undercounted.
 titles are back in the text (PDF pages 39, 52, 59, 64, 70, 81), so 25 fewer letters are wrong; 4 more words are,
 because the titles come back as printed, in two words and beside ornaments read as words that were already in the
 text, where the checked text writes three of them as one word, and one title is read short of a letter or two. The
-checked text is as it was: its titles are still to be checked against the scan by a person.
+checked text is as it was: a person looked at the six titles beside the scan (2026-12-16) and kept the three as one
+word, as a title is spelled today, so those words count against the engine.
