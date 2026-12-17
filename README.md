@@ -132,6 +132,16 @@ pages of a 1932 printing, 0.3% of letters; an exported story, 0.5%.
 | Which reader reads best? | `make compare-readers READERS=parisaocr,tesseract,…` | Readers with each other, on the regression's books with a checked text: the same scan, the same text (`bench/readers/<reader>.json`) |
 | | The scorecard, [bench/README.md](bench/README.md) | Readers with each other, on 109 checked lines of a 1932 printing (to be retired once the comparison above ranks the readers as it does) |
 
+**The Farsi readers on the same book** (`make compare-readers`, 2026-12-17: *Buried Alive* 1963, pages 9–126, against
+its checked text; all their figures, word gaps and memory too, on `make bench-page`). ParisaOCR, the default, has the
+fewest words and word gaps wrong; Ketab OCR a few letters fewer but more words, as it joins words; Bina's weights
+are non-commercial, so it can't ship. Seconds a page at two pages at a time on one machine (an Apple laptop's 8 CPUs
+in Docker), so they compare only with each other:
+
+![Letters wrong, Farsi](bench/readers/charts/fa-letters-wrong.svg)
+
+![Seconds a page, Farsi](bench/readers/charts/fa-seconds-a-page.svg)
+
 **What runs when:**
 
 | Check | Runs | Reads | Fails on |

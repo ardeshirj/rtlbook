@@ -2,6 +2,14 @@
 
 Written by `make bench` from [`results.jsonl`](results.jsonl) after every run: don't edit by hand. What each number means: `src/rtlbook/bench.py` and docs/ROADMAP.md ("Reader and line-finding slots, and the scorecard").
 
+## Readers on the regression's books
+
+The same scan read by each reader and scored against the same checked text, by `make compare-readers` (records in [`readers/`](readers/), all their figures on `make bench-page`): what replaces the lines below once it ranks the readers as they do.
+
+![fa letters wrong](readers/charts/fa-letters-wrong.svg)
+
+![fa seconds a page](readers/charts/fa-seconds-a-page.svg)
+
 ## Line readers on the same checked lines
 
 Each reader reads the 109 checked test lines of `three-drops-1932-test-v1` (data `9f4d258f7368`) one line image at a time, cut by rtlbook. Letters wrong ignore spaces and half-spaces; word gaps wrong count only those. Fewer is better. Image size: rtlbook's own image for Tesseract `fas` and ParisaOCR, the readers image (all the other readers together) for the rest. **In rtlbook**: the readers its image ships; ParisaOCR's own PyTorch reader is the reference its ONNX version matches.

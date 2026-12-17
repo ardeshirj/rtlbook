@@ -1,0 +1,56 @@
+{
+ "reader": "ketab",
+ "licence": "Apache-2.0",
+ "image": "readers",
+ "language": "fa",
+ "model": "ketab-ocr 1.8.1 v10",
+ "engine": {
+  "rtlbook": "dev",
+  "lines_found_by": "tesseract 5.3.0 fas",
+  "read_by": "ketab-ocr 1.8.1 v10"
+ },
+ "commit": "v0.21.0-11-g3facd5e-dirty",
+ "date": "2026-12-17",
+ "cpu": "aarch64",
+ "cpus": 8,
+ "jobs": 2,
+ "image_mb": 1375,
+ "note": "A checked text made from one reader's output, then checked by a person, can lean toward that reader in word gaps (spaces, half-spaces): its letters were checked against the printed page, its gaps less surely.",
+ "books": {
+  "buried-alive-1963": {
+   "pdf": "input/public-domain/buried-alive-1963.pdf",
+   "pages": "9-126",
+   "reference": "bench/regress/buried-alive-1963/reference.txt",
+   "reference_sha256": "cd20aa88b2e29d2ed3d8a8cc35d57956ddd8ef754127318a992ce5802ae4fba4",
+   "page_count": 118,
+   "lines": 2506,
+   "words": 24252,
+   "read_by": "ketab-ocr 1.8.1 v10",
+   "jobs": 2,
+   "score": {
+    "cer": 0.0037,
+    "char_errors": 335,
+    "ref_chars": 90802,
+    "wer": 0.1006,
+    "word_errors": 2376,
+    "ref_words": 23626
+   },
+   "seconds_a_page": 1.27,
+   "seconds_a_page_one_thread": 2.33,
+   "stage_seconds_a_page": {
+    "pages_timed": 118,
+    "prepare": 0.147,
+    "find": 0.245,
+    "read": 1.936,
+    "after_ocr": 0.06
+   },
+   "peak_mb": 389,
+   "low_confidence_pages": 0,
+   "paragraphs": 379,
+   "language": "fa",
+   "spacing_wrong": 0.0522,
+   "spacing_errors": 1283,
+   "spacing_gaps": 24563
+  }
+ }
+}

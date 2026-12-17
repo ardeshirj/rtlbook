@@ -271,13 +271,23 @@ def _label(reader: str) -> str:
     return reader
 
 
-def report(entries: list[dict]) -> dict[str, str]:
-    """bench/README.md (the readers side by side on the newest checked lines, convert's own numbers, and every run)
-    and its charts in charts/, by path."""
+READER_CHARTS = Path("bench/readers/charts")  # the readers compared on the regression's books (regress.compare_readers)
+
+
+def report(entries: list[dict], reader_charts: Path = READER_CHARTS) -> dict[str, str]:
+    """bench/README.md (the readers on the regression's books, when compared there; the readers side by side on the
+    newest checked lines, convert's own numbers, and every run) and its charts in charts/, by path."""
     out = ["# Scorecard", "",
            "Written by `make bench` from [`results.jsonl`](results.jsonl) after every run: don't edit by hand. What each "
            "number means: `src/rtlbook/bench.py` and docs/ROADMAP.md (\"Reader and line-finding slots, and the scorecard\").",
            ""]
+    compared = sorted(reader_charts.glob("fa-*.svg")) if reader_charts.is_dir() else []
+    if compared:
+        out += ["## Readers on the regression's books", "",
+                "The same scan read by each reader and scored against the same checked text, by `make compare-readers` "
+                "(records in [`readers/`](readers/), all their figures on `make bench-page`): what replaces the lines "
+                "below once it ranks the readers as they do.", "",
+                *(f"![{p.stem.replace('-', ' ')}](readers/charts/{p.name})\n" for p in compared)]
     charts = {}
     with_lines = [e for e in entries if e.get("lines")]
     if with_lines:

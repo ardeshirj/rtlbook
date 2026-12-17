@@ -26,6 +26,8 @@ When the version changes is at the end, under "Versions and releases"; how to re
   preparing the page, finding the lines, reading them (the page workers' seconds, summed over the pages read in that
   run), and everything after the OCR (the wall clock), so a slowdown can be placed. Pages from the cache or saved
   pages aren't timed (`pages_timed` says how many were). `make bench-page` draws them as a stacked bar a run.
+- **The Farsi readers compared on *Buried Alive* 1963** (`bench/readers/`, charts in the README): ParisaOCR (the
+  default) 0.43% letters, 8.8% words wrong; Ketab OCR 0.37%, 10.1%; Bina 0.73%, 11.1%; Tesseract 1.42%, 13.7%.
 - **Tomorrow (2006) is scored in the regression** against its checked text (`tests/data/tomorrow/reference.txt`,
   named in its `book.json`): 0.59% letters, 3.3% words wrong, scored by `make regress` when its text changes (the snapshot tests keep
   the text, and so the score).

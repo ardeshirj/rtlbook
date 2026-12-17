@@ -504,7 +504,7 @@ def _ranked(recs: list[dict], book: str) -> list[dict]:
 
 
 def _bars(s: Series, recs: list[dict], book: str) -> str:
-    """One panel: a bar a reader, its figure written at the bar's end; the default reader drawn darker and named so"""
+    """One panel: a bar a reader, its figure written at the bar's end; the default reader in colour, the others grey, and named so"""
     W, row, L, R, T = 580, 26, 250, 70, 6
     values = [s.value(r["books"][book]) for r in recs]
     top = max([v for v in values if v is not None] + [0]) or 1
@@ -554,7 +554,7 @@ def readers_part(records: list[dict]) -> str:
     out = ['<h1 class="part">Readers on the same books</h1><p class="dim">Each scan reader converts the same books '
            "from their scans (<code>make compare-readers</code>), scored against the same checked texts; its "
            "latest run (<code>bench/readers/</code>). Fewer is better in every panel. The default reader, the one "
-           "<code>convert</code> uses, is drawn darker and named so. Point at a bar for its figures.</p>"]
+           "<code>convert</code> uses, is drawn in colour, the others grey, and named &ldquo;(default)&rdquo;. Point at a bar for its figures.</p>"]
     for code, recs in langs.items():
         out.append(f'<section><h2>{esc(LANGUAGES.get(code, code))}</h2>')
         note = next((r.get("note") for r in recs if r.get("note")), None)

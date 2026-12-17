@@ -1,0 +1,56 @@
+{
+ "reader": "bina",
+ "licence": "CC BY-NC 4.0",
+ "image": "readers",
+ "language": "fa",
+ "model": "bina 0.4 microscopy",
+ "engine": {
+  "rtlbook": "dev",
+  "lines_found_by": "tesseract 5.3.0 fas",
+  "read_by": "bina 0.4 microscopy"
+ },
+ "commit": "v0.21.0-11-g3facd5e-dirty",
+ "date": "2026-12-17",
+ "cpu": "aarch64",
+ "cpus": 8,
+ "jobs": 2,
+ "image_mb": 1375,
+ "note": "A checked text made from one reader's output, then checked by a person, can lean toward that reader in word gaps (spaces, half-spaces): its letters were checked against the printed page, its gaps less surely.",
+ "books": {
+  "buried-alive-1963": {
+   "pdf": "input/public-domain/buried-alive-1963.pdf",
+   "pages": "9-126",
+   "reference": "bench/regress/buried-alive-1963/reference.txt",
+   "reference_sha256": "cd20aa88b2e29d2ed3d8a8cc35d57956ddd8ef754127318a992ce5802ae4fba4",
+   "page_count": 118,
+   "lines": 2500,
+   "words": 24335,
+   "read_by": "bina 0.4 microscopy",
+   "jobs": 2,
+   "score": {
+    "cer": 0.0073,
+    "char_errors": 667,
+    "ref_chars": 90802,
+    "wer": 0.1109,
+    "word_errors": 2621,
+    "ref_words": 23626
+   },
+   "seconds_a_page": 1.07,
+   "seconds_a_page_one_thread": 1.92,
+   "stage_seconds_a_page": {
+    "pages_timed": 118,
+    "prepare": 0.232,
+    "find": 0.357,
+    "read": 1.331,
+    "after_ocr": 0.059
+   },
+   "peak_mb": 322,
+   "low_confidence_pages": 0,
+   "paragraphs": 366,
+   "language": "fa",
+   "spacing_wrong": 0.0505,
+   "spacing_errors": 1241,
+   "spacing_gaps": 24563
+  }
+ }
+}

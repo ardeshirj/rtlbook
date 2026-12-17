@@ -97,9 +97,9 @@ holding up (DESIGN.md §3).
 - **In hand (2026-12-16): one way to measure.** The scorecard's lines live outside the repository; the regression
   already has whole books, their scans and a checked text. Built: the release record's lines and words, and the
   readers' comparison on the regression's books (`make compare-readers`, DESIGN.md §4.10), on `make bench-page`
-  a section a language. Next: a run of every Farsi reader (ParisaOCR, Tesseract, Ketab OCR, Bina), whose charts go
-  in this README and bench/README.md; then the line set retired once the comparison ranks the readers as the
-  scorecard does. Lost with it: lines all right, and 1932 type until a book of
+  a section a language, and its first run (2026-12-17, DESIGN.md §4.10). Next, with the user's yes: the line set
+  retired, since the comparison ranks the readers as the scorecard did on words (ParisaOCR, Ketab OCR, Bina,
+  Tesseract); on letters Ketab OCR and ParisaOCR swap, as they did on this book before. Lost with it: lines all right, and 1932 type until a book of
   it has a checked text.
 - **Still open:**
   - *Line finding:* layout analysis sometimes gives a half-height copy of a line, or a piece of one, as a line of

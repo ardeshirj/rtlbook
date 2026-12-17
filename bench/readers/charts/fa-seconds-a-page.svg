@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="148" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+<style>text { fill: #1f2328 } .label { fill: #59636e } @media (prefers-color-scheme: dark) { text { fill: #e6edf3 } .label { fill: #9198a1 } }</style>
+<text x="0" y="18" font-size="14" font-weight="600">Seconds a page, Farsi: buried-alive-1963</text>
+<text class="label" x="220" y="46.0" dy="0.35em" text-anchor="end">ketab-ocr 1.8.1 v10</text>
+<rect x="230" y="37" width="83.5" height="18" rx="2" fill="#9a9a9a"/>
+<text x="319.5" y="46.0" dy="0.35em">1.27 s</text>
+<text class="label" x="220" y="74.0" dy="0.35em" text-anchor="end">parisaocr fa-0.1 onnx (default)</text>
+<rect x="230" y="65" width="330.0" height="18" rx="2" fill="#e07b24"/>
+<text x="566.0" y="74.0" dy="0.35em">5.02 s</text>
+<text class="label" x="220" y="102.0" dy="0.35em" text-anchor="end">bina 0.4 microscopy</text>
+<rect x="230" y="93" width="70.3" height="18" rx="2" fill="#9a9a9a"/>
+<text x="306.3" y="102.0" dy="0.35em">1.07 s</text>
+<text class="label" x="220" y="130.0" dy="0.35em" text-anchor="end">tesseract 5.3.0 fas</text>
+<rect x="230" y="121" width="42.1" height="18" rx="2" fill="#2f6fb0"/>
+<text x="278.1" y="130.0" dy="0.35em">0.64 s</text>
+<line x1="230" x2="230" y1="32" y2="144" stroke="#8c959f"/>
+</svg>

@@ -602,12 +602,28 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   person, can lean toward that reader in word gaps: its letters were checked against the page, its gaps less
   surely. A run on a named book (`BOOK=…`, any book; scored only if it has a checked text) writes its record to
   `output/readers/<reader>.json` instead, as does a run that failed on a book, so `bench/readers/` holds only
-  complete runs on the same books (and no book that isn't public). `make bench-page` shows them after the
+  complete runs on the same books (and no book that isn't public). **First run** (2026-12-17, *Buried Alive* 1963
+  pp. 9–126, two pages at a time on an Apple laptop's 8 CPUs in Docker; ParisaOCR gave 0.21.0's figures exactly,
+  389 letters and 2,087 words wrong):
+
+  | Reader | Letters wrong | Words wrong | Word gaps wrong | s a page | Peak MB | Prepare / find / read / after, s a page |
+  |---|---|---|---|---|---|---|
+  | ParisaOCR fa-0.1 ONNX (default) | 389 (0.43%) | 2,087 (8.8%) | 1,101 (4.5%) | 5.02 | 340 | 0.25 / 0.34 / 9.24 / 0.06 |
+  | Ketab OCR 1.8.1 v10 | 335 (0.37%) | 2,376 (10.1%) | 1,283 (5.2%) | 1.27 | 389 | 0.15 / 0.25 / 1.94 / 0.06 |
+  | Bina 0.4 Microscopy | 667 (0.73%) | 2,621 (11.1%) | 1,241 (5.1%) | 1.07 | 322 | 0.23 / 0.36 / 1.33 / 0.06 |
+  | Tesseract 5.3.0 `fas` | 1,292 (1.42%) | 3,238 (13.7%) | 1,318 (5.4%) | 0.64 | 269 | 0.12 / 0.20 / 0.83 / 0.04 |
+
+  On words the order is the scorecard's (ParisaOCR, Ketab OCR, Bina, Tesseract); on word gaps ParisaOCR leads and
+  the other three are within 0.3 points (Bina 5.1%, Ketab OCR 5.2%); on letters Ketab OCR is a little ahead of ParisaOCR, as §4.5 found on this book (it joins
+  words where ParisaOCR doesn't, which letters alone don't count). Reading is most of the time for every reader;
+  ParisaOCR reads about five times slower than Ketab OCR. Its word gaps may be helped by the checked text, which was
+  made from engine output (the leaning note above). The readers image's whole container peaked at 539 MiB with
+  Ketab OCR. `make bench-page` shows them after the
   releases, as "Readers on the same books": a section a language that has records (Farsi first; none drawn empty,
   so readers for another right-to-left language, Arabic first, are a section of their own when they come), each
   with the note above, the processors they were read on (seconds and memory compare only on one), and per book the
   book, its pages and checked text, and a bar a reader for letters, words and word gaps wrong, seconds a page and
-  peak memory, in the same order in each (fewest letters wrong first), the default reader drawn darker and named
+  peak memory, in the same order in each (fewest letters wrong first), the default reader in colour (the others grey) and named
   "(default)". Each complete run also writes the Farsi letters wrong and seconds a page as SVG files beside the
   records (`bench/readers/charts/fa-*.svg`, with the scorecard's bars, `bench._chart`), for GitHub's pages, from the
   records there only: none until a reader has run.
