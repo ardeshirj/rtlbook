@@ -58,12 +58,9 @@ docker build -f docker/Dockerfile -t rtlbook:dev .
 ./rtlbook convert input/book.pdf --title "…" --author "…"
 ```
 
-`./rtlbook` runs the CLI in Docker. **Only this repository folder is shared with the container**,
-so the tool can't see or change anything else on your machine. Input PDFs must therefore be inside the
-repo. Copy them into `input/`, since a path like `~/Downloads/book.pdf` isn't visible to it. Paths work
-the same inside and outside the container, relative or absolute, including when you run from a
-subfolder. Running it from outside the repo stops with an error. Your local `src/` is mounted too, so
-code changes apply without a rebuild.
+`./rtlbook` runs the CLI in Docker, and **only this repository folder is shared with the container**: a PDF must be
+inside it (copy it into `input/`; `~/Downloads/book.pdf` isn't visible), and running from outside the repo stops with
+an error. Your local `src/` is mounted too, so code changes apply without a rebuild.
 
 ## The published image
 
@@ -99,72 +96,88 @@ What has been verified:
 
 Not yet done or known to be weak:
 - **Scans and accuracy are measured on few books so far:** on hand-checked pages of a 1932 letterpress scan, 0.3% of
-  letters are misread (Tesseract alone: 6–8%); on a whole 1963 printing against its checked text, 0.46% of letters and
+  letters are misread (Tesseract alone: 6–8%); on a whole 1963 printing against its checked text, 0.43% of letters and
   8.8% of words; an exported story against its own stored text, 0.5%. Typewriters aren't measured; ornamental frames
   and very close lines can still turn into junk lines; a scan takes about five times as long as an exported PDF
   (about 5–6 s a page on one core).
 - **Persian only:** Arabic, Urdu and Hebrew are on the [roadmap](docs/ROADMAP.md), not built.
+- **Layouts it doesn't handle yet:** a scan with two book pages to a PDF page comes out scrambled; long books
+  whose chapters are marked by a lone number, or by a title in ordinary type, get few or no headings (a
+  corrections file can mark them, below).
 - **Known OCR quirks:** in some bold fonts, `!` without a following space is read as `ا`, which merges
   words. Front pages (catalogue records, site banners) can come out as junk text.
 - **Titles and authors** are read from the title page when it has them in text; check what `convert`
   reports and pass `--title`/`--author` when it's wrong or missing.
 - **No interface but the CLI here.** FarsiEPUB runs the same engine as a free converter online.
 
-See [DESIGN.md](docs/DESIGN.md) for the dated decisions and measurements, and
-[ROADMAP.md](docs/ROADMAP.md) for what's next.
-Practical lessons and troubleshooting (OCR, EPUB, Docker on macOS) are in [LESSONS.md](docs/LESSONS.md).
+Dated decisions and measurements: [DESIGN.md](docs/DESIGN.md). What's next: [ROADMAP.md](docs/ROADMAP.md).
+Troubleshooting (OCR, EPUB, Docker on macOS): [LESSONS.md](docs/LESSONS.md).
 
-## How changes and releases are checked
+## How it is measured and checked
 
-Four layers, the last one gating each release:
+**The numbers.** *Letters wrong* and *words wrong* are the share of a **checked text**'s letters (spaces ignored) and
+words that the engine's output gets wrong; a checked text is one a person has compared with the print. Spelling that
+differs between an old printing and today's (Arabic `ي`/`ك`, digits, half-spaces, vowel marks) counts as equal. Words
+wrong runs far above letters wrong: one wrong letter, or a word joined to its neighbour or split in two, makes the
+whole word wrong. Today (0.21.0): a whole 1963 printing, 118 pages, 0.43% of letters and 8.8% of words wrong; hand-checked
+pages of a 1932 printing, 0.3% of letters; an exported story, 0.5%.
+
+**Four instruments,** each for one question:
+
+| Question | Instrument | Compares |
+|---|---|---|
+| How right is this book? | `rtlbook eval` | One conversion with a checked text of the same pages |
+| Did my change alter any book? | `make regress`, and the snapshot tests | Each book with its **baseline**, its last accepted output (a fingerprint of every paragraph, never the text) |
+| Did a release get worse or slower? | The full regression | The engine with its own last release, book by book |
+| Which reader reads best? | The scorecard, [bench/README.md](bench/README.md) | Readers with each other, on the same checked lines |
+
+**What runs when:**
 
 | Check | Runs | Reads | Fails on |
 |---|---|---|---|
 | **Tests** (`make test`) | Every push (CI) | Made-up sentences; hand-checked pages | A broken rule, or lower accuracy |
 | **Snapshot tests** (in `make test`) | Every push (CI) | 6 public-domain books, saved OCR | Any changed paragraph, heading, couplet or note |
 | **Regression** (`make regress`) | Before and after an OCR change | The same books from their PDFs, plus local ones | Any change, until a person accepts it |
-| **Full regression** | Every push (CI), and in each release before anything is pushed | Every book with a public scan (*Buried Alive* 1963, *The Blind Owl* 1936, *Stray Dog* 1963, *Three Drops of Blood* 1962) from its PDF, line finding included | More errors in a scored book (a slowdown only reported) |
+| **Full regression** | Every push (CI), and again on a release's tag | Every book with a public scan (*Buried Alive* 1963, *The Blind Owl* 1936, *Stray Dog* 1963, *Three Drops of Blood* 1962) from its PDF, line finding included | More errors in a scored book (a slowdown only reported) |
 
 The full regression reads the books from their scans, so it sees what the saved pages can't: line finding, cutting
-and reading. It fails on more errors, which in a release means nothing is committed, tagged or published; a
-slowdown and changed paragraphs are reported (speed only between runs on the same processor: GitHub's vary).
-Each release's numbers are kept in `bench/releases/vX.Y.Z.json` and on its GitHub Release (0.18.0: 0.44% of letters
-and 8.8% of words wrong); `make bench-page` graphs them release by release, a line per book
-(`output/releases.html`). Readers are compared on a separate scorecard ([bench/README.md](bench/README.md)).
+and reading. Each release's numbers are kept in `bench/releases/vX.Y.Z.json` and on its GitHub Release, and `make
+bench-page` graphs them release by release, a line per book (`output/releases.html`). Reading them:
+- **Per book, not in total:** the list of books grows, and a total moves when one joins.
+- **Speed and memory only between runs on the same processor:** GitHub's runners vary, and the same book has read
+  at 1.7 and 2.9 seconds a page on two of them. The record names its processor, and a slowdown is reported, never failed.
+- **Scores only against the same checked text:** when a checked text is corrected, the errors counted against it
+  change too; the record keeps the text's SHA-256, and the graph marks where it changed.
+- **Only one book is scored so far** (*Buried Alive* 1963); the others show that nothing changed, not how right
+  they are. More checked texts, and readers compared on these same books instead of a separate set of lines, are
+  on the [roadmap](docs/ROADMAP.md).
 
-CI is one pipeline ([Actions → CI](https://github.com/ardeshirj/rtlbook/actions/workflows/ci.yml) draws it); each
-stage runs only if the ones before it passed. Every push runs the first three; a pushed version tag runs all four:
+`eval` on a book of your own, against a correct text of the same pages:
 
-1. **build:** no book files in git; the image built once (on a tag, also: the tag is the version in the code, with
-   its CHANGELOG section, and no image for it yet).
-2. **test:** the tests and snapshot tests.
-3. **regression,** beside test: each book with a public scan read from its PDF, against the last release in
-   `bench/releases/`. More errors in a scored book stop it; a slowdown is reported.
-4. **release,** on a version tag only: the image and the GitHub Release, then the regression's numbers kept on main
-   as `bench/releases/vX.Y.Z.json`.
+```bash
+./rtlbook eval output/book.rtlbook output/ref.txt --pages 24 --diff output/diff.txt
+```
 
-On a tag, a failed check publishes nothing: fix it and release the next version.
+It also reports how many of the reference's words appear anywhere in the output, and the letters wrong with each
+reference line matched to its closest line. When those two are much better than the plain figures, the words were
+read right but in the wrong order: a layout problem (two-column verse, say), not misread letters.
 
-## Folders
+CI is one pipeline ([Actions → CI](https://github.com/ardeshirj/rtlbook/actions/workflows/ci.yml) draws it): build,
+then the tests beside the full regression, and on a pushed version tag the release, each stage only if the ones
+before it passed. On a tag, a failed check publishes nothing: fix it and release the next version.
+
+## Converting: folders and options
 
 | Folder | What goes there | In git? |
 |---|---|---|
 | `input/` | PDFs to convert. Copy them here, because the container can only see the repo folder | No, fully ignored |
 | `output/` | Results: `<name>.epub`, plus `<name>.rtlbook/`, the per-book work folder | No, fully ignored |
-| `output/<name>.rtlbook/` | OCR cache (`pages/*.json`), `pages.txt`, `paragraphs.txt`, `notes.txt`, `report.json`, `epubcheck.txt` | No |
+| `output/<name>.rtlbook/` | For review: the OCR cache (`pages/*.json`, each line with its box and confidence), `pages.txt`, `paragraphs.txt` (a note's mark as `[^N]`), `notes.txt`, `report.json`, `epubcheck.txt` | No |
 
 `./rtlbook init` creates both folders (`convert` also creates `output/` if it's missing). Books can be
 copyrighted or private, so the folders and everything in them are git-ignored and never committed.
 `convert` writes to `output/<pdf name>.epub` unless you pass `-o`. It reuses the OCR cache in
 `output/<name>.rtlbook/`, so re-running with different text or EPUB options takes seconds.
-
-Convert a whole folder:
-
-```bash
-for pdf in input/*.pdf; do
-  ./rtlbook convert "$pdf"
-done
-```
 
 Useful `convert` options:
 
@@ -178,9 +191,9 @@ Useful `convert` options:
 | `--crop 0.075` | Cut page frames/borders before OCR |
 | `--drop-lines REGEX` | Remove watermark or banner lines |
 | `--min-line-conf 40` | Drop OCR lines below this confidence |
-| `--reader tesseract` | Read a scan's lines with Tesseract instead of ParisaOCR: five times faster, many more letters wrong (default `auto`: a scan's lines cut and read one by one by ParisaOCR, an exported PDF's whole pages by Tesseract; `page`: whole pages in one Tesseract call) |
-| `--scan-reader tesseract` | With `--reader auto`, read a scan's lines with Tesseract instead of ParisaOCR; exported PDFs keep Tesseract's whole-page call |
-| `--finder tesseract` | What finds a scan's lines before a line reader reads them (default and, so far, the only one: Tesseract's layout analysis); not used with `--reader page` |
+| `--reader tesseract` | Read every PDF's lines with Tesseract: five times faster on a scan, many more letters wrong (default `auto`: a scan's lines by ParisaOCR, an exported PDF's whole pages by Tesseract; `page`: whole pages always) |
+| `--scan-reader tesseract` | With `--reader auto`: Tesseract for a scan's lines only |
+| `--finder tesseract` | What finds a scan's lines for the reader (so far the only one: Tesseract's layout analysis) |
 | `--no-split-joined` | Keep words run together as read (scans only; see below) |
 | `--cover IMAGE` | The cover, a PNG or JPEG (default: the largest image on page 1) |
 | `--no-cover` | No cover image |
@@ -191,12 +204,12 @@ Useful `convert` options:
 | `--work DIR` | Work/cache folder (default `output/<name>.rtlbook/`). Re-runs reuse per-page OCR results |
 
 What `convert` does automatically:
-- **OCRs every page.** The text stored inside Persian PDFs is rarely usable as is: wrong character codes, words in reversed (visual) order, missing spaces. On an exported story whose stored text could be rebuilt, OCR still got over 99% of letters right.
+- **OCRs every page:** the text stored inside Persian PDFs is rarely usable (above), and on an exported story OCR gets over 99% of letters right.
 - **Cleans up OCR:** Persian letters and digits, commas read as `»`/`ء`, mirrored parentheses, stray marks, and **running headers/watermarks** repeated on many pages.
 - **Reads a scan's lines with ParisaOCR's model** (Tesseract finds the lines); an exported PDF's pages with Tesseract.
 - **Splits words run together** in scans of old type, where the gap after a letter that doesn't join the next is a hair wide (`ورفتم` → `و رفتم`), using word lists; `report.json` counts them (`joined_words_split`).
 - **Puts half-spaces where today's spelling has them**, before the plural `ها`, `تر`/`ترین` and a few endings, and after the prefixes `می`/`نمی` and `بی` (`می رفت` → `می‌رفت`), so the word doesn't break across lines and search finds it; `report.json` counts them (`half_spaces_made`).
-- **Takes a person's corrections** (`--corrections FILE`): a JSON list of `{"page": 72, "bbox": [362, 2869, 1707, 2941], "text": "…", "was": "…"}`, the PDF's page and the line's box as in the work folder's `pages/NNNN.json`. Each entry replaces the text of the one line whose box it matches (overlapping it by half or more); empty text leaves the line out; `was`, optional, is the reading that was corrected; `"heading": true`, optional, makes the line a heading that starts a section (a story's title in ordinary type isn't found as one; `text` may then be the same as `was`). A corrected line is taken as checked, like a set's line: no joined words split in it, no punctuation repaired. An entry that matches no line, or two, or a line another entry corrects, stops the run and is named by page and box; a line now read differently from `was` is still corrected and counted. `"add": true` puts a line where the engine found none (a title alone on a page it found nothing on, a heading the print doesn't have): it needs text, takes no `was`, and its box may not touch a found line's. `report.json` records the file's SHA-256 and the counts (`corrections`: applied, read differently from `was`, dropped, headings, added); the page cache stays the engine's own reading.
+- **Takes a person's corrections** (`--corrections FILE`): a JSON list of entries such as `{"page": 72, "bbox": [362, 2869, 1707, 2941], "text": "…", "was": "…"}`, the PDF's page and the line's box as in the work folder's `pages/NNNN.json`. Each replaces the text of the one line its box matches; empty text leaves the line out, `"heading": true` makes it a chapter heading, `"add": true` puts a line where none was found. An entry that fits no line stops the run, and a corrected line is left as written (no joined words split, no punctuation repaired). The rules in full: [DESIGN.md](docs/DESIGN.md) §4.11.
 - **Records how the book was made** in the EPUB's metadata and `report.json` (`engine`): RTLBook's version, scan or exported, and which readers found and read the lines.
 - **Rebuilds paragraphs**, including dialogue lines (`سارا- …`, `علی : …`), and joins them across page breaks.
 - **Detects chapters** even when OCR misreads the heading (`نصل دو از دهم` → `فصل دوازدهم`). Books without chapters get ~20-page sections.
@@ -219,26 +232,6 @@ its own CSS if it has one), in the table of contents under its first heading:
 
 `append` changes nothing else in the book (its text, page list, a narrated edition's media overlays) and replaces a
 page appended before under the same file name.
-
-`output/<name>.rtlbook/` keeps `pages/*.json` (per-page OCR with boxes and confidence),
-`pages.txt`, `paragraphs.txt` (a note's mark as `[^N]`), `notes.txt` (the footnotes, each with its page and
-number), `report.json` and `epubcheck.txt` for review.
-
-## Measuring OCR accuracy
-
-`eval` compares OCR output with a correct text of the same pages, e.g. hand-corrected. Spelling conventions that differ between
-an old printing and a modern transcription (Arabic `ي`/`ك`, digits, half-spaces, vowel marks) count as
-equal.
-
-```bash
-./rtlbook eval output/book.rtlbook output/ref.txt --pages 24 --diff output/diff.txt
-```
-
-It reports the character error rate (CER, spaces ignored), the word error rate (WER), how many reference
-words appear anywhere in the OCR text, and a CER that matches each reference line to its closest OCR line.
-When the last two are much better than the first, the words were read correctly but in the wrong order,
-which is a layout problem (e.g. two-column verse) rather than misread letters. A reference longer than
-the pages (a whole chapter for a page that shows only its end) is trimmed to the part the OCR covers.
 
 ## Training lines
 
@@ -270,17 +263,13 @@ git push origin v0.6.0                 # CI releases it if every check passes
 ```
 
 `make tag` (`tools/release`) checks it's on main, the same as GitHub's and passed by CI there, with nothing
-uncommitted, no such tag yet, newer than the last, something new since it and the section dated, then tags it (the
-note and the commits since the last tag). There's no version commit: the version is only the tag. It pushes nothing.
-The pushed tag runs CI's pipeline (`.github/workflows/ci.yml`; its stages above, under "How changes and releases are
-checked"): the build, then the tests and the full regression (docs/DESIGN.md §4.10) against the last release's numbers
-in `bench/releases/`, on the tagged commit. Only if both pass does it publish the image
-`ghcr.io/ardeshirj/rtlbook:v0.6.0` (the `core` target, linux/amd64) and the GitHub Release (this section, the numbers,
-the image's `name:tag@digest`, `ocr-bench.json` attached), then commit the numbers to main as
-`bench/releases/v0.6.0.json`, the next release's to compare with. If a check fails, nothing is published and the tag
-stays unreleased: fix the cause, then release the next version. If only the Release's
-step failed, `make github-release V=0.6.0` makes it by hand. The first push of the image makes a private package: set it
-to public once, in the package's settings on GitHub.
+uncommitted, a new and newer version and its section dated, then tags it; there's no version commit, and it pushes
+nothing. The pushed tag runs the pipeline above on the tagged commit, and only if every check passes publishes the
+image `ghcr.io/ardeshirj/rtlbook:v0.6.0` (linux/amd64) and the GitHub Release (this section, the numbers, the
+image's `name:tag@digest`), then commits the numbers to main as `bench/releases/v0.6.0.json`. If a check fails,
+the tag stays unreleased: fix the cause and release the next version. If only the Release's step failed, `make
+github-release V=0.6.0` makes it by hand. The first push of the image makes a private package: set it to public
+once, in the package's settings on GitHub.
 
 ## Credits
 
