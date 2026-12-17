@@ -434,6 +434,20 @@ def regress(
 
 
 @app.command()
+def releases(
+    records: Annotated[Path, typer.Option(file_okay=False, help="The releases' full-regression results, a folder of vX.Y.Z.json")] = Path("bench/releases"),
+    out: Annotated[Path, typer.Option(dir_okay=False, help="The page to write")] = DEFAULT_OUTPUT_DIR / "releases.html",
+) -> None:
+    """The releases' numbers as one page of graphs, a line per book: letters and words wrong, speed, memory, size."""
+    from rtlbook import regress as rg, releases as page
+
+    found = rg.release_results(records)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(page.page(found), encoding="utf-8")
+    console.print(f"{len(found)} releases in {out}")
+
+
+@app.command()
 def lines(
     pdf_path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help=INPUT_HELP)],
     pages: Annotated[str, typer.Option(help="Pages to cut into lines, e.g. 12,20-24")],

@@ -1,7 +1,7 @@
 # Common commands. `make` alone lists them. Everything runs in Docker (nothing to install).
 
 .DEFAULT_GOAL := help
-.PHONY: help build core core-amd64 test regress regress-pages readers bench tag github-release
+.PHONY: help build core core-amd64 test regress regress-pages readers bench bench-page tag github-release
 
 # The version the image prints: git describe's (the last tag, the commits since it), as CI's builds other than a tag
 VERSION := $(shell git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null | sed 's/^v//')
@@ -44,6 +44,9 @@ bench: ## The scorecard (ROADMAP.md), added to bench/results.jsonl and bench/REA
 		$(if $(SET),--set /sets/$(notdir $(abspath $(SET)))) --save bench/results.jsonl \
 		--image-mb $$(docker image inspect $(BENCH_SIZE) --format '{{.Size}}' | awk '{print int($$1 / 1e6)}') \
 		--commit $$(git describe --always --dirty)
+
+bench-page: ## The releases' numbers (bench/releases/) as graphs, a line per book: output/releases.html
+	docker run --rm -v "$$PWD":/app -w /app --user "$$(id -u):$$(id -g)" --entrypoint rtlbook rtlbook:dev releases
 
 tag: ## Tag a release: make tag V=0.6.0 NOTE="…" (its dated CHANGELOG section pushed, CI passed), then git push origin v0.6.0
 	tools/release tag "$(V)" "$(NOTE)"

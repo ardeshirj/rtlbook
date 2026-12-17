@@ -129,7 +129,8 @@ The full regression reads the books from their scans, so it sees what the saved 
 and reading. It fails on more errors, which in a release means nothing is committed, tagged or published; a
 slowdown and changed paragraphs are reported (speed only between runs on the same processor: GitHub's vary).
 Each release's numbers are kept in `bench/releases/vX.Y.Z.json` and on its GitHub Release (0.18.0: 0.44% of letters
-and 8.8% of words wrong). Readers are compared on a separate scorecard ([bench/README.md](bench/README.md)).
+and 8.8% of words wrong); `make bench-page` graphs them release by release, a line per book
+(`output/releases.html`). Readers are compared on a separate scorecard ([bench/README.md](bench/README.md)).
 
 CI is one pipeline ([Actions → CI](https://github.com/ardeshirj/rtlbook/actions/workflows/ci.yml) draws it); each
 stage runs only if the ones before it passed. Every push runs the first three; a pushed version tag runs all four:
