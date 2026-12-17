@@ -322,7 +322,10 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   - ParisaOCR's model quantized to 8 bits (2026-12-14): the same text on pages 30, 54, 76 and 2 times faster
     there, but on whole 1960s books its confidence drops (pages below 80: 50 of 177 and 76 of 159 where the full
     model has 1 and 0), letters wrong on Buried Alive go 0.44% → 0.76%, and it is only 1.2–1.5 times faster.
-  The other readers run in their own image (`make readers`, `docker/Dockerfile.readers`), not rtlbook's.
+  The other readers run in their own image (`make readers`, `docker/Dockerfile.readers`), not rtlbook's: Ketab OCR
+  and Bina, both ONNX. Hezar's and WeightedAI's were taken out on 2026-12-16 (far behind, and the only readers that
+  needed PyTorch, which they loaded in every page worker), and with them, on disk in the 2.63 GB image, PyTorch
+  (0.65 GB), WeightedAI's weights (0.38 GB) and Hezar with its model; their figures above stay as measured.
 - **Measured** with `rtlbook eval` (character and word error rates against a checked text; spelling conventions
   such as ي/ی, digits, half-spaces and vowel marks count as equal):
 

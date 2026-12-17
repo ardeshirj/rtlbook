@@ -22,16 +22,6 @@ from rtlbook import ocr, preprocess
 from rtlbook.chars import ZWNJ
 
 
-def _torch():
-    """PyTorch, on as many threads as the image allows: rtlbook's sets OMP_THREAD_LIMIT=1 (pages run side by side),
-    which PyTorch doesn't follow; its own 8 threads then wait on each other and a line never finishes."""
-    import torch  # the readers image only
-
-    if limit := os.environ.get("OMP_THREAD_LIMIT"):
-        torch.set_num_threads(int(limit))
-    return torch
-
-
 class Reader(Protocol):
     name: str
 
@@ -205,65 +195,6 @@ def _canonical(text: str) -> str:
     return "\n".join(line for line in lines if line)
 
 
-class Hezar:
-    """Hezar's printed Persian CRNN (Apache-2.0), from Hugging Face."""
-
-    def __init__(self, model: str = "hezarai/crnn-fa-printed-96-long"):
-        from hezar.models import Model  # the readers image only
-
-        _torch()
-        self.name = f"hezar {model.split('/')[-1]}"
-        self._model = Model.load(model)
-
-    def read(self, image: Image.Image) -> tuple[str, float | None]:
-        return self._model.predict(image.convert("RGB"))[0].text, None
-
-
-class WeightedAI:
-    """WeightedAI's Persian_OCR (Apache-2.0): a CNN + Transformer trained with CTC on ~600,000 made-up lines (Wikipedia
-    text rendered in 49 fonts). Its model definition comes with its weights (`model.py`)."""
-
-    HEIGHT, WIDTH = 64, 1600  # its input: the line scaled to 64 pixels high, on a white strip 1600 wide
-
-    def __init__(self):
-        import importlib.util
-        import json
-
-        torch = _torch()
-        folder = Path(os.environ.get("RTLBOOK_MODELS", "/opt/models")) / "weightedai-persian-ocr"
-        spec = importlib.util.spec_from_file_location("weightedai_model", folder / "model.py")
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        cfg = json.loads((folder / "config.json").read_text(encoding="utf-8"))
-        vocab = json.loads((folder / "vocab.json").read_text(encoding="utf-8"))
-        self._chars = {int(k): v for k, v in vocab["idx_to_char"].items()}
-        self._net = module.CNN_Transformer_OCR(cfg["num_classes"], cfg["d_model"], cfg["nhead"], cfg["num_layers"],
-                                              cfg["dropout"])
-        state = torch.load(folder / "pytorch_model.bin", map_location="cpu", weights_only=True)
-        self._net.load_state_dict(state.get("model_state_dict", state))
-        self._net.eval()
-        self._torch = torch
-        self.name = "weightedai persian_ocr"
-
-    def read(self, image: Image.Image) -> tuple[str, float | None]:
-        torch = self._torch
-        g = image.convert("L")
-        w = min(round(g.width * self.HEIGHT / g.height), self.WIDTH)
-        strip = Image.new("L", (self.WIDTH, self.HEIGHT), 255)
-        strip.paste(g.resize((w, self.HEIGHT), Image.BICUBIC), (0, 0))
-        x = (torch.frombuffer(bytearray(strip.tobytes()), dtype=torch.uint8).float() / 255 - 0.5) / 0.5
-        with torch.no_grad():
-            probs = self._net(x.view(1, 1, self.HEIGHT, self.WIDTH))[0].exp()
-        best, idx = probs.max(1)
-        chars, confs, prev = [], [], -1
-        for p, i in zip(best.tolist(), idx.tolist()):
-            if i != prev and i != 0:
-                chars.append(self._chars.get(i, ""))
-                confs.append(p)
-            prev = i
-        return "".join(chars).strip(), round(100 * sum(confs) / len(confs), 1) if confs else None
-
-
 class Ketab:
     """Ketab OCR's line reader (Apache-2.0, iw4p/ketab-ocr 1.8.1): a CNN + transformer read by CTC, 5.6M parameters,
     lines 48 pixels high, ONNX; through its own package (its framing of a line, bidi and clean-up), the files of its
@@ -327,8 +258,6 @@ READERS = {  # each made for the book's OCR language(s), which only Tesseract us
     "ketab-v8": lambda lang: Ketab(version="v8"),
     "tesseract": Tesseract,
     "parisaocr": ParisaOCR,
-    "hezar-crnn": lambda lang: Hezar(),
-    "weightedai": lambda lang: WeightedAI(),
 }
 
 
