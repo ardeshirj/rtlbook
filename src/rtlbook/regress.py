@@ -372,16 +372,18 @@ def cpu_model() -> str:
 
 def bench_record(book: Book, paras: list[str], measure: dict) -> dict:
     """What the full regression keeps of a book (ocr-bench.json): how right (against its checked text), how fast and
-    how big, and how sure the reader was."""
+    how big, how much it read (lines and words), and its pages below 80, the confidence `convert` warns under. Not the
+    mean confidence: each reader has its own scale, so it compares nothing (dropped after 0.21.0)."""
     rep = measure["report"]
     pages = rep.get("pages") or 1
     return {"pdf": str(book.pdf), "pages": book.pages, "reference": book.reference,
-            "reference_sha256": reference_sha256(book), "page_count": pages, "read_by": rep["engine"].get("read_by"),
+            "reference_sha256": reference_sha256(book), "page_count": pages, "lines": rep.get("lines"),
+            "words": rep.get("words"), "read_by": rep["engine"].get("read_by"),
             "jobs": rep["ocr_settings"].get("jobs"), "score": score(book, paras),
             "seconds_a_page": round(measure["seconds"] / pages, 2),
             "seconds_a_page_one_thread": rep.get("ocr_seconds_per_page_single_thread"),
-            "peak_mb": measure["peak_mb"], "mean_confidence": rep.get("mean_confidence"),
-            "low_confidence_pages": len(rep.get("low_confidence_pages") or []), "paragraphs": rep.get("paragraphs")}
+            "peak_mb": measure["peak_mb"], "low_confidence_pages": len(rep.get("low_confidence_pages") or []),
+            "paragraphs": rep.get("paragraphs")}
 
 
 def from_scans(found: list[Book]) -> list[Book]:
@@ -391,9 +393,9 @@ def from_scans(found: list[Book]) -> list[Book]:
 
 
 def total(books: dict) -> dict | None:
-    """All the books of an ocr-bench.json as one: errors summed over the checked text, seconds over the pages, the
-    highest peak memory. For reading at a glance: a release passes or fails book by book, since a total can hide one
-    book's loss behind another's gain."""
+    """All the books of an ocr-bench.json as one: errors summed over the checked text. For reading at a glance: a
+    release passes or fails book by book, since a total can hide one book's loss behind another's gain. No speed,
+    memory or low-confidence totals (dropped after 0.21.0): they move whenever a book joins."""
     s = [b for b in books.values() if b.get("score")]
     if not s:
         return None
@@ -401,10 +403,7 @@ def total(books: dict) -> dict | None:
     c_err, w_err = sum(b["score"]["char_errors"] for b in s), sum(b["score"]["word_errors"] for b in s)
     pages = sum(b["page_count"] for b in books.values())
     return {"books": len(books), "pages": pages, "char_errors": c_err, "ref_chars": chars,
-            "cer": round(c_err / chars, 4), "word_errors": w_err, "ref_words": words, "wer": round(w_err / words, 4),
-            "seconds_a_page": round(sum(b["seconds_a_page"] * b["page_count"] for b in books.values()) / pages, 2),
-            "peak_mb": max(b["peak_mb"] for b in books.values()),
-            "low_confidence_pages": sum(b["low_confidence_pages"] for b in books.values())}
+            "cer": round(c_err / chars, 4), "word_errors": w_err, "ref_words": words, "wer": round(w_err / words, 4)}
 
 
 def release_results(folder: Path, upto: str | None = None) -> list[dict]:
@@ -585,15 +584,12 @@ def run(o: Options, say: Callable[[str], None] = print) -> int:
         if o.bench:
             benched[book.name] = bench_record(book, paras, measure)
             b = benched[book.name]
-            say(f"  {b['seconds_a_page']} s a page ({b['jobs']} at a time), peak {b['peak_mb']} MB, confidence "
-                f"{b['mean_confidence']}, {b['low_confidence_pages']} pages below 80"
+            say(f"  {b['seconds_a_page']} s a page ({b['jobs']} at a time), peak {b['peak_mb']} MB, {b['lines']} lines, "
+                f"{b['words']} words, {b['low_confidence_pages']} pages below 80"
                 + (f"; letters wrong {b['score']['cer']:.2%}, words wrong {b['score']['wer']:.1%}"
                    if b["score"] else ""))
         r = compare(book, counts, paras)
         results.append(r)
-        if o.bench:  # its text against its baseline: reported in the full regression, a person's call
-            benched[book.name]["changed_paragraphs"] = (None if r.missing else
-                                                        sum(max(len(c.old), len(c.new)) for c in r.changes))
         if r.missing:
             say(f"  {r.missing}")
         elif r.same:

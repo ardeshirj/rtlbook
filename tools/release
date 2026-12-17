@@ -34,8 +34,8 @@ d = json.load(open(sys.argv[1]))
 mode = sys.argv[2]
 head = f"{'passed' if d['passed'] else 'failed'} against {d['compared_with']} ({d['cpu']}, {d['cpus']} CPUs)"
 books, t = d["books"], d.get("total")
-changed = lambda b: ("" if b.get("changed_paragraphs") is None else
-                     "as baseline" if not b["changed_paragraphs"] else f"{b['changed_paragraphs']} changed")
+# Records up to 0.21.0 also have mean_confidence, changed_paragraphs and speed and memory totals; they are not shown.
+count = lambda b, k: "—" if b.get(k) is None else f"{b[k]:,}"
 extra = ([f"worse: {f}" for f in d["failures"]] + [f"slower: {w}" for w in d.get("slower") or d.get("warnings") or []]
          + ([f"accepted slower: {d['accepted_slower']}"] if d.get("accepted_slower") else [])
          + [f"note: {n}" for n in d.get("notes") or []])
@@ -44,9 +44,6 @@ if mode == "annotate":
         print(f"::error title=Full regression::{f}")
     for w in d.get("slower") or []:
         print(f"::warning title=Slower::{w}" + (" (accepted)" if d.get("accepted_slower") else ""))
-    for name, b in books.items():
-        if b.get("changed_paragraphs"):
-            print(f"::warning title=Text changed::{name}: {b['changed_paragraphs']} paragraphs changed from its baseline")
     for n in d.get("notes") or []:
         print(f"::notice title=Not compared::{n}")
 elif mode in ("table", "mdtable"):
@@ -56,12 +53,11 @@ elif mode in ("table", "mdtable"):
         reads = b.get("readings")
         rows.append([name, f"{s['cer']:.2%}" if s else "—", f"{s['wer']:.1%}" if s else "—",
                      f"{b['seconds_a_page']}" + (f" ({', '.join(str(r['seconds_a_page']) for r in reads)})" if reads else ""),
-                     str(b["peak_mb"]), str(b["mean_confidence"]), f"{b['low_confidence_pages']} of {b['page_count']}",
-                     changed(b)])
+                     str(b["peak_mb"]), f"{b['low_confidence_pages']} of {b['page_count']}", count(b, "lines"),
+                     count(b, "words")])
     if t and t["books"] > 1:
-        rows.append(["together", f"{t['cer']:.2%}", f"{t['wer']:.1%}", str(t["seconds_a_page"]), str(t["peak_mb"]), "",
-                     f"{t['low_confidence_pages']} of {t['pages']}", ""])
-    cols = ["Book", "Letters wrong", "Words wrong", "s/page", "Peak MB", "Confidence", "Below 80", "Text"]
+        rows.append(["together", f"{t['cer']:.2%}", f"{t['wer']:.1%}", "", "", "", "", ""])
+    cols = ["Book", "Letters wrong", "Words wrong", "s/page", "Peak MB", "Below 80", "Lines", "Words"]
     if mode == "mdtable":
         print(f"**Full regression**: {head}\n")
         print("| " + " | ".join(cols) + " |")
@@ -90,17 +86,15 @@ else:
         print()
     if t and t["books"] > 1:
         print(f"{item}together, {t['books']} books, {t['pages']} pages: letters wrong {t['cer']:.2%}, words wrong "
-              f"{t['wer']:.1%} (the scored ones), {t['seconds_a_page']} s a page, peak {t['peak_mb']} MB, "
-              f"{t['low_confidence_pages']} pages below 80")
+              f"{t['wer']:.1%} (the scored ones)")
     for name, b in books.items():
         s = b["score"]
         reads = b.get("readings")
         twice = f" (read twice: {', '.join(str(r['seconds_a_page']) for r in reads)})" if reads else ""
         right = f"letters wrong {s['cer']:.2%}, words wrong {s['wer']:.1%}" if s else "not scored (no checked text)"
-        text = changed(b)
-        print(f"{item}{name}: {right}, {b['seconds_a_page']} s a page{twice}, peak {b['peak_mb']} MB, confidence "
-              f"{b['mean_confidence']}, {b['low_confidence_pages']} of {b['page_count']} pages below 80"
-              + (f"; text {text}" if text else ""))
+        print(f"{item}{name}: {right}, {b['seconds_a_page']} s a page{twice}, peak {b['peak_mb']} MB, "
+              f"{count(b, 'lines')} lines, {count(b, 'words')} words, {b['low_confidence_pages']} of "
+              f"{b['page_count']} pages below 80")
     for e in extra:
         print(f"{item}{e}")
 PY

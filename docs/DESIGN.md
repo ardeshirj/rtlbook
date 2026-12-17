@@ -539,14 +539,18 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   came from (Wikimedia Commons, the Internet Archive; the same bytes when it was copied) and is never fetched. Until
   then the scans came from Commons itself, with a search of a file's history there for the version pinned (removed:
   one address, one check). A book with a checked text
-  is scored (Buried Alive); the others are measured, and how many paragraphs changed from their baseline is reported,
-  not failed: a person judges those, as with `make regress`. Each book is decided alone, and all of them reported as
-  one total (errors summed, seconds over all pages) for reading only: a total can hide one book's loss behind
-  another's gain. `regress --bench FILE --fetch` downloads each book's scan (its `book.json` gives
+  is scored (Buried Alive); the others are measured; a person judges what changed in their text with `make regress` (until 0.21.0 the
+  record also counted paragraphs changed from the baseline, always 0 in a release, so dropped). Each book is decided
+  alone, and the scored ones reported as one total (errors summed) for reading only: a total can hide one book's
+  loss behind another's gain. No speed, memory or low-confidence totals (dropped after 0.21.0): they move whenever a
+  book joins. `regress --bench FILE --fetch` downloads each book's scan (its `book.json` gives
   its address and SHA-256; *Buried Alive* 1963, 17.6 MB), checks a checked text fetched from an address against its
   pinned SHA-256 (`reference_sha256`: a corrected text would shift the counts, so it stops the run until
   re-baselined; one in the repository needs no pin), reads it in a fresh work folder and writes `ocr-bench.json`: letters and words wrong, seconds a page,
-  peak memory, mean confidence, pages below 80, the processor. `--previous bench/releases` compares it with the
+  peak memory, the lines and words read (from `report.json`, since 0.22.0), pages below 80, the
+  processor. Not the mean confidence (dropped after 0.21.0): each reader has its own scale, and ParisaOCR's, put on
+  Tesseract's for `convert`'s thresholds, reads 0 for anything under 90% sure, so it said nothing (*Blind Owl* 1936:
+  1.9). `--previous bench/releases` compares it with the
   releases' results kept in the repository (`vX.Y.Z.json`; before the first, the book's baseline; and the baseline
   when the last release scored the book against another checked text, which a note says: like for like; another
   text is another file by its SHA-256, `reference_sha256` in each record since 2026-12-15, so one corrected in place

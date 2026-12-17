@@ -4,6 +4,16 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
+## 0.22.0
+- **`report.json` counts the lines read and the book's words** (`lines`, `words`; the notes' words left out).
+- **The full regression's record** (`bench/releases/vX.Y.Z.json`, `ocr-bench.json`) has each book's lines and words.
+  Dropped: the mean confidence (each reader has its own scale, and ParisaOCR's, put on Tesseract's, reads 0 under
+  90% sure), the paragraphs changed from the baseline (always 0 in a release), and the totals of speed, memory and
+  pages below 80 (they move whenever a book joins). Older records keep theirs.
+- **`rtlbook releases`** (`make bench-page`): the releases' numbers as one page of graphs, a line per book
+  (`output/releases.html`): letters and words wrong, seconds a page, peak memory and paragraphs, then the newest
+  release against the one before with its verdict.
+
 ## 0.21.0 (2026-12-16)
 - **Story titles are no longer taken for running heads** (since 0.14.0): in a collection whose stories' titles are
   set in ordinary type, a title alone on its page, or sunk at the top of the story's first page, was left out of

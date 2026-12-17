@@ -294,8 +294,8 @@ def _newest(records: list[dict], books: list[str]) -> str:
 
 def _all(records: list[dict]) -> str:
     """Every figure of every record, the graphs' numbers as a table"""
-    extra = [("Confidence", lambda b: b.get("mean_confidence")), ("Pages below 80", lambda b: b.get("low_confidence_pages")),
-             ("Pages", lambda b: b.get("page_count")), ("Read by", lambda b: b.get("read_by"))]
+    extra = [("Pages below 80", lambda b: b.get("low_confidence_pages")), ("Pages", lambda b: b.get("page_count")),
+             ("Lines", lambda b: b.get("lines")), ("Words", lambda b: b.get("words")), ("Read by", lambda b: b.get("read_by"))]
     rows = []
     for r in reversed(records):
         for name, b in (r.get("books") or {}).items():

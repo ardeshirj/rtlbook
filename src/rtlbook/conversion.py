@@ -298,6 +298,8 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
         "author": author,
         "author_from": author_from,
         "pages": len(page_results),
+        "lines": sum(len(p.lines) for p in page_results),  # the lines read, every page's
+        "words": sum(len(p.text.split()) for p in paras),  # the words of the book's text (its notes left out)
         "pages_from_cache": cached,
         "engine": engine,
         "ocr_settings": {"dpi": s.dpi, "lang": lang, "psm": s.psm, "binarize": s.binarize, "crop": s.crop, "jobs": jobs,

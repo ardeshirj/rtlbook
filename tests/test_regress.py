@@ -232,7 +232,8 @@ def test_the_full_regression_reads_every_book_with_a_public_scan_and_adds_them_u
                                                          "ref_words": m}, "seconds_a_page": s, "page_count": pages,
                                               "peak_mb": mb, "low_confidence_pages": 1}
     t = rg.total({"a": book(10, 1000, 5, 100, 2.0, 10, 300), "b": book(30, 1000, 15, 100, 4.0, 30, 400)})
-    assert (t["cer"], t["wer"], t["seconds_a_page"], t["peak_mb"], t["pages"]) == (0.02, 0.1, 3.5, 400, 40)
+    assert (t["cer"], t["wer"], t["pages"], t["books"]) == (0.02, 0.1, 40, 2)
+    assert not {"seconds_a_page", "peak_mb", "low_confidence_pages"} & set(t)  # they move whenever a book joins
 
 
 def test_the_books_table_is_the_folders():
@@ -252,3 +253,15 @@ def test_the_books_table_is_the_folders():
         assert ("reference.txt" in text) == bool(book.reference), name
         assert not book.reference or (Path(book.reference).is_file() and (book.saved / "README.md").exists()), name
         assert why, name
+
+
+def test_a_release_record_has_lines_and_words_and_no_mean_confidence(monkeypatch):
+    """bench_record keeps the lines and words read (report.json), not the mean confidence: each reader has its own
+    scale, so it compares nothing (dropped after 0.21.0)."""
+    monkeypatch.setattr(rg, "score", lambda book, paras: None)
+    report = {"pages": 2, "lines": 40, "words": 300, "engine": {"read_by": "parisaocr"}, "ocr_settings": {"jobs": 2},
+              "ocr_seconds_per_page_single_thread": 1.5, "mean_confidence": 2.0, "low_confidence_pages": [1],
+              "paragraphs": 9}
+    b = rg.bench_record(rg.Book("a", Path("a.pdf")), [], {"report": report, "seconds": 4.0, "peak_mb": 300})
+    assert (b["lines"], b["words"], b["low_confidence_pages"], b["seconds_a_page"]) == (40, 300, 1, 2.0)
+    assert "mean_confidence" not in b and "changed_paragraphs" not in b
