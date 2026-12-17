@@ -1,7 +1,7 @@
 {
  "pdf": "input/public-domain/tomorrow-2006.pdf",
  "pages": null,
- "version": "0.19.0-line-finding",
+ "version": "0.21.0-reader-compare",
  "counts": {
   "pages": 11,
   "paragraphs": 29,
@@ -16,7 +16,14 @@
   "slivers_dropped": 0,
   "epubcheck_ok": true
  },
- "score": null,
+ "score": {
+  "cer": 0.0059,
+  "char_errors": 91,
+  "ref_chars": 15531,
+  "wer": 0.0332,
+  "word_errors": 136,
+  "ref_words": 4098
+ },
  "paragraphs": [
   "33d47313825d",
   "15b6e27dbb5a",

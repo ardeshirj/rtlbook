@@ -1,3 +1,4 @@
 {
- "pdf": "input/public-domain/tomorrow-2006.pdf"
+ "pdf": "input/public-domain/tomorrow-2006.pdf",
+ "reference": "../../../tests/data/tomorrow/reference.txt"
 }

@@ -517,7 +517,9 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   `input/regress-books.json`, baselines local; a book whose PDF isn't here is skipped. A book with a
   person-checked text (`reference`: the file in its folder, or an EPUB's address, fetched once into
   `input/references/`) is also scored, letters and words wrong, when its paragraphs change, and fails if either gets
-  worse: *Buried Alive* 1963 pp. 9–126, 0.46% and 8.8% (mostly spacing and the edition's own titles). Its first run, on
+  worse: *Buried Alive* 1963 pp. 9–126, 0.46% and 8.8% (mostly spacing and the edition's own titles); since
+  2026-12-16 *Tomorrow* 2006 too, an exported PDF, against `tests/data/tomorrow/reference.txt` (named in its
+  `book.json`, kept once), 0.59% and 3.3%. Its first run, on
   0.14.1's output, found the couplet work's side effects on all seven books, which led to 0.16.0's fixes. Its checked
   text (2026-12-15) is kept here, not fetched, so the regression depends on no published book: FarsiEPUB's checked
   edition with six body lines added that it lacked (Tesseract's layout had lost them in the output it was checked

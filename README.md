@@ -151,7 +151,8 @@ first run of every reader). Reading them:
   at 1.7 and 2.9 seconds a page on two of them. The record names its processor, and a slowdown is reported, never failed.
 - **Scores only against the same checked text:** when a checked text is corrected, the errors counted against it
   change too; the record keeps the text's SHA-256, and the graph marks where it changed.
-- **Only one book is scored so far** (*Buried Alive* 1963); the others show that nothing changed, not how right
+- **Two books are scored so far** (*Buried Alive* 1963, and *Tomorrow*, an exported PDF, by `make regress` only: it has
+  no scan to fetch); the others show that nothing changed, not how right
   they are. More checked texts are on the [roadmap](docs/ROADMAP.md).
 
 `eval` on a book of your own, against a correct text of the same pages:

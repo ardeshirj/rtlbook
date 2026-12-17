@@ -26,6 +26,9 @@ When the version changes is at the end, under "Versions and releases"; how to re
   preparing the page, finding the lines, reading them (the page workers' seconds, summed over the pages read in that
   run), and everything after the OCR (the wall clock), so a slowdown can be placed. Pages from the cache or saved
   pages aren't timed (`pages_timed` says how many were). `make bench-page` draws them as a stacked bar a run.
+- **Tomorrow (2006) is scored in the regression** against its checked text (`tests/data/tomorrow/reference.txt`,
+  named in its `book.json`): 0.59% letters, 3.3% words wrong, scored by `make regress` when its text changes (the snapshot tests keep
+  the text, and so the score).
 - **Hezar's and WeightedAI's readers are gone** from `rtlbook bench` and the readers image (`make readers`), with
   the PyTorch only they needed: far behind the others (13% and 37% letters wrong on the scorecard's lines). The
   readers compared are ParisaOCR, Tesseract, Ketab OCR and Bina.

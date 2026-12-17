@@ -28,7 +28,7 @@ short story), each with its README; nothing of the regression's goes there.
 
 | Folder | Book | Pages | Scan fetched | Checked text | Why public domain |
 |---|---|---|---|---|---|
-| `tomorrow-2006` | فردا (Tomorrow), Sadegh Hedayat; a 2006 retyping, no editor (an exported PDF, not a scan) | all 11 | — | — | author d. 1951 |
+| `tomorrow-2006` | فردا (Tomorrow), Sadegh Hedayat; a 2006 retyping, no editor (an exported PDF, not a scan) | all 11 | — | `tests/data/tomorrow/reference.txt` (since 2026-12-16; [README](tomorrow-2006/README.md)) | author d. 1951 |
 | `three-drops-1962` | سه قطره خون (Three Drops of Blood), Hedayat; 6th printing, Tehran 1341 (1962), Amir Kabir | all 177 | yes | — | author d. 1951; a reprint, no editor |
 | `blind-owl-1936` | بوف کور (The Blind Owl), Hedayat; first edition, Bombay 1315 (1936), handwritten | 1–40 | yes | — | author d. 1951; no editor |
 | `golestan-1937` | گلستان (Golestan), Saadi; Foroughi's edition, Tehran 1316 (1937), Beroukhim | 30–60 | — | — | Saadi; editor Foroughi d. 1942 |
