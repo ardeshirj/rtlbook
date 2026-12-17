@@ -296,6 +296,33 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
     below 80, headings at 60, stray marks, `--min-line-conf`), so the reader puts its confidence on Tesseract's scale:
     100 − 10 × (100 − c), so 95 → 50, 97 → 70, 99 → 90. The 1932 book then averages 86: no low-confidence warning,
     rightly (with Tesseract, 64).
+- **Measured and not used** (on the scorecard, `bench/README.md`; from the roadmap, 2026-12-16). Tesseract's `fas`
+  capped scans at 6–14% letters wrong: it shrinks a line to 48 pixels, where the dots are a pixel or two, and was
+  trained on rendered text. Parts under AGPL or with restricted weights (YOLO-based layout models, Surya) and readers
+  without Persian (TrOCR, Donut) were not tried. Buried Alive's figures below are against its checked text as it was
+  on 2026-12-14, before six lines were added to it (ParisaOCR 0.44% letters, 8.8% words wrong):
+  - WeightedAI's Persian_OCR (trained only on rendered lines) and Hezar's CRNN: 13.18% and 36.77% letters wrong on
+    the 109 checked lines of the 1932 printing, where ParisaOCR has 0.60%.
+  - `fas_print` (an unreviewed pull request to tessdata_contrib, on a branch that can change; 4.75% against `fas`'s
+    6.38% on the first 54 lines; back if it's merged).
+  - Kraken's OpenITI Persian model (10.5281/zenodo.7051644): gibberish under Kraken 7 (its 1.9% in the table below
+    came from an older Kraken).
+  - Ketab OCR's reader (2026-12-14, 1.8.1 v10; Apache-2.0, a 5.6M CTC reader in ONNX): 3 times faster than
+    ParisaOCR and as good at letters on 1960s type (Buried Alive: 0.39% against 0.44%), a little worse on 1932 type
+    (0.80% against 0.60%, letters alone; 1.81% counting joined words: it joins 149 word gaps where ParisaOCR joins
+    38), but it joins words (words wrong on Buried Alive 10.0% against 8.8%; word gaps on pages 30, 54, 76 9.6%
+    against 3.9%) and misreads note numbers and marks (Golestan's five marked pages: 18 of 29 notes, 11 of 30 marks,
+    against 28 and 25); its v7 and v8 do no better. Revisit if fine-tuned on checked text. Nor its layout model and
+    couplet pairing: 2–6 s a page, no better than rtlbook's rules. Its line finder, measured apart: ROADMAP.md.
+  - Bina 0.4 Microscopy (2026-12-14, an 8M CTC line reader in ONNX): its weights are CC BY-NC 4.0, so it can never
+    ship in rtlbook; measured in the readers image only. Weaker besides: 4.84% on the 109 lines (3.89% letters
+    alone); pages 30, 54, 76 3.20% in the reader slot (2.55% with its own line finder) against 0.32%; Buried Alive
+    0.76% letters and 11.1% words wrong (its own pipeline 1.68% and 14.0%) against 0.44% and 8.8%; fast, 1.0 s a
+    page in the slot.
+  - ParisaOCR's model quantized to 8 bits (2026-12-14): the same text on pages 30, 54, 76 and 2 times faster
+    there, but on whole 1960s books its confidence drops (pages below 80: 50 of 177 and 76 of 159 where the full
+    model has 1 and 0), letters wrong on Buried Alive go 0.44% → 0.76%, and it is only 1.2–1.5 times faster.
+  The other readers run in their own image (`make readers`, `docker/Dockerfile.readers`), not rtlbook's.
 - **Measured** with `rtlbook eval` (character and word error rates against a checked text; spelling conventions
   such as ي/ی, digits, half-spaces and vowel marks count as equal):
 

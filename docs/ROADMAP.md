@@ -18,10 +18,13 @@ scorecard before it ships.
 
 ## 2. Where it stands
 
-Version 0.17.1 (2026-12-14): exported PDFs (phase 1) convert well; a scan's lines are found by Tesseract and read by
-ParisaOCR (the reader slot); footnotes are linked (0.14.0), couplets set in two columns laid out as verse (0.15.0);
-books can also be built from checked lines (`convert --lines`). Every change to reading is checked by `make regress`
-and the snapshot tests, each release by the full regression on GitHub (DESIGN.md §4.10).
+Version 0.21.0 (2026-12-16): exported PDFs (phase 1) convert well; a scan's lines are found by Tesseract, those its
+layout loses found again (0.20.0), and read by ParisaOCR (the reader and finder slots); footnotes are linked
+(0.14.0), couplets set in two columns laid out as verse (0.15.0), story titles kept apart from running heads
+(0.21.0). A person's corrections of read lines go in as a file (`convert --corrections`, 0.21.0: a line's text,
+a heading, a line added or left out); books can also be built from checked lines (`convert --lines`). Every change
+to reading is checked by `make regress` and the snapshot tests, each push and release by the full regression on
+GitHub, four scans read from their PDFs (DESIGN.md §4.10; a folder a book in `bench/regress/`).
 
 ### Phases
 
@@ -38,15 +41,20 @@ the next.
 
 ## 3. Now
 
-Where the engine is weakest, in the order to work on it (2026-12-14; the reader on scans, first until 2026-10-16, is
-built):
-1. **Line finding on scans** (next item): half-height copies and pieces of lines, page frames cut into "lines",
-   close verse lines merged.
-2. **Spacing:** compound words' half-spaces (DESIGN.md §4.7: joined words split, five half-space patterns).
-3. **Scan preprocessing:** deskew, spreads, uneven backgrounds, low resolution (below).
-4. **Layout:** couplets stacked in prose, notes that run on to the next page (below).
-5. **Readers' marks in scans** (below).
-6. **Unusual fonts** (below).
+Where the engine is weakest, in the order to work on it (2026-12-16; the reader on scans and the lines the layout
+lost, first until then, are built). Nothing here is a regression: each has been so since before 0.21.0.
+1. **Two-page spreads** (scan preprocessing, below): the only case where a book comes out unusable.
+2. **Chapter headings in long books** (below): the text is right, the contents empty.
+3. **Line finding's remaining gaps:** half-height copies and pieces of lines, page frames cut into "lines", close
+   verse lines merged, a page's only line or a lone numeral lost (below).
+4. **Spacing:** compound words' half-spaces (DESIGN.md §4.7: joined words split, five half-space patterns).
+5. **Layout:** couplets stacked in prose, notes that run on to the next page, a boxed title's edge taken for the
+   footnote rule (below).
+6. **Readers' marks in scans** (below).
+7. **Unusual fonts** (below).
+
+In hand beside these, on the measuring side: readers compared on the regression's books, and lines and words a
+book in each release's record (the slots section below).
 
 Text clean-up, structure, the EPUB builder and validation hold up.
 
@@ -56,17 +64,17 @@ flowchart TD
     B --> P
     subgraph P [Each page]
         direction LR
-        C[Render] --> D[Preprocess<br/>3 deskew · spreads] --> F[Find lines<br/>1 line finder<br/>4 verse · footnotes] --> X[Cut lines] --> R[Reader<br/>6 font fallback]
+        C[Render] --> D[Preprocess<br/>1 spreads · deskew] --> F[Find lines<br/>3 line finder<br/>5 verse · footnotes] --> X[Cut lines] --> R[Reader<br/>7 font fallback]
     end
     P --> T
     subgraph T [Text]
         direction LR
-        N[Confidence] --> O[Reading order] --> H[Clean-up<br/>2 spacing<br/>5 handwriting]
+        N[Confidence] --> O[Reading order] --> H[Clean-up<br/>4 spacing<br/>6 handwriting]
     end
     T --> K
     subgraph K [Book]
         direction LR
-        I[Structure<br/>4 verse] --> J[EPUB 3] --> V[epubcheck]
+        I[Structure<br/>2 headings · 5 verse] --> J[EPUB 3] --> V[epubcheck]
     end
     classDef planned fill:#fff1c2,stroke:#b8860b,color:#000
     classDef slot fill:#fff1c2,stroke:#b8860b,color:#000,stroke-dasharray: 6 4
@@ -78,109 +86,44 @@ Yellow: a change planned, numbered as the list above; dashed: a slot, where part
 holding up (DESIGN.md §3).
 
 ### Reader and line-finding slots, and the scorecard (since 2026-10-14)
-- **Built:** Tesseract's `fas` capped scans at 6–14% letters wrong (it shrinks a line to 48 pixels, where the dots
-  are a pixel or two, and was trained on rendered text; `fas_print` did no better). Since 2026-10-16 a scan's lines
-  are cut and each read by ParisaOCR's model through ONNX Runtime (DESIGN.md §4.5), Tesseract still reading exported
-  PDFs. The scorecard (`make bench`, `bench/README.md`) measures every reader on fixed public-domain cases: the 1932
-  book's checked lines, its whole pages, spacing, the exported PDF in `tests/data/tomorrow/`, speed and memory. A
-  case joins when work on its weak spot starts. **Baseline v1 (2026-10-15):** 109 checked lines of the 1932 book's
-  five test pages, a fixed copy (data `9f4d258f7368`):
-
-  | Reader (each line alone) | Letters wrong | Lines all right | Word gaps wrong | Seconds a line | Memory |
-  |---|---|---|---|---|---|
-  | ParisaOCR fa-0.1 (ONNX, in rtlbook's image since 2026-10-16; the same text as its own PyTorch reader) | 0.60% | 93 of 109 | 5.2% | 0.24 | 440 MB |
-  | Tesseract 5.3.0 `fas` | 8.06% | 15 of 109 | 12.1% | 0.04 | 84 MB |
-  | WeightedAI Persian_OCR | 13.18% | 0 of 109 | 11.7% | 0.55 | 1,097 MB |
-  | Hezar `crnn-fa-printed-96-long` | 36.77% | 6 of 109 | 8.6% | 0.17 | 577 MB |
-  | Ketab OCR 1.8.1 v10 (2026-12-14) | 1.81% (0.80% letters alone) | 83 of 109 | 13.5% | 0.06 | 401 MB |
-  | Bina 0.4 Microscopy (2026-12-14, not used: CC BY-NC 4.0) | 4.84% (3.89% letters alone) | 31 of 109 | 12.8% | 0.02 | 511 MB |
-
-  Letters wrong count joined words too (a joined word shifts the alignment: Ketab joins 149 word gaps, ParisaOCR
-  38); in brackets, letters alone, spaces taken out. Whole pages 30, 54, 76 through `convert`: 0.32% letters wrong
-  (Tesseract alone 8.7%), word gaps 4.0%, no line lost or merged, 1 extra; the exported PDF 0.52%. On 1960s type,
-  Buried Alive 1963 against its checked text: 0.44% letters and 8.8% words wrong. The other readers run in their own
-  image (`make readers`, `docker/Dockerfile.readers`), not rtlbook's. The line finder is a slot too since 2026-12-15
-  (`--finder`, DESIGN.md §4.5), with one finder so far: Tesseract's layout analysis.
+- **Built** (DESIGN.md §4.5): a scan's lines are cut and each read by ParisaOCR's model through ONNX Runtime,
+  Tesseract still reading exported PDFs; the reader and the line finder are slots (`--reader`, `--finder`), with
+  one finder so far, Tesseract's layout analysis. The scorecard (`make bench`, [bench/README.md](../bench/README.md))
+  measures every reader on fixed public-domain cases: 109 checked lines of a 1932 printing (baseline v1,
+  2026-10-15, data `9f4d258f7368`), its whole pages, spacing, an exported PDF, footnotes, speed and memory. Its
+  letters wrong count joined words too (a joined word shifts the alignment); letters alone, spaces taken out, are
+  given beside them. The readers measured and not used, with their figures: DESIGN.md §4.5. On 1960s type the full
+  regression scores Buried Alive 1963 against its checked text: 0.43% letters and 8.8% words wrong (0.21.0).
+- **In hand (2026-12-16): one way to measure.** The scorecard's lines live outside the repository; the regression
+  already has whole books, their scans and a checked text. Planned: a reader comparison run on the regression's
+  books (the same scan read by each reader, scored against the same checked text, the default reader's baselines
+  and release records untouched), shown beside the releases on `make bench-page`; the line set retired once the
+  comparison ranks the readers as the scorecard does. Lost with it: lines all right, and 1932 type until a book of
+  it has a checked text. With it, each release's record gains a book's lines and words (how much was read, for
+  every book, where only one is scored) and loses the totals that move when a book joins.
 - **Still open:**
-  - *Line finding is now the weak spot:* layout analysis sometimes gives a half-height copy of a line, or a piece
-    of one, as a line of its own (pages 65, 124, 134 of the 1932 book), cuts an ornamental page frame into
-    "lines" (a 2004 Saadi), and merges two close verse lines into one (a 2002 typesetting, two book pages to a
-    PDF page): no reader can read those; ParisaOCR gives most of them 0 confidence. **Next (2026-12-14):** Ketab
-    OCR's line finder (PaddleOCR's PP-OCRv5 mobile text detector in ONNX, 4.8 MB, Apache-2.0) with ParisaOCR
-    reading. It gives one clean box a printed line (1932 book: 24, 23, 23 lines where Tesseract gives 31, 45, 38),
-    leaves the Saadi frame out and finds each half-line of the 2002 verse; on pages 30, 54, 76 it lost no line
-    (0.36% letters wrong, 4.3% word gaps, one line out of reading order), at 0.4–2 s a page. To build, as a second
-    finder in the slot: its lines with the column gaps and rules `convert` uses today, its reading order, then every regression book.
+  - *Line finding:* layout analysis sometimes gives a half-height copy of a line, or a piece of one, as a line of
+    its own (pages 65, 124, 134 of the 1932 book), cuts an ornamental page frame into "lines" (a 2004 Saadi), and
+    merges two close verse lines into one (a 2002 typesetting, two book pages to a PDF page): no reader can read
+    those; ParisaOCR gives most of them 0 confidence. **A second finder, measured and not being built
+    (2026-12-14):** Ketab OCR's (PaddleOCR's PP-OCRv5 mobile text detector in ONNX, 4.8 MB, Apache-2.0) with
+    ParisaOCR reading gives one clean box a printed line (1932 book: 24, 23, 23 lines where Tesseract gives 31, 45,
+    38), leaves the Saadi frame out and finds each half-line of the 2002 verse; on pages 30, 54, 76 it lost no line
+    (0.36% letters wrong, 4.3% word gaps, one line out of reading order), at 0.4–2 s a page. It would go in the
+    finder slot with the column gaps and rules `convert` uses today and its own reading order, then every
+    regression book; the default stays Tesseract's until a book's score says otherwise.
   - *Clean-up fixes aimed at Tesseract's habits* (`»` for the Persian comma, `!` read as `ا`): whether they still
     fire, and help, on ParisaOCR's text.
   - *Speed:* 5.6 s a page on one Apple M2 thread; 1.7 s a page at 2 CPUs on GitHub's runner (Buried Alive 1963,
-    the full regression). Quantized to 8 bits (2026-12-14): not used; the same on pages 30, 54, 76 and 2 times
-    faster there, but on whole 1960s books its confidence drops (pages below 80: 50 of 177 and 76 of 159 where
-    ParisaOCR has 1 and 0), letters wrong on Buried Alive go 0.44% → 0.76%, and it is only 1.2–1.5 times faster.
+    the full regression).
   - *The confidence map* (100 − 10 × (100 − c)) rests on 22 of 531 training lines below 96: recheck it on 1960s
-    type.
-- **Later:** continue training the scan reader on checked lines (Kraken's tools); another line finder (Kraken's
+    type. It sends every line the reader is under 90% sure of to 0 (a handwritten edition averages 2), and the
+    thresholds that read it (the low-confidence warning, headings, `--min-line-conf`) were tuned on Tesseract.
+- **Later:** continue training the scan reader on checked text (Kraken's tools); another line finder (Kraken's
   segmenter) with verse and footnotes; Calamari as another trainable reader to measure. Swappable parts, not a
   plugin framework: a few built-in choices per slot, kept only when they win.
-- **Not used:** parts under AGPL or with restricted weights (YOLO-based layout models, Surya); readers without
-  Persian (TrOCR, Donut); readers measured weaker on this type (the table above):
-  - WeightedAI's Persian_OCR (trained only on rendered lines) and Hezar's CRNN.
-  - `fas_print` (an unreviewed pull request to tessdata_contrib, on a branch that can change; 4.75% against `fas`'s
-    6.38% on the first 54 lines; back if it's merged).
-  - Kraken's OpenITI Persian model (10.5281/zenodo.7051644): gibberish under Kraken 7 (its 1.9% in DESIGN.md came
-    from an older Kraken).
-  - Ketab OCR's reader (2026-12-14, 1.8.1 v10; Apache-2.0, a 5.6M CTC reader in ONNX): 3 times faster than
-    ParisaOCR and as good at letters on 1960s type (Buried Alive: 0.39% against 0.44%), a little worse on 1932 type
-    (0.80% against 0.60%, letters alone), but it joins words (words wrong on Buried Alive 10.0% against 8.8%; word
-    gaps on pages 30, 54, 76 9.6% against 3.9%) and misreads note numbers and marks (Golestan's five marked pages:
-    18 of 29 notes, 11 of 30 marks, against 28 and 25); its v7 and v8 do no better. Revisit if fine-tuned on our
-    checked lines. Nor its layout model and couplet pairing: 2–6 s a page, no better than rtlbook's rules.
-  - Bina 0.4 Microscopy (2026-12-14, an 8M CTC line reader in ONNX): its weights are CC BY-NC 4.0, so it can never
-    ship in rtlbook; measured in the readers image only. Weaker besides: pages 30, 54, 76 3.20% in the reader slot
-    (2.55% with its own line finder) against 0.32%; Buried Alive 0.76% letters and 11.1% words wrong (its own
-    pipeline 1.68% and 14.0%) against 0.44% and 8.8%; fast, 1.0 s a page in the slot.
 
 ## 4. Next
-
-### Letterpress type (1930s–60s): checked lines (ahead of phases 3–4)
-- **Goal:** checked lines of old type, to measure readers with (the scorecard) and later to fine-tune the scan
-  reader on. Training lines are scans and never go into git; only a model might ship.
-- **Where it stands:** the 1932 Hedayat printing (`tests/data/`, public domain everywhere) is the first set: its
-  test lines are baseline v1, its lines checked in a separate tool that reads the set from the private bucket
-  ([TRAINING-DATA.md](TRAINING-DATA.md)). A 1960s book follows.
-- **To build:** *dot-aware word suggestions* on the checking page: for a word that isn't in the word list, real
-  words with the same letter shapes but other dots (ب پ ت ث ن ی, ج چ ح خ, د ذ, ر ز ژ, س ش, ک گ, …), ranked by how
-  often they occur elsewhere in the book; offered, not applied, until measured.
-- **Lessons from the first trial (2026-10-07, 349 lines of a 1963 printing, since dropped):** settle the rules
-  (with real examples) before checking; a routine second look at lines that differ most from OCR (it changed 12 of
-  21); crops must include marks at line edges; keep an append-only history of decisions.
-
-### Verse layout (phase 3)
-- Couplets set in two columns are laid out as couplets since 0.15.0 (DESIGN.md §4.7, §4.9), tried on Saadi's Bustan.
-  Still to do, the clearest first:
-- **Couplets stacked and stepped in prose** (Golestan: the first half from the right, the second shifted left, on
-  lines of their own): kept as verse lines today, not paired. A prototype paired them on the 2004 Kolliyat's Golestan
-  and the 1937 scan, but missed a couplet on a framed page.
-- **A couplet's number in the margin** (a Masnavi edition, every couplet numbered): read into its right half-line,
-  which then spans the gutter, so the couplet is no couplet and the poem breaks there. Once a page's columns are
-  known, cut lines at the column's edge.
-- **Two book pages on one PDF page** (Divan of Parvin 2002): four columns, read row by row across both pages. Needs
-  spreads split first (phase 3, preprocessing).
-- **Chapter titles on a page of their own** (Bustan's باب): stand alone as lines, not headings; Tesseract also finds
-  one title line twice there.
-- A wide word gap inside one verse line is sometimes split as a column gap; the pieces are no couplet (too uneven),
-  but stay two lines.
-
-### A page whose only line the layout lost (open, 2026-12-16)
-- **Problem:** lines Tesseract's layout loses are found again from the rows of ink no found line covers (DESIGN.md
-  §4.4), but not on a page where it found no line at all. Three Drops of Blood (1962), PDF page 146: a half-title
-  page with one word, a story's title, has no line, so the story runs on inside the one before; nine pages of the
-  same layout are read. Until it is fixed a person adds the line (`convert --corrections`, `"add": true`).
-- **Cause (not yet proven):** the recovery measures a lost row by the page's found lines (their usual height, the
-  column they span), and gives up when there are none (`finders._with_missed`).
-- **Approach (to investigate):** on such a page, measure by the book's usual line height and the page's ink.
-- **Cost:** a change to the OCR: its revision raised, every page read again, the saved pages written again, a full
-  regression from the PDFs. Not in 0.21.0.
 
 ### Two-page spreads are not split (open, 2026-12-16)
 - **Problem:** a scan whose PDF pages each hold two book pages side by side (landscape, the gutter in the middle) is
@@ -225,20 +168,32 @@ holding up (DESIGN.md §3).
   ornament: line finding finds nothing or junk, and the page is sparse, which `_layout_heading` and
   `apply_contents` skip. Only the contents page could name them, matched to these pages by its page numbers.
 
-### A boxed title's edge taken for the footnote rule (open, 2026-12-16)
-- **Problem:** `notes.foot` takes the lowest printed rule in a page's lower three quarters as the rule over its
-  notes. Where a short piece's title is set in a box, that rule is the box's bottom edge; a numbered list in the
-  text below then matches `NOTE_START`, two signs agree, and the piece's whole text moves into the notes. Seen on a
-  scan people converted with FarsiEPUB (short pieces and cartoons, no footnotes at all): its "notes" were these
-  texts and the OCR of full-page cartoons.
-- **Approach (to investigate):** a rule with another rule above it at the same width, a few lines up, is a box
-  and no footnote rule; a footnote rule is short and over smaller type.
-- **Test on:** no public-domain book with boxed titles found yet.
+### A page whose only line the layout lost (open, 2026-12-16)
+- **Problem:** lines Tesseract's layout loses are found again from the rows of ink no found line covers (DESIGN.md
+  §4.4), but not on a page where it found no line at all. Three Drops of Blood (1962), PDF page 146: a half-title
+  page with one word, a story's title, has no line, so the story runs on inside the one before; nine pages of the
+  same layout are read. Until it is fixed a person adds the line (`convert --corrections`, `"add": true`).
+- **Cause (not yet proven):** the recovery measures a lost row by the page's found lines (their usual height, the
+  column they span), and gives up when there are none (`finders._with_missed`).
+- **Approach (to investigate):** on such a page, measure by the book's usual line height and the page's ink.
+- **Cost:** a change to the OCR: its revision raised, every page read again, the saved pages written again, a full
+  regression from the PDFs. Not in 0.21.0.
 
-### Checked, no change needed: dropped slivers (2026-12-16)
-- Scans people converted with FarsiEPUB had hundreds of slivers dropped (`layout.drop_slivers`); a sample of 200
-  from five of them lost no text: page footers with misread digits, pieces of a line found twice inside the line
-  that was read, empty boxes on blank space, watermarks, binding shadow and ornaments.
+### Verse layout (phase 3)
+- Couplets set in two columns are laid out as couplets since 0.15.0 (DESIGN.md §4.7, §4.9), tried on Saadi's Bustan.
+  Still to do, the clearest first:
+- **Couplets stacked and stepped in prose** (Golestan: the first half from the right, the second shifted left, on
+  lines of their own): kept as verse lines today, not paired. A prototype paired them on the 2004 Kolliyat's Golestan
+  and the 1937 scan, but missed a couplet on a framed page.
+- **A couplet's number in the margin** (a Masnavi edition, every couplet numbered): read into its right half-line,
+  which then spans the gutter, so the couplet is no couplet and the poem breaks there. Once a page's columns are
+  known, cut lines at the column's edge.
+- **Two book pages on one PDF page** (Divan of Parvin 2002): four columns, read row by row across both pages. Needs
+  spreads split first (phase 3, preprocessing).
+- **Chapter titles on a page of their own** (Bustan's باب): stand alone as lines, not headings; Tesseract also finds
+  one title line twice there.
+- A wide word gap inside one verse line is sometimes split as a column gap; the pieces are no couplet (too uneven),
+  but stay two lines.
 
 ### Ragged lines end paragraphs (open, 2026-11-14)
 - **Problem:** paragraphs are rebuilt partly from whether a line reaches the left margin. In a typed PDF whose
@@ -253,6 +208,16 @@ holding up (DESIGN.md §3).
 - **Also seen there: missing commas.** The PDF's own text has 182 Persian commas; the EPUB has 85. Whether OCR
   misses them or a later step drops them is to find out. (Its Latin commas, OCR reading `،` as `,`, are fixed:
   DESIGN.md.)
+
+### A boxed title's edge taken for the footnote rule (open, 2026-12-16)
+- **Problem:** `notes.foot` takes the lowest printed rule in a page's lower three quarters as the rule over its
+  notes. Where a short piece's title is set in a box, that rule is the box's bottom edge; a numbered list in the
+  text below then matches `NOTE_START`, two signs agree, and the piece's whole text moves into the notes. Seen on a
+  scan people converted with FarsiEPUB (short pieces and cartoons, no footnotes at all): its "notes" were these
+  texts and the OCR of full-page cartoons.
+- **Approach (to investigate):** a rule with another rule above it at the same width, a few lines up, is a box
+  and no footnote rule; a footnote rule is short and over smaller type.
+- **Test on:** no public-domain book with boxed titles found yet.
 
 ### Readers' marks in scans (open)
 - **Problem:** scans of library copies carry earlier readers' handwriting: notes in the margins and between
@@ -274,6 +239,19 @@ holding up (DESIGN.md §3).
      edition, recorded as such. Until then the gap marker stays.
 - **Measure:** on checked pages from both books, nonsense words that reach the text and real words wrongly
   dropped or marked.
+
+### Checked text of old type (1930s–60s)
+- **Goal:** text of old print that a person has checked, to measure the engine with and later to fine-tune the scan
+  reader on. A scan and its line images never go into git; a checked text of a public-domain book can (CLAUDE.md).
+- **Where it stands (2026-12-16):** the first sets were checked line by line (`rtlbook lines`, `convert --lines`,
+  [TRAINING-DATA.md](TRAINING-DATA.md)): the 1932 Hedayat printing's test lines are the scorecard's baseline v1,
+  and Buried Alive 1963's set gave the regression its checked text. Checking every line doesn't scale, and
+  FarsiEPUB stopped using sets: a book is now converted, its lines compared with a proofread text of the same
+  printing where one exists, and a person settles only the lines that differ, written as a corrections file
+  (`convert --corrections`, DESIGN.md §4.11).
+- **Next:** a corrected book's text as its checked text in the regression (`bench/regress/<book>/reference.txt`,
+  with what it was checked against), so more than one book is scored; a checked text made from one reader's output
+  can lean toward that reader in spacing, to say beside its scores.
 
 ### Planned, by stage
 - **Input:** a folder of page images instead of a PDF, for scans: old books are often only available as page
@@ -326,3 +304,9 @@ book (a handwriting-style font, confidence 55): no Tesseract setting helped (res
 `ara`/`fas+ara`, `--psm 6`: word recall 37–45%); the PDF's own stored text, rebuilt from character positions, had
 **every letter right** but stray spaces inside about 1 word in 5. Options: an opt-in text-layer fallback (perfect
 letters, spacing glitches, brings back per-PDF rules), or opt-in AI vision. Deferred to keep the pipeline simple.
+
+### The set tools, once nothing uses them
+`rtlbook lines`, `convert --lines` and `--edition` cut and build from a checked set of lines (DESIGN.md §4.11,
+TRAINING-DATA.md). FarsiEPUB no longer cuts sets (2026-12-16) and its last book built from one is being rebuilt from
+a corrections file; the scorecard's line set is being replaced by the regression's books (§3). Keep them for anyone
+checking a book line by line, or remove them in a later version: to decide once neither has a user.

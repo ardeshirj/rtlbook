@@ -53,6 +53,10 @@ This complements [DESIGN.md](DESIGN.md), which records the decisions and results
   lines each padding tried gave a different "best".
 - **Confidence averages mislead.** Most low-confidence lines are page numbers, stamps and headers, which are
   removed before the EPUB is built.
+- **Hundreds of dropped slivers lose no text** (2026-12-16). Scans people converted with FarsiEPUB had hundreds
+  of slivers dropped (`layout.drop_slivers`); a sample of 200 from five of them held page footers with misread
+  digits, pieces of a line found twice inside the line that was read, empty boxes on blank space, watermarks,
+  binding shadow and ornaments. A high count says the scan is noisy, not that words are missing.
 
 ## Neural line readers (ParisaOCR's model)
 
@@ -69,6 +73,16 @@ This complements [DESIGN.md](DESIGN.md), which records the decisions and results
 - **A bidi round trip isn't exact.** ParisaOCR's model reads display order, turned into reading order with a line's
   own base direction; a line with more Latin than Persian letters is taken as left to right, so its Persian words
   come out in the wrong order. Rare in Persian books; test with lines that are mostly Persian.
+
+## Checking lines by hand
+
+From the first trial (2026-10-07, 349 lines of a 1963 printing, since dropped):
+- **Settle the rules, with real examples, before checking.**
+- **Take a routine second look at the lines that differ most from OCR:** it changed 12 of 21.
+- **Crops must include the marks at a line's edges.**
+- **Keep an append-only history of decisions.**
+- **Checking every line doesn't scale:** compare the engine's reading with a proofread text of the same printing
+  where one exists, and look only at the lines that differ (`convert --corrections`, DESIGN.md §4.11).
 
 ## EPUB
 
