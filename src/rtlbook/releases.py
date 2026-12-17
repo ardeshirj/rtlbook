@@ -295,10 +295,74 @@ def _newest(records: list[dict], books: list[str]) -> str:
     return "\n".join(out)
 
 
+
+STAGES = [("prepare", "Preparing the page"), ("find", "Finding the lines"), ("read", "Reading them"),
+          ("after_ocr", "After the OCR")]  # a stacked bar's parts, left to right (report.json's stage_seconds_per_page)
+
+
+def _stages(b: dict | None) -> dict | None:
+    st = (b or {}).get("stage_seconds_a_page")
+    return st if st and any(st.get(k) for k, _ in STAGES) else None
+
+
+def _stacked(rows: list[tuple[str, dict, str]], strong: set[int] = frozenset()) -> str:
+    """Stacked bars, a row each (label, its stage seconds a page, a line more under the pointer): the stages in
+    STAGES' order, each part named under the pointer and in the key, the total written at the bar's end"""
+    W, row, L, R, T = 1160, 26, 250, 90, 6
+    top = max(sum(st.get(k) or 0 for k, _ in STAGES) for _, st, _ in rows) or 1
+    H = T + row * len(rows) + 4
+    out = ['<figure class="panel"><svg viewBox="0 0 %d %d" role="img" aria-label="Seconds a page by stage">' % (W, H)]
+    for i, (label, st, more) in enumerate(rows):
+        y, x = T + row * i, float(L)
+        out.append(f'<text class="tick{" strong" if i in strong else ""}" x="{L - 8}" y="{y + row / 2:.1f}" dy="0.32em" '
+                   f'text-anchor="end">{esc(label)}</text>')
+        for k, (key, name) in enumerate(STAGES):
+            v = st.get(key)
+            if not v:
+                continue
+            w = (W - L - R) * v / top
+            tip = "\n".join(filter(None, [label, f"{name}: {v:g} s a page", more]))
+            out.append(f'<g class="pt" tabindex="0" data-tip="{esc(tip)}"><rect class="bar s{k + 1}" x="{x:.1f}" '
+                       f'y="{y + 5}" width="{w:.1f}" height="{row - 10}"/></g>')
+            x += w
+        total = sum(st.get(k) or 0 for k, _ in STAGES)
+        out.append(f'<text class="tick" x="{x + 6:.1f}" y="{y + row / 2:.1f}" dy="0.32em">{total:.2f} s</text>')
+    out.append(f'<line class="axis" x1="{L}" x2="{L}" y1="{T}" y2="{H - 4}"/>')
+    return "\n".join(out) + "</svg></figure>"
+
+
+STAGES_NOTE = ("Seconds a page in each step, to place a slowdown. The first three are the page workers' time summed "
+               "over the pages read in that run and divided by them (with several workers, more than the wall "
+               "clock's); after the OCR is the wall clock, divided by every page. Bars compare only on the same "
+               "processor, named on each.")
+
+
+def _stage_key() -> str:
+    return '<ul class="legend">' + "".join(
+        f'<li><svg viewBox="0 0 14 14" width="14" height="14"><rect class="bar s{k + 1}" x="1" y="1" width="12" '
+        f'height="12"/></svg>{k + 1}. {esc(name)}</li>' for k, (_, name) in enumerate(STAGES)) + "</ul>"
+
+
+def _where_time_goes(records: list[dict], books: list[str]) -> str:
+    """A stacked bar per release and book (newest first), from the records that have the stages (since 0.22.0)"""
+    parts = []
+    for name in books:
+        rows = [(f"{r.get('version', '?')} · {cpu_name(cpu_of(r))}", st, f"{name}, read {r.get('date', 'no date')}")
+                for r in reversed(records) if (st := _stages((r.get("books") or {}).get(name)))]
+        if rows:
+            parts.append(f"<h3>{esc(name)}</h3>" + _stacked(rows))
+    if not parts:
+        return ""
+    return ("<section><h2>Where the time goes</h2><p>" + esc(STAGES_NOTE) + "</p>" + _stage_key() + "".join(parts)
+            + "</section>")
+
+
 def _all(records: list[dict]) -> str:
     """Every figure of every record, the graphs' numbers as a table"""
     extra = [("Pages below 80", lambda b: b.get("low_confidence_pages")), ("Pages", lambda b: b.get("page_count")),
-             ("Lines", lambda b: b.get("lines")), ("Words", lambda b: b.get("words")), ("Read by", lambda b: b.get("read_by"))]
+             ("Lines", lambda b: b.get("lines")), ("Words", lambda b: b.get("words")),
+             *((f"{name}, s a page", (lambda k: lambda b: (_stages(b) or {}).get(k))(key)) for key, name in STAGES),
+             ("Read by", lambda b: b.get("read_by"))]
     rows = []
     for r in reversed(records):
         for name, b in (r.get("books") or {}).items():
@@ -397,7 +461,7 @@ def page(records: list[dict], readers: list[dict] = ()) -> str:
             out.append(_processors(records, cpus))
         out.append(_section(s, records, books, cpus))
     out.append("</div>")
-    out += [_newest(records, books), _all(records), readers_part(list(readers))]
+    out += [_where_time_goes(records, books), _newest(records, books), _all(records), readers_part(list(readers))]
     out.append(f'</main><div id="tip" hidden></div><script>{SCRIPT}</script></body></html>\n')
     return "\n".join(out)
 
@@ -510,6 +574,10 @@ def readers_part(records: list[dict]) -> str:
                     out.append(f"<section><h3>{esc(s.title + (', ' + s.unit.strip() if s.unit.strip() else ''))}</h3>"
                                + _bars(s, ranked, book) + "</section>")
             out.append("</div>")
+            staged = [(reader_label(r), st, cpu_name(cpu_of(r))) for r in ranked if (st := _stages(r["books"][book]))]
+            if staged:
+                out.append("<h3>Where the time goes</h3><p>" + esc(STAGES_NOTE) + "</p>" + _stage_key()
+                           + _stacked(staged, {i for i, (label, _, _) in enumerate(staged) if label.endswith("(default)")}))
         out.append("</section>")
     return "\n".join(out)
 

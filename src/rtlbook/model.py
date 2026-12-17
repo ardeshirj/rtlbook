@@ -27,6 +27,9 @@ class Page:
     lines: list[Line] = field(default_factory=list)
     settings: dict = field(default_factory=dict)  # what produced this result (cache key)
     seconds: float = 0.0
+    stages: dict = field(default_factory=dict)  # seconds in each step of its reading: prepare (render, crop, rules),
+                                                # find (the line finder), read (the reader; with Tesseract's whole page,
+                                                # its finding too). Not in the cache key; left out of saved pages
     rules: list[tuple[int, int, int, int]] = field(default_factory=list)  # printed horizontal rules, boxes as bbox's
     notes: list[Line] = field(default_factory=list)  # the footnote block's lines, taken out of `lines` (notes.py)
 

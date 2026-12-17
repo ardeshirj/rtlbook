@@ -186,6 +186,7 @@ def text_only(paras: list[str]) -> list[str]:
 def _page_json(d: dict) -> str:
     """A saved page, one text line to a line, so a diff of two savings reads line by line."""
     d = {**d, "seconds": 0}  # the time it took: different every reading
+    d.pop("stages", None)  # its steps' times, likewise
     head = ",\n".join(f" {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in d.items()
                       if k not in ("lines", "notes"))
     rows = lambda ls: "[" + ",".join("\n  " + json.dumps(ln, ensure_ascii=False) for ln in ls) + ("\n ]" if ls else "]")
@@ -386,6 +387,7 @@ def bench_record(book: Book, paras: list[str], measure: dict) -> dict:
             "jobs": rep["ocr_settings"].get("jobs"), "score": score(book, paras),
             "seconds_a_page": round(measure["seconds"] / pages, 2),
             "seconds_a_page_one_thread": rep.get("ocr_seconds_per_page_single_thread"),
+            "stage_seconds_a_page": rep.get("stage_seconds_per_page"),
             "peak_mb": measure["peak_mb"], "low_confidence_pages": len(rep.get("low_confidence_pages") or []),
             "paragraphs": rep.get("paragraphs")}
 

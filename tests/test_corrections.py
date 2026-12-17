@@ -88,6 +88,7 @@ def test_a_corrected_line_is_set_as_a_sets_line_beside_lines_still_repaired(tmp_
     read = _scan(tmp_path / "read", second=checked)  # the same text as the engine's own reading: repaired
     plain, text, _ = _convert(tmp_path, "plain", source=read)
     assert plain["corrections"] is None and plain["joined_words_split"] == 4  # on both pages
+    assert plain["stage_seconds_per_page"]["pages_timed"] == 0  # read from saved pages: no step timed
     assert as_set not in text and "وآفتاب" not in text and "شب، شد" in text and text.count(REPAIRED) == 2
 
 

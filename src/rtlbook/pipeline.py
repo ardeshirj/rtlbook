@@ -68,11 +68,14 @@ def _process_page(number: int, settings: dict) -> dict:
     page.width, page.height = img.size
     page.rules = preprocess.horizontal_rules(img if settings["binarize"] else preprocess.binarize(gray), settings["dpi"])
     rule = foot_rule(page.rules, page.height)
+    prepared = time.perf_counter()
+    page.stages = {"prepare": round(prepared - start, 3)}
     if settings["reader"] == PAGE:
         page.lines = ocr.lines_of(finders.find_words(
             lambda im, psm: ocr.ocr_words(im, settings["lang"], psm or settings["psm"]), img, rule))
+        page.stages["read"] = round(time.perf_counter() - prepared, 3)  # Tesseract finds what it reads: one call
     else:
-        page.lines = read_lines(gray, img, settings, rule)
+        page.lines = read_lines(gray, img, settings, rule, page.stages)
     page.seconds = round(time.perf_counter() - start, 2)
     return page.to_dict()
 
@@ -83,11 +86,12 @@ def foot_rule(rules: list[tuple[int, int, int, int]], height: int) -> tuple[int,
     return max(low, key=lambda r: r[1]) if low else None
 
 
-def read_lines(gray, img, settings: dict, rule: tuple[int, int, int, int] | None = None) -> list[Line]:
+def read_lines(gray, img, settings: dict, rule: tuple[int, int, int, int] | None = None,
+               stages: dict | None = None) -> list[Line]:
     """The line finder (Tesseract's layout analysis unless told otherwise) finds the lines on the page without reading
     them; each line is cut from the unbinarized page with a little padding and read alone by the line reader. Specks,
     pictures and lines read as nothing are dropped (Tesseract reading the page drops them too: it finds no letters
-    there)."""
+    there). `stages` gets the seconds the finder took (find) and the reader (read)."""
     name, finder_name = settings["reader"], settings.get("finder", finders.DEFAULT)
     if name not in _READERS:
         _READERS[name] = readers.get(name, settings["lang"])
@@ -97,7 +101,10 @@ def read_lines(gray, img, settings: dict, rule: tuple[int, int, int, int] | None
     scale = settings["dpi"] / 300
     py, px = (round(p * scale) for p in getattr(finder, "pad", LINE_PAD))
     lines = []
-    for found in finder.find(img, rule, gray):
+    start = time.perf_counter()
+    found_lines = finder.find(img, rule, gray)
+    found_at = time.perf_counter()
+    for found in found_lines:
         x0, y0, x1, y1 = found.box
         if not MIN_LINE_H * scale <= y1 - y0 <= MAX_LINE_H * scale:
             continue
@@ -105,6 +112,8 @@ def read_lines(gray, img, settings: dict, rule: tuple[int, int, int, int] | None
                                             min(gray.height, y1 + py))))
         if text.strip():
             lines.append(Line(text, (x0, y0, x1, y1), conf))
+    if stages is not None:
+        stages.update(find=round(found_at - start, 3), read=round(time.perf_counter() - found_at, 3))
     return lines
 
 

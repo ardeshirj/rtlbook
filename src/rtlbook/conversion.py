@@ -149,6 +149,20 @@ def write_text(work: Path, paras, book_notes) -> None:
         f"[page {n.page}] {'-' if n.number is None else n.number} - {n.text}\n\n" for n in book_notes), encoding="utf-8")
 
 
+def stage_seconds(timed: list[dict], after_ocr: float, pages: int) -> dict:
+    """Seconds a page in each step, to place a slowdown: prepare (rendering, cropping, rules), find (the line
+    finder, its lost lines found again included) and read (the reader; Tesseract's whole page, its finding too: find
+    is then None), each the time the page worker spent on it, summed over the pages read in this run (a cached page
+    was read in another) and divided by them: with several workers, worker seconds, more than the wall clock's. And
+    after_ocr: the wall clock from the end of the OCR to the end of epubcheck (layout, clean-up, building, epubcheck),
+    divided by every page. pages_timed: how many pages the first three come from (0: all were cached)."""
+    out: dict = {"pages_timed": len(timed)}
+    for k in ("prepare", "find", "read"):
+        vals = [t[k] for t in timed if k in t]
+        out[k] = round(sum(vals) / len(vals), 3) if vals else None
+    out["after_ocr"] = round(after_ocr / max(1, pages), 3)
+    return out
+
 def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     """Convert s.pdf into s.output, its work files (pages, text, notes, epubcheck's report, report.json) in s.work:
     returns the report (report.json's content). ConvertError when the input is refused (before the OCR, or saved pages
@@ -197,10 +211,14 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     on_event("ocr", total=len(numbers))
     ed: dict = {}  # the edition (with --lines)
 
+    timed: list[dict] = []  # the steps' seconds of each page read in this run (a cached page's were another run's)
+
     def done(page, from_cache: bool) -> None:
         nonlocal cached, finished
         cached += from_cache
         finished += 1
+        if not from_cache and page.stages:
+            timed.append(page.stages)
         on_event("page", page=page.number, done=finished, total=len(numbers), cached=from_cache)
 
     from_set: Counter = Counter()
@@ -227,6 +245,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
             pdf_path, numbers, work / "pages", settings, max(1, jobs), done)
     on_event("ocr_done")
     timings["extract"] = time.perf_counter() - t0
+    after_ocr = time.perf_counter()
     corrected = None
     if fixes:  # after the page cache (work/pages stays the engine's reading), before anything is made of the lines
         try:
@@ -286,6 +305,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     t0 = time.perf_counter()
     ok, report = epubcheck(output)
     timings["epubcheck"] = time.perf_counter() - t0
+    after_ocr = time.perf_counter() - after_ocr
     (work / "epubcheck.txt").write_text(report + "\n", encoding="utf-8")
 
     confs = [p.mean_conf for p in page_results if p.mean_conf is not None]
@@ -328,6 +348,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
         "epub_bytes": output.stat().st_size,
         "epubcheck_ok": ok,
         "timings_seconds": {k: round(v, 1) for k, v in timings.items()},
+        "stage_seconds_per_page": stage_seconds(timed, after_ocr, len(page_results)),
     }
     (work / "report.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1), encoding="utf-8")
     return stats

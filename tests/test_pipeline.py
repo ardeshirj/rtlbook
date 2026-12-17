@@ -164,8 +164,10 @@ def test_a_page_is_read_through_a_finder_registered_in_the_slot(monkeypatch):
     key = pl.cache_key(settings)
     assert key["finder"] == "boxes" and key["lines_found_by"] == "boxes 1.0" and key["read_by"] == "sizes"
     gray, binarized, seen = Image.new("L", (400, 200), 255), Image.new("L", (400, 200), 255), []
-    lines = pl.read_lines(gray, binarized, key)
+    stages: dict = {}
+    lines = pl.read_lines(gray, binarized, key, stages=stages)
     assert [(ln.text, ln.bbox) for ln in lines] == [("212x56", (10, 10, 200, 50)), ("312x56", (10, 100, 300, 140))]
+    assert set(stages) == {"find", "read"} and all(v >= 0 for v in stages.values())  # the finder and the reader apart
     assert seen[0][0] is binarized and seen[0][1] is gray  # the finder sees both pages; a detector, the unbinarized
 
     Boxes.pad = (0, 0)  # a finder's own margin around a cut line (its boxes already grown): none here
@@ -191,3 +193,21 @@ def test_the_default_finder_keeps_the_cache_keys_of_before(monkeypatch):
     assert pl.cache_key(pl.OcrSettings(reader="parisaocr")) == {**before, "reader": "parisaocr",
                                                                 "read_by": "parisaocr fa-0.1 onnx"}
     assert pl.cache_key(pl.OcrSettings(reader="page", finder="other")) == pl.cache_key(pl.OcrSettings())
+
+
+def test_a_page_s_steps_are_timed_but_not_saved_and_not_in_its_cache_key():
+    from rtlbook import conversion, regress as rg
+    from rtlbook.model import Page
+
+    page = Page(1, "ocr", 100, 100, settings={"reader": "x"}, seconds=1.5,
+                stages={"prepare": 0.2, "find": 0.3, "read": 1.0})
+    assert Page.from_dict(page.to_dict()).stages == page.stages  # kept in the cached page, beside its seconds
+    assert Page.from_dict({k: v for k, v in page.to_dict().items() if k != "stages"}).stages == {}  # an older cache
+    assert "stages" not in rg._page_json(page.to_dict())  # a saved page: no time, it differs every reading
+
+    st = conversion.stage_seconds([{"prepare": 0.2, "find": 0.3, "read": 1.0}, {"prepare": 0.4, "find": 0.5, "read": 2.0}],
+                                  after_ocr=8.0, pages=4)
+    assert st == {"pages_timed": 2, "prepare": 0.3, "find": 0.4, "read": 1.5, "after_ocr": 2.0}  # two read, two cached
+    assert conversion.stage_seconds([{"prepare": 0.2, "read": 1.0}], 1.0, 1)["find"] is None  # Tesseract's whole page
+    assert conversion.stage_seconds([], 3.0, 3) == {"pages_timed": 0, "prepare": None, "find": None, "read": None,
+                                                     "after_ocr": 1.0}  # every page from the cache

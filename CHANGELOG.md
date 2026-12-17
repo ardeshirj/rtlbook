@@ -22,6 +22,10 @@ When the version changes is at the end, under "Versions and releases"; how to re
 - **`make bench-page` shows the readers on the same books** after the releases: a section a language, a bar a reader
   for letters, words and word gaps wrong, seconds a page and peak memory, the default reader marked. Each complete
   compare run also writes the Farsi letters wrong and seconds a page as SVG files, `bench/readers/charts/`.
+- **Seconds a page by step** (`report.json`'s `stage_seconds_per_page`, copied into the release and reader records):
+  preparing the page, finding the lines, reading them (the page workers' seconds, summed over the pages read in that
+  run), and everything after the OCR (the wall clock), so a slowdown can be placed. Pages from the cache or saved
+  pages aren't timed (`pages_timed` says how many were). `make bench-page` draws them as a stacked bar a run.
 - **Hezar's and WeightedAI's readers are gone** from `rtlbook bench` and the readers image (`make readers`), with
   the PyTorch only they needed: far behind the others (13% and 37% letters wrong on the scorecard's lines). The
   readers compared are ParisaOCR, Tesseract, Ketab OCR and Bina.

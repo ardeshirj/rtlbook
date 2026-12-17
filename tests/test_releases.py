@@ -132,3 +132,15 @@ def test_the_default_reader_is_convert_s():
 
     default = {f.name: f.default for f in dataclasses.fields(conversion.Settings)}["scan_reader"]
     assert releases.DEFAULT_READER == default
+
+
+def test_where_the_time_goes_is_a_stacked_bar_a_run_from_the_records_that_have_it():
+    staged = book(0.01, stage_seconds_a_page={"pages_timed": 10, "prepare": 0.1, "find": 0.4, "read": 1.2,
+                                              "after_ocr": 0.05})
+    page = releases.page([record("0.21.0", a=book(0.01)), record("0.22.0", cpu="B", a=staged)])
+    assert "Where the time goes" in page and "0.22.0 · B, 2 CPUs" in page and "0.21.0 · A" not in page
+    assert "Finding the lines: 0.4 s a page" in page and "1.75 s" in page
+    assert "Where the time goes" not in releases.page([record("0.21.0", a=book(0.01))])  # older records: nothing
+    rec = reader("ketab", "ketab-ocr 1.8.1 v10", 0.004, 0.6)
+    rec["books"]["a"]["stage_seconds_a_page"] = {"prepare": 0.1, "find": 0.3, "read": 0.2, "after_ocr": 0.05}
+    assert "Reading them: 0.2 s a page" in releases.readers_part([rec])

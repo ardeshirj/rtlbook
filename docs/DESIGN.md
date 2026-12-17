@@ -551,7 +551,15 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   pinned SHA-256 (`reference_sha256`: a corrected text would shift the counts, so it stops the run until
   re-baselined; one in the repository needs no pin), reads it in a fresh work folder and writes `ocr-bench.json`: letters and words wrong, seconds a page,
   peak memory, the lines and words read (from `report.json`, since 0.22.0), pages below 80, the
-  processor. Not the mean confidence (dropped after 0.21.0): each reader has its own scale, and ParisaOCR's, put on
+  processor, and (since 0.22.0) seconds a page by step, `report.json`'s `stage_seconds_per_page`, so a slowdown can
+  be placed: prepare (rendering, cropping, rules), find (the line finder, its lost lines found again included) and
+  read (the reader; with Tesseract's whole page its finding too, find then None), each the page worker's wall time
+  summed over the pages read in that run and divided by them (with several workers more than the wall clock's), and
+  after_ocr, the main process's wall clock from the end of the OCR to the end of epubcheck, divided by every page.
+  A page keeps its steps' times beside its `seconds` in the work folder's cache, outside the cache key, so timing
+  never makes a page stale; only pages read in the run count (`pages_timed`: a cached page was timed in another run,
+  a saved one never, its times left out of `bench/regress/<book>/pages/`). `make bench-page` draws them as a stacked
+  bar per release and book, processor named on each, and old records without them are left out. Not the mean confidence (dropped after 0.21.0): each reader has its own scale, and ParisaOCR's, put on
   Tesseract's for `convert`'s thresholds, reads 0 for anything under 90% sure, so it said nothing (*Blind Owl* 1936:
   1.9). `--previous bench/releases` compares it with the
   releases' results kept in the repository (`vX.Y.Z.json`; before the first, the book's baseline; and the baseline
