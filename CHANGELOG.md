@@ -4,49 +4,40 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## 0.22.0
-- **`report.json` counts the lines read and the book's words** (`lines`, `words`; the notes' words left out).
-- **The full regression's record** (`bench/releases/vX.Y.Z.json`, `ocr-bench.json`) has each book's lines and words.
-  Dropped: the mean confidence (each reader has its own scale, and ParisaOCR's, put on Tesseract's, reads 0 under
-  90% sure), the paragraphs changed from the baseline (always 0 in a release), and the totals of speed, memory and
-  pages below 80 (they move whenever a book joins). Older records keep theirs.
-- **`rtlbook releases`** (`make bench-page`): the releases' numbers as one page of graphs, a line per book
-  (`output/releases.html`): letters and words wrong, seconds a page, peak memory and paragraphs, then the newest
-  release against the one before with its verdict.
-- **`rtlbook regress --readers R1,R2`** (`make compare-readers READERS=… [BOOK=…] [JOBS=…]`): scan readers compared
-  on the regression's own books, those with a checked text and a scan (today *Buried Alive* 1963). Each reader
-  converts the fetched PDF (`--scan-reader`) in its own work folder, `output/readers/<reader>/`; its record,
-  `bench/readers/<reader>.json`, is shaped like a release's, with word gaps wrong too and what the reader is (its
-  model, licence, image and language). Baselines, saved pages and release records are left alone. A `book.json`
-  may name the book's `language` (`fa` without it).
-- **`make bench-page` shows the readers on the same books** after the releases: a section a language, a bar a reader
-  for letters, words and word gaps wrong, seconds a page and peak memory, the default reader marked. Each complete
-  compare run also writes the Farsi charts as SVG files, `bench/readers/charts/`: letters, words and word gaps wrong
-  and seconds a page, captioned with their book, checked text and machine, legible in light and dark.
-- **Seconds a page by step** (`report.json`'s `stage_seconds_per_page`, copied into the release and reader records):
-  preparing the page, finding the lines, reading them (the page workers' seconds, summed over the pages read in that
-  run), and everything after the OCR (the wall clock), so a slowdown can be placed. Pages from the cache or saved
-  pages aren't timed (`pages_timed` says how many were). `make bench-page` draws them as a stacked bar a run.
-- **The Farsi readers compared on *Buried Alive* 1963** (`bench/readers/`; the letters-wrong chart in the README, all four in
-  `bench/README.md`): ParisaOCR (the
-  default) 0.43% letters, 8.8% words wrong; Ketab OCR 0.37%, 10.1%; Bina 0.73%, 11.1%; Tesseract 1.42%, 13.7%.
-- **Tomorrow (2006) is scored in the regression** against its checked text (`tests/data/tomorrow/reference.txt`,
-  named in its `book.json`): 0.59% letters, 3.3% words wrong, scored by `make regress` when its text
-  changes (the snapshot tests keep the text, and so the score).
-- **Hezar's and WeightedAI's readers are gone** from the readers image (`make readers`, 2.63 GB → 1.38 GB), with
-  the PyTorch only they needed: far behind the others (13% and 37% letters wrong on the scorecard's lines). The
-  readers compared are ParisaOCR, Tesseract, Ketab OCR and Bina.
-- **Removed: `rtlbook lines`, `convert --lines SET` and `convert --edition FILE`** (the set route: cutting a book
-  into line images for a person to check, and building a book from the checked lines with an edition file), with
-  `docs/TRAINING-DATA.md` and the word suggestions they used. Checking every line didn't scale and no reader is
-  trained any more: a proofread text compared with the engine's output, and `convert --corrections FILE` for the
-  lines that differ, replace it (DESIGN.md §4.11). Corrections keep what they shared with it: checked lines trusted
-  line by line, the heading mark, the box-matching rule. `report.json` no longer has `lines_from_set`.
-- **The scorecard is retired** (`rtlbook bench`, `make bench SET=`, `bench/results.jsonl`, `bench/charts/`): readers
-  on 109 checked lines of a 1932 printing, kept outside the repository, replaced by the comparison on the
-  regression's books above. Its figures that explain a decision are in DESIGN.md §4.5 and §4.10; git keeps the rest.
-  Its footnotes case (Golestan's five marked pages) is now a test with its baseline, `tests/test_ground_truth.py`, run
-  where the scan is. `bench/README.md` is now an index of `bench/`.
+## 0.22.0 (2026-12-16)
+How the engine is measured, in one place: readers compared on the regression's own books, a fuller record of each
+release, and the tools nothing uses any more taken out. No change to how a book is read: every regression book comes
+out the same.
+
+- **Removed: `rtlbook lines`, `convert --lines SET` and `convert --edition FILE`** (the set route: a book cut into
+  line images for a person to check, then built from the checked lines), with `docs/TRAINING-DATA.md`. Checking
+  every line didn't scale and no reader is trained any more: a proofread text compared with the engine's output, and
+  `convert --corrections FILE` for the lines that differ, replace it (DESIGN.md §4.11). `report.json` no longer has
+  `lines_from_set`.
+- **Removed: the scorecard** (`rtlbook bench`, `make bench SET=`, `bench/results.jsonl`, `bench/charts/`): readers
+  on 109 checked lines kept outside the repository. The comparison below replaces it; its figures that explain a
+  decision are in DESIGN.md §4.5 and §4.10, and its footnotes case is now a test (`tests/test_ground_truth.py`).
+- **Readers compared on the regression's books:** `rtlbook regress --readers R1,R2` (`make compare-readers READERS=…
+  [BOOK=…] [JOBS=…]`) converts each book that has a checked text and a scan with each reader, in its own work
+  folder, and keeps a record a reader in `bench/readers/`, shaped like a release's, with word gaps wrong and what
+  the reader is (model, licence, image, language). Baselines, saved pages and release records are left alone.
+  On *Buried Alive* 1963, letters and words wrong: ParisaOCR (the default) 0.43%, 8.8%; Ketab OCR 0.37%, 10.1%;
+  Bina 0.73%, 11.1%; Tesseract 1.42%, 13.7%. Ketab reads about four times faster and joins more words; why the
+  default stays: `bench/README.md`, with the four Farsi charts.
+- **`report.json` says more:** the lines read and the book's words (`lines`, `words`), and seconds a page by step
+  (`stage_seconds_per_page`: preparing the page, finding the lines, reading them, everything after the OCR), so a
+  slowdown can be placed. Pages from the cache aren't timed (`pages_timed`).
+- **The release record** (`bench/releases/vX.Y.Z.json`) has each book's lines, words and seconds by step. Dropped
+  from it: the mean confidence (each reader has its own scale), the paragraphs changed from the baseline (always 0
+  in a release), and the totals of speed, memory and pages below 80 (they move whenever a book joins). Older records
+  keep theirs.
+- **`rtlbook releases`** (`make bench-page`): the releases' numbers as one page of graphs, a line a book, then the
+  readers on the same books, a section a language (`output/releases.html`, not committed).
+- **Tomorrow (2006) is scored** in the regression against its checked text: 0.59% letters, 3.3% words wrong.
+- **Hezar's and WeightedAI's readers are gone** from the readers image (`make readers`, 2.63 GB → 1.38 GB), with the
+  PyTorch only they needed: far behind the others (13% and 37% letters wrong on the scorecard's lines).
+- **Docs:** the README is half its length, its detail in `docs/USAGE.md` (every option) and `bench/README.md` (how
+  the engine is measured); limits found on scans people converted are in the roadmap.
 
 ## 0.21.0 (2026-12-16)
 - **Story titles are no longer taken for running heads** (since 0.14.0): in a collection whose stories' titles are

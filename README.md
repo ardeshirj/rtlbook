@@ -128,7 +128,7 @@ Troubleshooting (OCR, EPUB, Docker on macOS): [LESSONS.md](docs/LESSONS.md).
 ## How it is measured
 
 Every change is measured before it ships. *Letters wrong* and *words wrong* are the share of a checked text's letters
-and words that the output gets wrong, a checked text being one a person has compared with the print. Today (0.21.0): a
+and words that the output gets wrong, a checked text being one a person has compared with the print. Today (0.22.0): a
 whole 1963 printing, 0.43% of letters and 8.8% of words; hand-checked pages of a 1932 printing, 0.3% of letters; an
 exported story, 0.5%.
 
