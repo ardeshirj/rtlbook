@@ -589,7 +589,15 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   person, can lean toward that reader in word gaps: its letters were checked against the page, its gaps less
   surely. A run on a named book (`BOOK=…`, any book; scored only if it has a checked text) writes its record to
   `output/readers/<reader>.json` instead, as does a run that failed on a book, so `bench/readers/` holds only
-  complete runs on the same books (and no book that isn't public).
+  complete runs on the same books (and no book that isn't public). `make bench-page` shows them after the
+  releases, as "Readers on the same books": a section a language that has records (Farsi first; none drawn empty,
+  so readers for another right-to-left language, Arabic first, are a section of their own when they come), each
+  with the note above, the processors they were read on (seconds and memory compare only on one), and per book the
+  book, its pages and checked text, and a bar a reader for letters, words and word gaps wrong, seconds a page and
+  peak memory, in the same order in each (fewest letters wrong first), the default reader drawn darker and named
+  "(default)". Each complete run also writes the Farsi letters wrong and seconds a page as SVG files beside the
+  records (`bench/readers/charts/fa-*.svg`, with the scorecard's bars, `bench._chart`), for GitHub's pages, from the
+  records there only: none until a reader has run.
 
 ---
 

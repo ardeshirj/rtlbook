@@ -73,3 +73,62 @@ def test_a_new_figure_is_one_more_series(monkeypatch):
     monkeypatch.setattr(releases, "SERIES", releases.SERIES + [lines])
     page = releases.page([record("1.0.0", a=book()), record("1.1.0", a=book(lines=1234))])
     assert "<h2>Lines" in page and "Lines: 1,234" in page and "<th>Lines</th>" in page
+
+
+def reader(name, model, cer, seconds, cpu="A", language="fa", **more):
+    b = book(cer, ref="bench/regress/a/reference.txt", sha="x", spacing_wrong=0.05, spacing_errors=50,
+             spacing_gaps=1000, language=language, pages="9-20", pdf="input/public-domain/a.pdf", **more)
+    b["seconds_a_page"] = seconds
+    return {"reader": name, "model": model, "licence": "Apache-2.0", "image": "rtlbook", "language": language,
+            "date": "2026-01-02", "cpu": cpu, "cpus": 2, "note": "a checked text can lean toward a reader", "books": {"a": b}}
+
+
+def test_readers_are_shown_a_section_a_language_the_default_marked():
+    recs = [reader("tesseract", "tesseract 5 fas", 0.03, 0.4), reader("parisaocr", "parisaocr fa-0.1 onnx", 0.004, 1.7)]
+    part = releases.readers_part(recs)
+    assert part.count("<h2>") == 1 and "<h2>Farsi</h2>" in part and "Arabic" not in part  # no records, no section
+    assert "parisaocr fa-0.1 onnx (default)" in part and "tesseract 5 fas (default)" not in part  # named, not colour alone
+    assert part.index("parisaocr fa-0.1 onnx (default)") < part.index("tesseract 5 fas<")  # fewest letters wrong first
+    for title in ("Letters wrong", "Words wrong", "Word gaps wrong", "Seconds a page", "Peak memory"):
+        assert f"<h3>{title}" in part
+    assert "reference.txt" in part and "lean toward" in part and "9-20" in part
+    assert "Not one processor" not in part
+    assert "Not one processor" in releases.readers_part(recs + [reader("ketab", "ketab-ocr 1.8.1 v10", 0.004, 0.6, cpu="B")])
+    two = releases.readers_part(recs + [reader("arabic", "an arabic reader", 0.05, 1.0, language="ar")])
+    assert two.index("<h2>Farsi</h2>") < two.index("<h2>Arabic</h2>")  # Farsi first, the others after
+    assert releases.readers_part([]) == "" and releases.readers_part([{**recs[0], "books": {}}]) == ""
+    page = releases.page([], recs)
+    assert "Readers on the same books" in page and "No release records" in page
+    assert "Readers on the same books" not in releases.page([record("0.1.0", a=book(0.01))])
+
+
+def test_the_farsi_readers_charts_are_svg_files_from_the_records_there(tmp_path):
+    from rtlbook import bench
+
+    assert releases.reader_charts([], bench._chart) == {}  # no records, no charts: no made-up figures
+    charts = releases.reader_charts([reader("tesseract", "tesseract 5 fas", 0.03, 0.4),
+                                     reader("parisaocr", "parisaocr fa-0.1 onnx", 0.004, 1.7),
+                                     reader("arabic", "an arabic reader", 0.05, 1.0, language="ar")], bench._chart)
+    assert set(charts) == {"charts/fa-letters-wrong.svg", "charts/fa-seconds-a-page.svg"}
+    svg = charts["charts/fa-letters-wrong.svg"]
+    assert svg.startswith("<svg") and "parisaocr fa-0.1 onnx (default)" in svg and "0.40%" in svg and "arabic" not in svg
+    assert "1.70 s" in charts["charts/fa-seconds-a-page.svg"]
+
+    folder = tmp_path / "readers"
+    folder.mkdir()
+    (folder / "charts").mkdir()
+    (folder / "charts" / "fa-old.svg").write_text("<svg/>")
+    import json
+    (folder / "parisaocr.json").write_text(json.dumps(reader("parisaocr", "parisaocr fa-0.1 onnx", 0.004, 1.7)))
+    written = rg.write_reader_charts(folder)
+    assert sorted(p.name for p in written) == ["fa-letters-wrong.svg", "fa-seconds-a-page.svg"]
+    assert not (folder / "charts" / "fa-old.svg").exists()
+
+
+def test_the_default_reader_is_convert_s():
+    import dataclasses
+
+    from rtlbook import conversion
+
+    default = {f.name: f.default for f in dataclasses.fields(conversion.Settings)}["scan_reader"]
+    assert releases.DEFAULT_READER == default

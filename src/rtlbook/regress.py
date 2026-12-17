@@ -748,4 +748,31 @@ def compare_readers(names: list[str], only: list[str] | None = None, jobs: int =
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n", "utf-8")
         say(f"{name}: {path}")
+        if complete:
+            for chart in write_reader_charts():
+                say(f"  chart: {chart}")
     return 1 if failed else 0
+
+
+def reader_records(folder: Path | None = None) -> list[dict]:
+    """The readers' records kept in the repository (READER_RECORDS/<reader>.json)"""
+    folder = folder or READER_RECORDS
+    return [json.loads(p.read_text("utf-8")) for p in sorted(folder.glob("*.json"))] if folder.is_dir() else []
+
+
+def write_reader_charts(folder: Path | None = None) -> list[Path]:
+    """The Farsi readers' charts as SVG (releases.reader_charts) beside their records, from the records there; an
+    old chart no record makes any more is removed. Returns the charts written."""
+    from rtlbook import bench, releases
+
+    folder = folder or READER_RECORDS
+    charts = releases.reader_charts(reader_records(folder), bench._chart)
+    for old in (folder / "charts").glob("*.svg"):
+        if f"charts/{old.name}" not in charts:
+            old.unlink()
+    written = []
+    for name, svg in charts.items():
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_text(svg, "utf-8")
+        written.append(folder / name)
+    return written

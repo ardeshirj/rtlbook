@@ -96,9 +96,10 @@ holding up (DESIGN.md §3).
   regression scores Buried Alive 1963 against its checked text: 0.43% letters and 8.8% words wrong (0.21.0).
 - **In hand (2026-12-16): one way to measure.** The scorecard's lines live outside the repository; the regression
   already has whole books, their scans and a checked text. Built: the release record's lines and words, and the
-  readers' comparison on the regression's books (`make compare-readers`, DESIGN.md §4.10). Next: shown beside the
-  releases on `make bench-page`, a section a language; a run of every reader; then the line set retired once the
-  comparison ranks the readers as the scorecard does. Lost with it: lines all right, and 1932 type until a book of
+  readers' comparison on the regression's books (`make compare-readers`, DESIGN.md §4.10), on `make bench-page`
+  a section a language. Next: a run of every Farsi reader (ParisaOCR, Tesseract, Ketab OCR, Bina), whose charts go
+  in this README and bench/README.md; then the line set retired once the comparison ranks the readers as the
+  scorecard does. Lost with it: lines all right, and 1932 type until a book of
   it has a checked text.
 - **Still open:**
   - *Line finding:* layout analysis sometimes gives a half-height copy of a line, or a piece of one, as a line of

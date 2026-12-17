@@ -19,6 +19,9 @@ When the version changes is at the end, under "Versions and releases"; how to re
   `bench/readers/<reader>.json`, is shaped like a release's, with word gaps wrong too and what the reader is (its
   model, licence, image and language). Baselines, saved pages and release records are left alone. A `book.json`
   may name the book's `language` (`fa` without it).
+- **`make bench-page` shows the readers on the same books** after the releases: a section a language, a bar a reader
+  for letters, words and word gaps wrong, seconds a page and peak memory, the default reader marked. Each complete
+  compare run also writes the Farsi letters wrong and seconds a page as SVG files, `bench/readers/charts/`.
 
 ## 0.21.0 (2026-12-16)
 - **Story titles are no longer taken for running heads** (since 0.14.0): in a collection whose stories' titles are

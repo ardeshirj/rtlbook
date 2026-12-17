@@ -143,7 +143,9 @@ pages of a 1932 printing, 0.3% of letters; an exported story, 0.5%.
 
 The full regression reads the books from their scans, so it sees what the saved pages can't: line finding, cutting
 and reading. Each release's numbers are kept in `bench/releases/vX.Y.Z.json` and on its GitHub Release, and `make
-bench-page` graphs them release by release, a line per book (`output/releases.html`). Reading them:
+bench-page` graphs them release by release, a line per book (`output/releases.html`), then the readers compared
+on the same books (`make compare-readers`; their records and charts in `bench/readers/`, the charts filled by a
+first run of every reader). Reading them:
 - **Per book, not in total:** the list of books grows, and a total moves when one joins.
 - **Speed and memory only between runs on the same processor:** GitHub's runners vary, and the same book has read
   at 1.7 and 2.9 seconds a page on two of them. The record names its processor, and a slowdown is reported, never failed.

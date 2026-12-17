@@ -55,7 +55,7 @@ compare-readers: ## Scan readers on the regression's books with a checked text, 
 			--image-mb $$(docker image inspect $$size --format '{{.Size}}' | awk '{print int($$1 / 1e6)}') || exit 1; \
 	done
 
-bench-page: ## The releases' numbers (bench/releases/) as graphs, a line per book: output/releases.html
+bench-page: ## The releases' numbers (bench/releases/) as graphs, a line per book, then the readers on the same books (bench/readers/): output/releases.html
 	docker run --rm -v "$$PWD":/app -w /app --user "$$(id -u):$$(id -g)" --entrypoint rtlbook rtlbook:dev releases
 
 tag: ## Tag a release: make tag V=0.6.0 NOTE="…" (its dated CHANGELOG section pushed, CI passed), then git push origin v0.6.0

@@ -4,7 +4,10 @@ Read from the full regression's records (bench/releases/vX.Y.Z.json, DESIGN.md 4
 record has fewer books and fewer fields, and whatever one lacks is left out of its graph. The page is one file with
 nothing fetched: the graphs are SVG drawn here, the script only shows a point's figures under the pointer.
 
-Another figure to graph is one more entry in SERIES."""
+Another figure to graph is one more entry in SERIES.
+
+Then the readers on the same books (regress.compare_readers' records, bench/readers/): a section a language, a bar a
+reader, and the Farsi charts as SVG files for GitHub's pages (reader_charts)."""
 from __future__ import annotations
 
 import html
@@ -329,7 +332,8 @@ section { margin-top: 40px; } p { margin: 4px 0 10px; max-width: 78ch; } .dim { 
 .mark { stroke: var(--surface); stroke-width: 1.5; paint-order: stroke; }
 .s0 { --c: var(--s0); } .s1 { --c: var(--s1); } .s2 { --c: var(--s2); } .s3 { --c: var(--s3); } .s4 { --c: var(--s4); }
 .s5 { --c: var(--s5); } .s6 { --c: var(--s6); } .s7 { --c: var(--s7); } .s8 { --c: var(--s8); } .ink { --c: var(--ink); }
-.line { stroke: var(--c); } .mark { fill: var(--c); }
+.line { stroke: var(--c); } .mark { fill: var(--c); } .bar { fill: var(--c); }
+.s0.bar { fill: var(--axis); } .strong { fill: var(--ink); font-weight: 600; } h1.part { margin-top: 56px; }
 .mark.hollow { fill: var(--surface); stroke: var(--c); paint-order: normal; }
 .hit { fill: transparent; stroke: none; } .pt { outline: none; cursor: default; }
 .pt:hover .mark, .pt:focus-visible .mark { stroke: var(--ink); }
@@ -368,8 +372,9 @@ for (const el of document.querySelectorAll('[data-tip]')) {
 """
 
 
-def page(records: list[dict]) -> str:
-    """The page for these records (each a release's vX.Y.Z.json, in any order)"""
+def page(records: list[dict], readers: list[dict] = ()) -> str:
+    """The page for these records (each a release's vX.Y.Z.json, in any order), then the readers' (each a
+    bench/readers/<reader>.json), when there are any"""
     records = sorted((r for r in records if isinstance(r, dict)), key=version_key)
     books = list(dict.fromkeys(name for r in records for name in (r.get("books") or {})))
     cpus = list(dict.fromkeys(cpu_of(r) for r in records))
@@ -378,7 +383,8 @@ def page(records: list[dict]) -> str:
            f"<title>RTLBook, release by release</title><style>{STYLE}</style></head><body><main>"
            "<h1>RTLBook, release by release</h1>"]
     if not records:
-        return "\n".join(out) + "<p>No release records found.</p></main></body></html>\n"
+        return ("\n".join(out) + "<p>No release records found.</p>" + readers_part(list(readers))
+                + f'</main><div id="tip" hidden></div><script>{SCRIPT}</script></body></html>\n')
     first, last = records[0], records[-1]
     out.append(f'<p class="dim">The full regression\'s figures for each release, {esc(str(first.get("version", "?")))} '
                f'({esc(str(first.get("date", "no date")))}) to {esc(str(last.get("version", "?")))} '
@@ -391,6 +397,137 @@ def page(records: list[dict]) -> str:
             out.append(_processors(records, cpus))
         out.append(_section(s, records, books, cpus))
     out.append("</div>")
-    out += [_newest(records, books), _all(records)]
+    out += [_newest(records, books), _all(records), readers_part(list(readers))]
     out.append(f'</main><div id="tip" hidden></div><script>{SCRIPT}</script></body></html>\n')
     return "\n".join(out)
+
+
+# Readers on the same books (regress.compare_readers' records, bench/readers/<reader>.json), a section a language
+
+DEFAULT_READER = "parisaocr"  # convert's own scan reader (--scan-reader), marked in the bars
+LANGUAGES = {"fa": "Farsi", "ar": "Arabic"}  # a section's name; another code is shown as it is
+_gaps = lambda b: None if b.get("spacing_wrong") is None else 100 * b["spacing_wrong"]
+BARS = [
+    Series("Letters wrong", "", _score("cer"), "%", 2, checked=True, more=_errors("char_errors", "ref_chars", "letters")),
+    Series("Words wrong", "", _score("wer"), "%", 1, checked=True, more=_errors("word_errors", "ref_words", "words")),
+    Series("Word gaps wrong", "", _gaps, "%", 1, checked=True,
+           more=lambda b: f"{b['spacing_errors']:,} of {b['spacing_gaps']:,} gaps" if "spacing_gaps" in b else None),
+    Series("Seconds a page", "", lambda b: b.get("seconds_a_page"), " s", 2, by_cpu=True),
+    Series("Peak memory", "", lambda b: b.get("peak_mb"), " MB", by_cpu=True),
+]
+
+
+def reader_label(rec: dict) -> str:
+    """A reader's name in the bars: its model as `convert` names it, and whether it is the default"""
+    name = rec.get("model") or rec.get("reader", "?")
+    return name + (" (default)" if rec.get("reader") == DEFAULT_READER else "")
+
+
+def by_language(records: list[dict]) -> dict[str, list[dict]]:
+    """The readers' records by the language they read, Farsi first, then the others by code, each list sorted by the
+    reader's name; only languages with at least one book read"""
+    out: dict[str, list[dict]] = {}
+    for r in sorted((r for r in records if isinstance(r, dict) and r.get("books")), key=lambda r: str(r.get("reader"))):
+        out.setdefault(r.get("language") or "fa", []).append(r)
+    return dict(sorted(out.items(), key=lambda kv: (kv[0] != "fa", kv[0])))
+
+
+def _ranked(recs: list[dict], book: str) -> list[dict]:
+    """The readers that read `book`, fewest letters wrong first (unscored last), so a reader keeps its row in every
+    panel"""
+    key = lambda r: (lambda v: (v is None, v or 0, str(r.get("reader"))))(_score("cer")(r["books"][book]))
+    return sorted((r for r in recs if book in r["books"]), key=key)
+
+
+def _bars(s: Series, recs: list[dict], book: str) -> str:
+    """One panel: a bar a reader, its figure written at the bar's end; the default reader drawn darker and named so"""
+    W, row, L, R, T = 580, 26, 250, 70, 6
+    values = [s.value(r["books"][book]) for r in recs]
+    top = max([v for v in values if v is not None] + [0]) or 1
+    H = T + row * len(recs) + 4
+    out = [f'<figure class="panel"><svg viewBox="0 0 {W} {H}" role="img" aria-label="{esc(s.title)}, a bar for each reader">']
+    for k, (r, v) in enumerate(zip(recs, values)):
+        y = T + row * k
+        default = r.get("reader") == DEFAULT_READER
+        tip = "\n".join(filter(None, [reader_label(r), f"{s.title}: " + (s.show(v) if v is not None else "not measured"),
+                                      s.more(r["books"][book]), cpu_name(cpu_of(r)) if s.by_cpu else None]))
+        out.append(f'<g class="pt" tabindex="0" data-tip="{esc(tip)}">'
+                   f'<text class="tick{" strong" if default else ""}" x="{L - 8}" y="{y + row / 2:.1f}" dy="0.32em" '
+                   f'text-anchor="end">{esc(reader_label(r))}</text>')
+        if v is not None:
+            w = (W - L - R) * v / top
+            out.append(f'<rect class="bar {"s1" if default else "s0"}" x="{L}" y="{y + 5}" width="{w:.1f}" '
+                       f'height="{row - 10}" rx="2"/><text class="tick" x="{L + w + 6:.1f}" y="{y + row / 2:.1f}" '
+                       f'dy="0.32em">{esc(s.show(v))}</text>')
+        else:
+            out.append(f'<text class="tick" x="{L + 6}" y="{y + row / 2:.1f}" dy="0.32em">—</text>')
+        out.append(f'<rect class="hit" x="0" y="{y}" width="{W}" height="{row}"/></g>')
+    out.append(f'<line class="axis" x1="{L}" x2="{L}" y1="{T}" y2="{H - 4}"/>')
+    return "\n".join(out) + "</svg></figure>"
+
+
+def _book_line(recs: list[dict], book: str) -> str:
+    """Which book and checked text the figures are from"""
+    b = next(r["books"][book] for r in recs if book in r["books"])
+    s = next(((r["books"][book].get("score") or {}) for r in recs if (r["books"][book].get("score"))), {})
+    texts = {r["books"][book].get("reference_sha256") for r in recs if r["books"][book].get("score")}
+    pages = f"pages {b['pages']}" if b.get("pages") else "every page"
+    what = (f"against its checked text, <code>{esc(str(b.get('reference')))}</code>"
+            + (f" ({s['ref_chars']:,} letters, {s['ref_words']:,} words)" if s.get("ref_chars") else "")
+            if b.get("reference") else "with no checked text: speed and memory only")
+    out = f"<p><strong>{esc(book)}</strong>, {esc(pages)} of <code>{esc(str(b.get('pdf')))}</code>, {what}.</p>"
+    if len(texts) > 1:
+        out += ("<p><strong>Not the same checked text for every reader</strong> (another file by its SHA-256): "
+                "their errors do not compare. Run them again.</p>")
+    return out
+
+
+def readers_part(records: list[dict]) -> str:
+    """'Readers on the same books': a section a language that has records, empty when none has"""
+    langs = by_language(records)
+    if not langs:
+        return ""
+    out = ['<h1 class="part">Readers on the same books</h1><p class="dim">Each scan reader converts the same books '
+           "from their scans (<code>make compare-readers</code>), scored against the same checked texts; its "
+           "latest run (<code>bench/readers/</code>). Fewer is better in every panel. The default reader, the one "
+           "<code>convert</code> uses, is drawn darker and named so. Point at a bar for its figures.</p>"]
+    for code, recs in langs.items():
+        out.append(f'<section><h2>{esc(LANGUAGES.get(code, code))}</h2>')
+        note = next((r.get("note") for r in recs if r.get("note")), None)
+        if note:
+            out.append(f"<p>{esc(note)}</p>")
+        cpus = {cpu_of(r) for r in recs}
+        dates = sorted({str(r.get("date")) for r in recs})
+        out.append(f'<p class="dim">Read {esc(dates[0])}' + (f" to {esc(dates[-1])}" if len(dates) > 1 else "") + " on "
+                   + esc("; ".join(sorted(cpu_name(c) for c in cpus))) + "."
+                   + (" <strong>Not one processor:</strong> seconds and memory do not compare between readers read on "
+                      "different ones." if len(cpus) > 1 else "") + "</p>")
+        for book in dict.fromkeys(name for r in recs for name in r["books"]):
+            ranked = _ranked(recs, book)
+            out.append(_book_line(ranked, book) + '<div class="panels">')
+            for s in BARS:
+                if any(s.value(r["books"][book]) is not None for r in ranked):
+                    out.append(f"<section><h3>{esc(s.title + (', ' + s.unit.strip() if s.unit.strip() else ''))}</h3>"
+                               + _bars(s, ranked, book) + "</section>")
+            out.append("</div>")
+        out.append("</section>")
+    return "\n".join(out)
+
+
+def reader_charts(records: list[dict], chart: Callable[..., str]) -> dict[str, str]:
+    """The Farsi readers' letters wrong and seconds a page as static SVG (`chart`: bench._chart), for GitHub's pages:
+    charts/<language>-letters-wrong.svg and charts/<language>-seconds-a-page.svg, a bar per reader and book. Only from
+    records there are: none without them."""
+    out = {}
+    for code, recs in by_language(records).items():
+        if code != "fa":
+            continue
+        books = list(dict.fromkeys(name for r in recs for name in r["books"]))
+        for s, file, show in ((BARS[0], "letters-wrong", lambda v: f"{v:.2f}%"),
+                              (BARS[3], "seconds-a-page", lambda v: f"{v:.2f} s")):
+            rows = [(reader_label(r) + ("" if len(books) == 1 else f", {book}"), v) for book in books
+                    for r in _ranked(recs, book) if (v := s.value(r["books"][book])) is not None]
+            if rows:
+                title = f"{s.title}, {LANGUAGES[code]}" + (f": {books[0]}" if len(books) == 1 else "")
+                out[f"charts/{code}-{file}.svg"] = chart(title, [r[0] for r in rows], [r[1] for r in rows], show)
+    return out
