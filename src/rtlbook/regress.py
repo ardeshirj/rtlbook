@@ -61,6 +61,7 @@ class Book:
     url: str | None = None  # where its PDF is fetched: the copy kept for the regression; and the file's SHA-256
     sha256: str | None = None
     reference_sha256: str | None = None  # the checked text's file, pinned: a changed one is a new baseline
+    language: str = "fa"  # the book's language, as its readers are compared (compare_readers)
 
     @property
     def public(self) -> bool:
@@ -92,7 +93,7 @@ def books(only: list[str] | None = None) -> list[Book]:
     """The public-domain books (each folder of SAVED with a BOOK, by name; a checked text named there is a file in
     the folder, or an address), then the local list's."""
     book = lambda name, b, ref: Book(name, Path(b["pdf"]), b.get("pages"), ref, b.get("url"), b.get("sha256"),
-                                     b.get("reference_sha256"))
+                                     b.get("reference_sha256"), b.get("language", "fa"))
     found = []
     for path in sorted(SAVED.glob(f"*/{BOOK}")):
         b = json.loads(path.read_text("utf-8"))
@@ -143,17 +144,20 @@ _MEASURED = ("import json, resource, subprocess, sys; r = subprocess.run(sys.arg
 
 
 def convert(book: Book, jobs: int, source: Path | None = None, work: Path | None = None,
-            measure: dict | None = None) -> tuple[dict, list[str]]:
+            measure: dict | None = None, reader: str | None = None) -> tuple[dict, list[str]]:
     """The book through `convert`, in its own work folder (under `work`, default WORK): the report's counts and the
     paragraphs' texts, then its notes' (NOTES between them): a change to a note's text or a mark's place shows like
     any other. `source`: what to convert, its PDF or its saved pages (default: Book.source). `measure`, a dict, gets
-    the run's seconds and peak memory (MB, its largest process: `convert` or a page worker) and its report."""
+    the run's seconds and peak memory (MB, its largest process: `convert` or a page worker) and its report. `reader`:
+    the line reader for a scan's lines (--scan-reader), else convert's own."""
     out = work or WORK
     work = out / f"{book.name}.rtlbook"
     cmd = [sys.executable, "-c", "from rtlbook.cli import app; app()", "convert", str(source or book.source()), "--work",
            str(work), "-o", str(out / f"{book.name}.epub"), "-j", str(jobs), "--progress", "plain"]
     if book.pages:
         cmd += ["--pages", book.pages]
+    if reader:
+        cmd += ["--scan-reader", reader]
     if measure is not None:
         cmd = [sys.executable, "-c", _MEASURED] + cmd
     start = time.perf_counter()
@@ -655,3 +659,93 @@ def run(o: Options, say: Callable[[str], None] = print) -> int:
     if failed or any(not r.same and not r.missing for r in results):
         return 1
     return 0
+
+
+READER_WORK = Path("output/readers")  # a work folder per reader, <reader>/<book>.rtlbook; a named book's record
+READER_RECORDS = Path("bench/readers")  # <reader>.json: each reader's latest run on the books with a checked text
+LEANS = ("A checked text made from one reader's output, then checked by a person, can lean toward that reader in word "
+         "gaps (spaces, half-spaces): its letters were checked against the printed page, its gaps less surely.")
+
+
+def reader_books(only: list[str] | None = None) -> list[Book]:
+    """The books readers are compared on: those with a checked text and a scan to fetch; a book named, any."""
+    found = books(only)
+    return found if only else [b for b in found if b.url and b.reference]
+
+
+def spacing_score(book: Book, paras: list[str]) -> dict | None:
+    """Word gaps wrong (spaces, half-spaces) against the book's checked text; None without one."""
+    from rtlbook import bench, evaluate
+
+    ref = reference_text(book)
+    if ref is None:
+        return None
+    errors, gaps = bench.spacing_long(ref, evaluate.read_text("\n\n".join(text_only(paras))))
+    return {"spacing_wrong": round(errors / max(1, gaps), 4), "spacing_errors": errors, "spacing_gaps": gaps}
+
+
+def compare_readers(names: list[str], only: list[str] | None = None, jobs: int = 4, image_mb: int | None = None,
+                    commit: str | None = None, say: Callable[[str], None] = print) -> int:
+    """Readers on the regression's own books (`rtlbook regress --readers`, DESIGN.md 4.10): each converts each book's
+    PDF with it as the scan reader, in its own work folder (READER_WORK/<reader>/, emptied first: measured without a
+    cached page), never the regression's, its baselines or its saved pages (the default reader's). Its record, shaped
+    like a release's: READER_RECORDS/<reader>.json when it read every book of reader_books(); a run on named books,
+    or one that failed on a book, in READER_WORK/<reader>.json instead. Returns the exit code."""
+    import datetime
+    import shutil
+
+    from rtlbook import readers
+    from rtlbook.pipeline import cpus
+
+    unknown = [n for n in names if n not in readers.READERS]
+    if unknown or not names:
+        say(f"[red]Readers: one or more of {', '.join(readers.READERS)}[/]")
+        return 2
+    found = reader_books(only)
+    if not found:
+        say(f"No books: those of {SAVED}/ with a checked text and a scan address, or one named")
+        return 2
+    jobs = jobs or cpus()
+    failed = False
+    for name in names:
+        rec = {"reader": name, **readers.about(name), "model": None, "engine": None, "commit": commit,
+               "date": datetime.date.today().isoformat(), "cpu": cpu_model(), "cpus": cpus(), "jobs": jobs,
+               "image_mb": image_mb, "note": LEANS, "books": {}}
+        work = READER_WORK / name
+        complete = not only
+        for book in found:
+            try:
+                fetch(book)
+            except (OSError, RuntimeError) as e:
+                say(f"{name}, {book.name}: [red]couldn't fetch its PDF: {e}[/]")
+                failed, complete = True, False
+                continue
+            if not book.pdf.exists():
+                say(f"{name}, {book.name}: [red]skipped, readers read PDFs and {book.pdf} isn't here[/]")
+                failed, complete = True, False
+                continue
+            shutil.rmtree(work / f"{book.name}.rtlbook", ignore_errors=True)
+            say(f"{name}, {book.name}: converting {book.pdf} {book.pages or ''}…")
+            measure: dict = {}
+            try:
+                _, paras = convert(book, jobs, source=book.pdf, work=work, measure=measure, reader=name)
+            except RuntimeError as e:
+                say(f"  [red]{e}[/]")
+                failed, complete = True, False
+                continue
+            engine = measure["report"]["engine"]
+            rec["engine"] = {k: engine.get(k) for k in ("rtlbook", "lines_found_by", "read_by")}
+            rec["model"] = engine.get("read_by")
+            b = {**bench_record(book, paras, measure), "language": book.language,
+                 **(spacing_score(book, paras) or {})}
+            rec["books"][book.name] = b
+            say(f"  {b['seconds_a_page']} s a page ({b['jobs']} at a time), peak {b['peak_mb']} MB, read by "
+                f"{b['read_by']}" + (f"; letters wrong {b['score']['cer']:.2%}, words wrong {b['score']['wer']:.1%}, "
+                                     f"word gaps wrong {b['spacing_wrong']:.1%}" if b["score"] else ""))
+        if not rec["books"]:
+            continue
+        path = (READER_RECORDS if complete else READER_WORK) / f"{name}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        say(f"{name}: {path}")
+    return 1 if failed else 0

@@ -421,12 +421,23 @@ def regress(
     previous: Annotated[Optional[Path], typer.Option(help="With --bench: the releases' results to compare with, a folder of vX.Y.Z.json (bench/releases) or one ocr-bench.json (else each book's baseline score)")] = None,
     accept_slower: Annotated[Optional[str], typer.Option(help="With --bench: release although slower or bigger, and why (kept in ocr-bench.json)")] = None,
     speed_reported: Annotated[bool, typer.Option("--speed-reported", help="With --bench: a slowdown is reported, not failed, and not read again (CI, on every push)")] = False,
+    readers: Annotated[Optional[str], typer.Option("--readers", help="Compare these scan readers (comma-separated, e.g. parisaocr,tesseract) on the books with a checked text and a scan address (or on --book): each in output/readers/<reader>/, its record in bench/readers/<reader>.json; no baseline or release record written")] = None,
+    image_mb: Annotated[Optional[int], typer.Option(help="With --readers: the image's size, measured outside it")] = None,
+    commit: Annotated[Optional[str], typer.Option(help="With --readers: the source's commit, recorded")] = None,
 ) -> None:
     """The engine against its own last output on a fixed set of books: what a change does to each, paragraph by
     paragraph (a folder each in bench/regress/, and input/regress-books.json for books not public domain). With --bench, the
     full regression before a release: the OCR too, from the PDFs, scored against the books' checked texts."""
     from rtlbook import regress as rg
 
+    if readers is not None:
+        if save or save_pages or bench:
+            console.print("[red]--readers: not with --save, --save-pages or --bench[/]")
+            raise typer.Exit(2)
+        code = rg.compare_readers([r for r in readers.split(",") if r], only, jobs, image_mb, commit, console.print)
+        if code:
+            raise typer.Exit(code)
+        return
     code = rg.run(rg.Options(save, save_pages, only, jobs, fetch, bench, previous, accept_slower, speed_reported),
                   console.print)
     if code:

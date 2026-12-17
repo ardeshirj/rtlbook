@@ -265,3 +265,60 @@ def test_a_release_record_has_lines_and_words_and_no_mean_confidence(monkeypatch
     b = rg.bench_record(rg.Book("a", Path("a.pdf")), [], {"report": report, "seconds": 4.0, "peak_mb": 300})
     assert (b["lines"], b["words"], b["low_confidence_pages"], b["seconds_a_page"]) == (40, 300, 1, 2.0)
     assert "mean_confidence" not in b and "changed_paragraphs" not in b
+
+
+def test_comparing_readers_writes_only_their_records(tmp_path, monkeypatch):
+    """`regress --readers`: each reader converts the books with a checked text in its own work folder, and only its
+    record is written: every baseline.json and the releases' records stay byte for byte as they were."""
+    kept = {p: p.read_bytes() for p in [*Path("bench/regress").glob("*/baseline.json"), *Path("bench/releases").glob("*")]}
+    assert any(p.name == "baseline.json" for p in kept)
+    monkeypatch.setattr(rg, "READER_WORK", tmp_path / "work")
+    monkeypatch.setattr(rg, "READER_RECORDS", tmp_path / "records")
+    pdf = tmp_path / "scan.pdf"
+    pdf.write_bytes(b"%PDF")
+
+    def fetch(book):
+        book.pdf = pdf  # the scan, as if fetched
+
+    seen = []
+
+    def convert(book, jobs, source=None, work=None, measure=None, reader=None):
+        seen.append((book.name, source, work, reader))
+        measure.update(seconds=10.0, peak_mb=500, report={
+            "pages": 5, "lines": 100, "words": 900, "engine": {"rtlbook": "dev", "read_by": f"{reader} 1.0"},
+            "ocr_settings": {"jobs": jobs}})
+        return {}, ["## فصل یک", "باد آمد و باران زد.", "شب شد و ما رفتیم."]
+
+    monkeypatch.setattr(rg, "fetch", fetch)
+    monkeypatch.setattr(rg, "convert", convert)
+    monkeypatch.setattr(rg, "score", lambda book, paras: {"cer": 0.01, "char_errors": 1, "ref_chars": 100,
+                                                          "wer": 0.1, "word_errors": 1, "ref_words": 10})
+    monkeypatch.setattr(rg, "reference_text", lambda book: "فصل یک باد آمد و باران زد. شب شد و ما رفتیم.")
+    assert rg.compare_readers(["parisaocr", "ketab"], jobs=2, image_mb=1000, commit="abc", say=lambda s: None) == 0
+
+    assert {p: p.read_bytes() for p in kept} == kept
+    names = [b.name for b in rg.reader_books()]
+    assert "buried-alive-1963" in names and all(b.url and b.reference for b in rg.reader_books())
+    assert [(n, s, w, r) for n, s, w, r in seen] == [(n, pdf, tmp_path / "work" / r, r)
+                                                     for r in ("parisaocr", "ketab") for n in names]
+    rec = json.loads((tmp_path / "records" / "ketab.json").read_text("utf-8"))
+    assert {k: rec[k] for k in ("reader", "licence", "image", "language", "model", "jobs", "image_mb", "commit")} == {
+        "reader": "ketab", "licence": "Apache-2.0", "image": "readers", "language": "fa", "model": "ketab 1.0",
+        "jobs": 2, "image_mb": 1000, "commit": "abc"}
+    b = rec["books"]["buried-alive-1963"]
+    assert b["language"] == "fa" and b["seconds_a_page"] == 2.0 and b["spacing_wrong"] == 0 and b["spacing_gaps"] > 0
+    assert json.loads((tmp_path / "records" / "parisaocr.json").read_text("utf-8"))["image"] == "rtlbook"
+
+    # a book named: its record stays in the work folder, out of git
+    assert rg.compare_readers(["tesseract"], only=["buried-alive-1963"], say=lambda s: None) == 0
+    assert (tmp_path / "work" / "tesseract.json").exists() and not (tmp_path / "records" / "tesseract.json").exists()
+    assert rg.compare_readers(["nobody"], say=lambda s: None) == 2
+
+
+def test_word_gaps_over_a_whole_text_line_up_words_first():
+    from rtlbook import bench
+
+    ref = "باد آمد و باران زد. شب شد و ما رفتیم به خانه‌ها."
+    assert bench.spacing_long(ref, ref) == (0, bench.spacing(ref, ref)[1])
+    hyp = "باد آمد و باران زد. شب شدو ما رفتیم به خانه ها."  # a gap lost, a half-space read as a space
+    assert bench.spacing_long(ref, hyp) == bench.spacing(ref, hyp) == (2, bench.spacing(ref, ref)[1])

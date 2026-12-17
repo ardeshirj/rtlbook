@@ -571,6 +571,25 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   reported (`--speed-reported`: runners differ, and a push isn't a release), so a change to line finding or reading
   shows on the push that makes it, not at the next release. Until 0.18.0 (2026-12-14) the laptop drove it (`make tag`), the numbers came from the last Release's file, and
   a slowdown only warned.
+- **Readers on the same books** (2026-12-16, 0.22.0): `rtlbook regress --readers R1,R2` (`make compare-readers
+  READERS=…`) compares scan readers on the regression's own books, those with a checked text and a scan to fetch
+  (*Buried Alive* 1963), where the scorecard compared them on lines kept outside the repository. Each reader
+  converts the fetched PDF as `convert --scan-reader R` in its own work folder, `output/readers/<reader>/`, emptied
+  first so it is measured without a cached page; the regression's work folders, baselines, saved pages (the
+  default reader's) and release records are never touched, and no `--corrections` is passed. `make compare-readers`
+  runs a container a reader: Tesseract and ParisaOCR in rtlbook's image, the others in `rtlbook:readers`, whose
+  size is recorded. The record, `bench/readers/<reader>.json` (the latest run; git keeps the others), is shaped like
+  a release's, so the releases page reads it the same way: the reader, its model and version (`read_by`), its
+  weights' licence (None where not checked: Hezar's and WeightedAI's), the image it is in, its language (`fa`), the
+  commit, processor, jobs and image size, and per book the release record's figures plus its language (a
+  `book.json`'s `language`, `fa` without it) and word gaps wrong (`spacing_wrong`). Word gaps are counted as the
+  scorecard counts them (`bench.spacing`), after lining up the words first (`bench.spacing_long`): letters alone
+  line up badly over a whole book (some 32 letters, each seen thousands of times) and took 3 minutes where this
+  takes half a second. The record says that a checked text made from one reader's output, then checked by a
+  person, can lean toward that reader in word gaps: its letters were checked against the page, its gaps less
+  surely. A run on a named book (`BOOK=…`, any book; scored only if it has a checked text) writes its record to
+  `output/readers/<reader>.json` instead, as does a run that failed on a book, so `bench/readers/` holds only
+  complete runs on the same books (and no book that isn't public).
 
 ---
 

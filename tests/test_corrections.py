@@ -255,9 +255,9 @@ def test_a_page_is_cached_and_saved_without_the_mark():
 
 
 def test_the_regression_and_the_scorecard_never_take_a_corrections_file(tmp_path, monkeypatch):
-    """Baselines and release records are the engine's own output: `rtlbook regress` (and the snapshot tests, which
-    convert through it) builds its `convert` command without --corrections, and neither it nor the scorecard knows
-    of corrections at all."""
+    """Baselines, release records and the readers' records are the engine's own output: `rtlbook regress` (and the
+    snapshot tests, which convert through it, and its readers' comparison) builds its `convert` command without
+    --corrections, and neither it nor the scorecard knows of corrections at all."""
     from pathlib import Path
 
     from rtlbook import bench
@@ -273,6 +273,15 @@ def test_the_regression_and_the_scorecard_never_take_a_corrections_file(tmp_path
         with pytest.raises(RuntimeError, match="stopped"):
             rg.convert(rg.Book("b", Path("input/public-domain/b.pdf"), "1-3"), 2, source=tmp_path, work=tmp_path,
                        measure=measure)
-    assert len(seen) == 2 and all("convert" in cmd and not any("corrections" in str(a) for a in cmd) for cmd in seen)
+    # the readers' comparison: the same command, with its reader
+    monkeypatch.setattr(rg, "fetch", lambda book: None)
+    pdf = tmp_path / "b.pdf"
+    pdf.write_bytes(b"%PDF")
+    monkeypatch.setattr(rg, "reader_books", lambda only=None: [rg.Book("b", pdf, "1-3")])
+    monkeypatch.setattr(rg, "READER_WORK", tmp_path / "readers")
+    monkeypatch.setattr(rg, "cpu_model", lambda: "X")  # platform.processor() may run a program
+    assert rg.compare_readers(["ketab"], jobs=2, say=lambda s: None) == 1  # stopped
+    assert len(seen) == 3 and seen[2][seen[2].index("--scan-reader") + 1] == "ketab"
+    assert all("convert" in cmd and not any("corrections" in str(a) for a in cmd) for cmd in seen)
     for module in (rg, bench):
         assert "corrections" not in Path(module.__file__).read_text("utf-8")

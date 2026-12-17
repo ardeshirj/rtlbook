@@ -63,6 +63,18 @@ def spacing(reference: str, text: str) -> tuple[int, int]:
     return errors, sum(bool(g) for g in rg[:-1])
 
 
+def spacing_long(reference: str, text: str) -> tuple[int, int]:
+    """spacing() for a whole book: the words lined up first (as evaluate.compare does), then spacing() on each stretch
+    where they differ. Letters alone line up badly over a book (some 32 of them, each seen thousands of times) and
+    slowly. Between two words that match, the gap is a space in both: never an error."""
+    ref, hyp = reference.split(), text.split()
+    errors = 0
+    for tag, a1, a2, b1, b2 in difflib.SequenceMatcher(None, ref, hyp, autojunk=False).get_opcodes():
+        if tag != "equal":
+            errors += spacing(" ".join(ref[a1:a2]), " ".join(hyp[b1:b2]))[0]
+    return errors, sum(bool(g) for g in _gapped(reference)[1][:-1])
+
+
 def _decisions(set_dir: Path) -> tuple[list[dict], dict]:
     index = json.loads((set_dir / "lines.json").read_text(encoding="utf-8"))
     review = set_dir / "review.json"

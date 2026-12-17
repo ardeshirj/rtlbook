@@ -6,7 +6,7 @@ goes in one of these places, not in a new one.
 
 | In a book's folder | What | Written by | Rule |
 |---|---|---|---|
-| `book.json` | Its PDF's place (`pdf`), the pages read (`pages`; all without it), its scan's address (`url`, `sha256`; `source`, where it came from, a record never fetched) and its checked text (`reference`: a file in the folder, or an address) | hand | The folder's name is the book's name. [Adding a book](#adding-a-book) |
+| `book.json` | Its PDF's place (`pdf`), the pages read (`pages`; all without it), its scan's address (`url`, `sha256`; `source`, where it came from, a record never fetched) its checked text (`reference`: a file in the folder, or an address) and its language (`language`, `fa` without it; the readers' comparison groups by it) | hand | The folder's name is the book's name. [Adding a book](#adding-a-book) |
 | `baseline.json` | Counts, score and paragraph fingerprints, never the text | `make regress SAVE=1` | Saved only after a person looked at every changed place |
 | `reference.txt` | Its checked text, when it has one, with a `README.md` saying what it is and its numbers | hand, from a person's check | In git, never fetched. Public domain only |
 | `source.json`, `pages/NNNN.json` | Its saved pages: what `convert` would read from the PDF (name, page count, each page's kind, digest), and each page's OCR result, one text line to a line so a diff reads line by line | `make regress-pages` | For the snapshot tests and wherever there is no PDF. Public domain only, never edited by hand; no scan or PDF is kept here |

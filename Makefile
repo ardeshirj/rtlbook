@@ -45,6 +45,16 @@ bench: ## The scorecard (ROADMAP.md), added to bench/results.jsonl and bench/REA
 		--image-mb $$(docker image inspect $(BENCH_SIZE) --format '{{.Size}}' | awk '{print int($$1 / 1e6)}') \
 		--commit $$(git describe --always --dirty)
 
+comma := ,
+compare-readers: ## Scan readers on the regression's books with a checked text, a record each in bench/readers/: make compare-readers READERS=parisaocr,tesseract [BOOK=name] [JOBS=1]
+	@test -n "$(READERS)" || { echo "make compare-readers READERS=parisaocr,tesseract,ketab [BOOK=name] [JOBS=n]"; exit 2; }
+	for r in $(subst $(comma), ,$(READERS)); do \
+		case $$r in tesseract|parisaocr) image=rtlbook:dev; size=rtlbook:core;; *) image=rtlbook:readers; size=rtlbook:readers;; esac; \
+		docker run --rm -v "$$PWD":/app -w /app --user "$$(id -u):$$(id -g)" --entrypoint rtlbook $$image regress \
+			--readers $$r $(if $(BOOK),--book $(BOOK)) $(if $(JOBS),-j $(JOBS)) --commit $$(git describe --always --dirty) \
+			--image-mb $$(docker image inspect $$size --format '{{.Size}}' | awk '{print int($$1 / 1e6)}') || exit 1; \
+	done
+
 bench-page: ## The releases' numbers (bench/releases/) as graphs, a line per book: output/releases.html
 	docker run --rm -v "$$PWD":/app -w /app --user "$$(id -u):$$(id -g)" --entrypoint rtlbook rtlbook:dev releases
 

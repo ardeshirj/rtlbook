@@ -129,7 +129,8 @@ pages of a 1932 printing, 0.3% of letters; an exported story, 0.5%.
 | How right is this book? | `rtlbook eval` | One conversion with a checked text of the same pages |
 | Did my change alter any book? | `make regress`, and the snapshot tests | Each book with its **baseline**, its last accepted output (a fingerprint of every paragraph, never the text) |
 | Did a release get worse or slower? | The full regression | The engine with its own last release, book by book |
-| Which reader reads best? | The scorecard, [bench/README.md](bench/README.md) | Readers with each other, on the same checked lines |
+| Which reader reads best? | `make compare-readers READERS=parisaocr,tesseract,…` | Readers with each other, on the regression's books with a checked text: the same scan, the same text (`bench/readers/<reader>.json`) |
+| | The scorecard, [bench/README.md](bench/README.md) | Readers with each other, on 109 checked lines of a 1932 printing (to be retired once the comparison above ranks the readers as it does) |
 
 **What runs when:**
 
@@ -149,8 +150,7 @@ bench-page` graphs them release by release, a line per book (`output/releases.ht
 - **Scores only against the same checked text:** when a checked text is corrected, the errors counted against it
   change too; the record keeps the text's SHA-256, and the graph marks where it changed.
 - **Only one book is scored so far** (*Buried Alive* 1963); the others show that nothing changed, not how right
-  they are. More checked texts, and readers compared on these same books instead of a separate set of lines, are
-  on the [roadmap](docs/ROADMAP.md).
+  they are. More checked texts are on the [roadmap](docs/ROADMAP.md).
 
 `eval` on a book of your own, against a correct text of the same pages:
 
