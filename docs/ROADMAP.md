@@ -182,6 +182,64 @@ holding up (DESIGN.md §3).
 - **Cost:** a change to the OCR: its revision raised, every page read again, the saved pages written again, a full
   regression from the PDFs. Not in 0.21.0.
 
+### Two-page spreads are not split (open, 2026-12-16)
+- **Problem:** a scan whose PDF pages each hold two book pages side by side (landscape, the gutter in the middle) is
+  read as one page. Each book page's lines are under half the spread wide and meet at the middle, so
+  `verse.couplet_roles` takes the two pages' lines at one height for a couplet's halves: prose comes out as
+  hundreds of poems, and the reading order interleaves the two pages line by line. Seen on a prose scan people
+  converted with FarsiEPUB: on most of its pages half the lines or more were made half-lines.
+- **Approach:** the spread splitting planned under preprocessing (below; right-hand page first), decided per page
+  from the page's shape and a gutter of no ink down its middle.
+- **Test on:** `buried-alive-1930-spreads.pdf` (the same shape; split by an experiment's script so far), and
+  `divan-of-parvin-2002.pdf`, verse set two book pages to a PDF page, the case a splitter must not break (its couplets
+  are also side by side; see Verse layout above).
+
+### Chapter titles the heading rules miss (open, 2026-12-16)
+- **Problem:** long books people converted with FarsiEPUB came out with almost no headings. Two kinds of title are
+  read well and still missed:
+  1. *Keyword, ordinal and a title on one line* ("فصل دوم: …"): `headings.match_heading` takes only a keyword and an
+     ordinal, so the words after the colon make it no heading; set a little larger than the text (1.4–1.6 line
+     heights), they are under big type's 1.6 too.
+  2. *A lone centred numeral* over a chapter's first lines, on a sunk opening page or mid-page after a gap:
+     `text.is_debris` drops a line with no letters before any heading test, and `numbered_title` needs words after
+     the number.
+- **Rules measured** (on the saved readings, no OCR): **R1**, a chapter keyword and ordinal, then a colon or a dash
+  and 1–6 words, found all but one of one book's ~20 titles; its only wrong hits were entries on contents pages, so it
+  must skip sparse pages, as `_layout_heading` does. **R2**, a line of 1–3 digits only, centred (within 5% of the
+  page's width), outside the top and bottom 15% of the page, with 1.5 line heights of space above (or first on the
+  page) and below, found about nine in ten of one book's chapter numbers and about six in ten of another's (the rest
+  lost by line finding, below), with one wrong hit in eighteen books (a figure's label). Lowering big type to 1.35
+  added scattered lines that are no titles: not pursued.
+- **Weak evidence:** neither rule fires on the regression's books, but they have almost no chapters of either
+  kind, so that shows little about wrong hits elsewhere.
+- **Test on:** `metamorphosis-hedayat.pdf` marks its parts II and III with a centred Roman numeral mid-page: R2
+  with Roman numerals too. No public-domain book found yet for R1.
+
+### Chapter titles no text rule reaches (open, 2026-12-16)
+- **Numerals lost by line finding:** in one scan people converted with FarsiEPUB, Tesseract's layout found no line
+  for about a dozen of its lone chapter numbers (a single glyph in a wide gap), so no rule on the text can see them.
+  Lost lines are found again from rows of uncovered ink (DESIGN.md §4.4), but not this one; see also "A page whose
+  only line the layout lost" above. A watermark at every page's top also hid the sunk opening pages there
+  (`furniture.usual_edges` takes it for the top row).
+- **Calligraphic title pages:** each chapter on a page of its own, a name in large calligraphy over a pale
+  ornament: line finding finds nothing or junk, and the page is sparse, which `_layout_heading` and
+  `apply_contents` skip. Only the contents page could name them, matched to these pages by its page numbers.
+
+### A boxed title's edge taken for the footnote rule (open, 2026-12-16)
+- **Problem:** `notes.foot` takes the lowest printed rule in a page's lower three quarters as the rule over its
+  notes. Where a short piece's title is set in a box, that rule is the box's bottom edge; a numbered list in the
+  text below then matches `NOTE_START`, two signs agree, and the piece's whole text moves into the notes. Seen on a
+  scan people converted with FarsiEPUB (short pieces and cartoons, no footnotes at all): its "notes" were these
+  texts and the OCR of full-page cartoons.
+- **Approach (to investigate):** a rule with another rule above it at the same width, a few lines up, is a box
+  and no footnote rule; a footnote rule is short and over smaller type.
+- **Test on:** no public-domain book with boxed titles found yet.
+
+### Checked, no change needed: dropped slivers (2026-12-16)
+- Scans people converted with FarsiEPUB had hundreds of slivers dropped (`layout.drop_slivers`); a sample of 200
+  from five of them lost no text: page footers with misread digits, pieces of a line found twice inside the line
+  that was read, empty boxes on blank space, watermarks, binding shadow and ornaments.
+
 ### Ragged lines end paragraphs (open, 2026-11-14)
 - **Problem:** paragraphs are rebuilt partly from whether a line reaches the left margin. In a typed PDF whose
   lines are not justified (ragged), many lines stop short mid-sentence, and each one ends a paragraph. Seen on a
