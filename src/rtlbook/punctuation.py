@@ -1,5 +1,5 @@
 """Punctuation OCR misreads or old type sets differently (DESIGN.md §4.7): a comma read as » ء or a Latin comma, gaps
-before closing marks, « repeated at every line's start, unopened », mirrored parentheses, an edition's paired quotes."""
+before closing marks, « repeated at every line's start, unopened », mirrored parentheses."""
 
 from __future__ import annotations
 
@@ -62,8 +62,7 @@ def fix_misread_commas(s: str, fix: CommaFix) -> str:
 
 
 # A gap between a mark and its word is the typesetter's, not the text's (old type often sets one before ". ؟ ! :"):
-# none before a closing mark, none after «. Commas are fix_misread_commas's. The training rules type it the same way
-# (docs/TRAINING-DATA.md, rule 3).
+# none before a closing mark, none after «. Commas are fix_misread_commas's.
 _GAP_BEFORE_MARK = re.compile(r"[ \t\u200c]+(?=[.؛:؟!»?;])")
 _GAP_AFTER_QUOTE = re.compile(r"«[ \t\u200c]+")
 _CLOSING = tuple(".؛:؟!»?;،")
@@ -84,29 +83,6 @@ def close_marks_across_lines(p: Paragraph) -> None:
         after = next((x for x in p.segments[i + 1:] if isinstance(x, str) and x.strip()), "")
         if after.startswith(_CLOSING) or before.endswith("«"):
             p.segments[i] = ""
-
-
-def pair_quotes(p: Paragraph) -> None:
-    """Quotes only where they pair: a « kept with the » that closes it in the same paragraph (nested ones too), any
-    other « or » left out. An edition's choice (convert --edition, "quotes": "paired"), for old typesetting that
-    repeats « at the start of every line of a long quotation and often never closes it."""
-    marks = [(si, ci, ch) for si, seg in enumerate(p.segments) if isinstance(seg, str)
-             for ci, ch in enumerate(seg) if ch in "«»"]
-    opened, keep = [], set()
-    for si, ci, ch in marks:
-        if ch == "«":
-            opened.append((si, ci))
-        elif opened:
-            keep.update({opened.pop(), (si, ci)})
-    gone = {(si, ci) for si, ci, _ in marks} - keep
-    if not gone:
-        return
-    first = next((i for i, s in enumerate(p.segments) if isinstance(s, str) and s.strip()), None)
-    for si, seg in enumerate(p.segments):
-        if not isinstance(seg, str) or not any(g[0] == si for g in gone):
-            continue
-        seg = re.sub(r" {2,}", " ", "".join(ch for ci, ch in enumerate(seg) if (si, ci) not in gone))
-        p.segments[si] = seg.lstrip() if si == first else seg
 
 
 _SENTENCE_END = tuple(".!?؟…")

@@ -22,7 +22,7 @@ Version 0.21.0 (2026-12-16): exported PDFs (phase 1) convert well; a scan's line
 layout loses found again (0.20.0), and read by ParisaOCR (the reader and finder slots); footnotes are linked
 (0.14.0), couplets set in two columns laid out as verse (0.15.0), story titles kept apart from running heads
 (0.21.0). A person's corrections of read lines go in as a file (`convert --corrections`, 0.21.0: a line's text,
-a heading, a line added or left out); books can also be built from checked lines (`convert --lines`). Every change
+a heading, a line added or left out). Every change
 to reading is checked by `make regress` and the snapshot tests, each push and release by the full regression on
 GitHub, four scans read from their PDFs (DESIGN.md §4.10; a folder a book in `bench/regress/`).
 
@@ -235,12 +235,10 @@ holding up (DESIGN.md §3).
 
 ### Checked text of old type (1930s–60s)
 - **Goal:** text of old print that a person has checked, to measure the engine with. A scan and its line images never go into git; a checked text of a public-domain book can (CLAUDE.md).
-- **Where it stands (2026-12-16):** the first sets were checked line by line (`rtlbook lines`, `convert --lines`,
-  [TRAINING-DATA.md](TRAINING-DATA.md)): the 1932 Hedayat printing's test lines were the scorecard's (retired in 0.22.0),
-  and Buried Alive 1963's set gave the regression its checked text. Checking every line doesn't scale, and
-  FarsiEPUB stopped using sets: a book is now converted, its lines compared with a proofread text of the same
+- **Where it stands (2026-12-17):** a book is converted, its lines compared with a proofread text of the same
   printing where one exists, and a person settles only the lines that differ, written as a corrections file
-  (`convert --corrections`, DESIGN.md §4.11).
+  (`convert --corrections`, DESIGN.md §4.11). Buried Alive 1963's checked text, in the regression, came from the
+  line-by-line route this replaced (dropped in 0.22.0, §4.11).
 - **Next:** a corrected book's text as its checked text in the regression (`bench/regress/<book>/reference.txt`,
   with what it was checked against), so more than one book is scored; a checked text made from one reader's output
   can lean toward that reader in spacing, to say beside its scores.
@@ -296,8 +294,3 @@ book (a handwriting-style font, confidence 55): no Tesseract setting helped (res
 **every letter right** but stray spaces inside about 1 word in 5. Options: an opt-in text-layer fallback (perfect
 letters, spacing glitches, brings back per-PDF rules), or opt-in AI vision. Deferred to keep the pipeline simple.
 
-### The set tools, once nothing uses them
-`rtlbook lines`, `convert --lines` and `--edition` cut and build from a checked set of lines (DESIGN.md §4.11,
-TRAINING-DATA.md). FarsiEPUB no longer cuts sets (2026-12-16) and its last book built from one is being rebuilt from
-a corrections file; the scorecard that read the 1932 line set was retired in 0.22.0. Keep them for anyone
-checking a book line by line, or remove them in a later version: to decide once neither has a user.

@@ -50,3 +50,10 @@ def test_each_splitter_keeps_its_own_splits():
     b = Splitter.build(["دیوار"])
     assert a.split_word("دیوارخانه") == ("دیوار", "خانه") and "دیوارخانه" in a._splits
     assert b.split_word("دیوارخانه") is None  # not a's answer: each splitter its own
+
+
+def test_a_word_s_comparison_form():
+    from rtlbook.chars import normalize
+
+    assert normalize("كتاب‌ها،") == "کتابها"  # Arabic ك, half-space and comma dropped
+    assert normalize("خانهٔ") == "خانه"

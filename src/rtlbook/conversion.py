@@ -1,5 +1,5 @@
 """A PDF into an EPUB, the whole of `rtlbook convert` but its arguments and its console: the pages chosen and their
-kinds, the script check, the OCR (or a checked set's lines, or saved pages), a person's corrections of its lines
+kinds, the script check, the OCR (or saved pages), a person's corrections of its lines
 (corrections.py), book.py's steps on the text, the title and author, the EPUB, epubcheck and report.json. `convert`
 builds the Settings, shows the events as they come (on_event) and prints the report run returns; any other program
 can call run the same way.
@@ -14,7 +14,6 @@ import json
 import os
 import time
 import uuid
-from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
@@ -80,8 +79,6 @@ class Settings:
     scan_reader: str = "parisaocr"
     finder: str = "tesseract"
     split_joined: bool = True
-    lines: Path | None = None
-    edition: Path | None = None
     half_spaces: bool = True
     back_page: BackPage | None = None
     corrections: Path | None = None
@@ -167,12 +164,12 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     """Convert s.pdf into s.output, its work files (pages, text, notes, epubcheck's report, report.json) in s.work:
     returns the report (report.json's content). ConvertError when the input is refused (before the OCR, or saved pages
     read with other settings)."""
-    from rtlbook import backmatter, book, corrections, epub, fromset, frontmatter
+    from rtlbook import backmatter, book, corrections, epub, frontmatter
     from rtlbook.pipeline import (OcrSettings, claim_cache, cpus, describe, extract_pages, reader_for, saved_pages,
                                   saved_source)
     from rtlbook.validate import epubcheck
 
-    pdf_path, output, work, lines, lang = s.pdf, s.output, s.work, s.lines, s.lang
+    pdf_path, output, work, lang = s.pdf, s.output, s.work, s.lang
     title, author = s.title, s.author
     jobs = s.jobs or cpus()  # docker --cpus 2: 2, not the machine's count
     timings: dict[str, float] = {}
@@ -180,12 +177,9 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     language_on = language(lang)
 
     saved = saved_source(pdf_path) if pdf_path.is_dir() else None  # its saved pages, in place of the PDF
-    if pdf_path.is_dir() and (not saved or lines):
-        raise ConvertError(f"{pdf_path} is a folder: a PDF, or a folder of saved pages (with source.json) without "
-                           "--lines")
+    if pdf_path.is_dir() and not saved:
+        raise ConvertError(f"{pdf_path} is a folder: a PDF, or a folder of saved pages (with source.json)")
     fixes = None  # --corrections: its entries and the file's SHA-256, read before the OCR
-    if s.corrections and lines:
-        raise ConvertError("--corrections and --lines don't go together: a set's lines are checked already")
     if s.corrections:
         try:
             fixes = corrections.load(s.corrections)
@@ -194,7 +188,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     numbers, kinds = select_pages(pdf_path, s.pages, saved)
     on_event("doctype", kinds=kinds)
     digest = saved["digest"] if saved else pdf.digest(pdf_path)
-    check_script = s.check_script and not lines and not saved  # a set's text, or saved pages, have been read already
+    check_script = s.check_script and not saved  # saved pages have been read already
     t0 = time.perf_counter()
     scripts = check_script_of(pdf_path, numbers, lang, digest) if check_script else script.ScriptCheck(None)
     timings["script"] = time.perf_counter() - t0
@@ -209,8 +203,6 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     cached = 0
     finished = 0
     on_event("ocr", total=len(numbers))
-    ed: dict = {}  # the edition (with --lines)
-
     timed: list[dict] = []  # the steps' seconds of each page read in this run (a cached page's were another run's)
 
     def done(page, from_cache: bool) -> None:
@@ -221,18 +213,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
             timed.append(page.stages)
         on_event("page", page=page.number, done=finished, total=len(numbers), cached=from_cache)
 
-    from_set: Counter = Counter()
-    if lines:
-        ed.update(json.loads(s.edition.read_text(encoding="utf-8")) if s.edition else {})
-        title, author = title or ed.get("title"), author or ed.get("author")
-        for problem in fromset.edition_problems(lines, ed):
-            on_event("message", text=f"Edition {s.edition}: {problem}", style="yellow")
-        page_results, from_set = fromset.pages(lines, pdf_path, numbers, s.dpi, ed)
-        for p in page_results:
-            done(p, False)
-        on_event("message", text="Lines from the set " + lines.name + ": " +
-                 ", ".join(f"{n} {k}" for k, n in from_set.most_common()) + " (no OCR)", style=None)
-    elif saved:
+    if saved:
         try:
             page_results = saved_pages(pdf_path, numbers, settings, done)
         except ValueError as e:
@@ -260,7 +241,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
 
     t0 = time.perf_counter()
     scan = document_type(kinds).kind == "scan"  # an exported PDF's gaps are the ones typed
-    # checked lines (a set's, corrected ones) keep the book's gaps and marks, each by itself: joined.py, text.py
+    # checked lines (corrected ones) keep the book's gaps and marks, each by itself: joined.py, text.py
     split, halves = book.fix_words(page_results, s.split_joined and scan and language_on.split_joined,
                                    s.half_spaces and language_on.half_spaces)
     timings["joined"] = time.perf_counter() - t0  # and the half-spaces, a few milliseconds
@@ -275,7 +256,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     t0 = time.perf_counter()
     digit_style = language_on.digits if s.digits == "auto" else s.digits
     built = book.build(page_results, drop=s.drop_lines, min_line_conf=s.min_line_conf,
-                       paired_quotes=ed.get("quotes") == "paired", digit_style=digit_style, chunk_pages=s.chunk_pages)
+                       digit_style=digit_style, chunk_pages=s.chunk_pages)
     paras, sections, book_notes = built.paragraphs, built.sections, built.notes
     write_text(work, paras, book_notes)
 
@@ -285,7 +266,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     elif not s.no_cover and not saved:
         cover_img = pdf.largest_image(pdf.open_book(pdf_path), 0)
 
-    found = {"lines_found_by": f"set {lines.name}", "read_by": f"set {lines.name}"} if lines else describe(settings)
+    found = describe(settings)
     engine = {"rtlbook": __version__, "document": document_type(kinds).kind, **found}
     fonts_dir = Path(os.environ.get("RTLBOOK_FONTS", "/opt/fonts"))
     meta = epub.BookMeta(
@@ -335,7 +316,6 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
         "notes": len(book_notes),
         "notes_with_a_mark": sum(n.referenced for n in book_notes),
         "half_spaces_made": halves,
-        "lines_from_set": dict(from_set) if lines else None,
         "corrections": corrected,
         "script": {"expected": scripts.expected, "found": scripts.found, "pages": scripts.seen} if check_script else None,
         "warning": confidence_message(mean_conf),

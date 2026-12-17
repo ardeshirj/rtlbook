@@ -140,8 +140,7 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   gaps of 0.3 line heights. A line found there is at least 0.5 line heights high (a speck found alone is none: the next
   mode is tried) and wider than high (not a scan's edge). Pieces of one row are joined into one line; the column split
   comes after (a lost couplet's halves found apart as its neighbours'). Both routes, a scan's lines for the reader and
-  an exported PDF's whole pages, and the line set cutter (`rtlbook lines`, `finders.raw_lines`, before its own split at
-  gaps). A cost of 0.01–0.02 s a page, and the reading of the lines found. Charand-o Parand (1962), pages 5–141 against
+  an exported PDF's whole pages (and, until 0.22.0, the line set cutter, §4.11). A cost of 0.01–0.02 s a page, and the reading of the lines found. Charand-o Parand (1962), pages 5–141 against
   Wikisource's proofread text: runs of 4 words or more missing 26 → 8 (225 → 37 words; 6 of the 8 are words joined or
   split, not lost), letters wrong 2.41% → 1.81%. The regression books, every change looked at: 262 lines found again in
   all nine (Bustan 175, its couplets' halves; Golestan its heads, headings and couplets; Buried Alive a chapter's last
@@ -360,8 +359,7 @@ Section:   title, paragraphs[]  → one XHTML file in the EPUB
   U+0654), never U+06C0, for OCR and checked text alike. ParisaOCR writes U+06C0 and checked or Wikisource text the
   other, so a book built from a set mixed the two (Three Drops 1962: 241 and 238). Fonts drawn with HarfBuzz
   (Parastoo, Noto Naskh and Noto Sans Arabic, FreeSerif) show the two the same, but some have no U+06C0 at all
-  (DejaVu Sans): heh and a combining hamza are in every Arabic font. It is also the training rules' form
-  (TRAINING-DATA.md, rule 3); a readers' comparison uses it too.
+  (DejaVu Sans): heh and a combining hamza are in every Arabic font. A readers' comparison uses it too.
 - **« repeated at every line's start** (2026-12-02, `text.drop_repeated_quotes`, OCR and checked text): old type sets
   « at the start of each line of verse or a long quotation and closes it once. Inside a paragraph, a line's « is
   dropped when the line before also started with «, that quotation is still open at its end, and it doesn't end a
@@ -374,7 +372,7 @@ Section:   title, paragraphs[]  → one XHTML file in the EPUB
 - **Marks against their words** (2026-10-19, `text.close_marks`): no space before `. ؛ : ؟ ! »`, none after `«`,
   within a line and across a line break. Old type often sets a gap before a mark, and OCR (and readers) copy it; in an
   EPUB it reads as a stray space, and a reading system can break the line there, leaving the mark alone at the start
-  of the next. The training rules type it the same way (TRAINING-DATA.md, rule 3, version 3).
+  of the next.
 - **Joined words** (Farsi scans, `joined.py`; `--no-split-joined` turns it off): in old type the gap after a letter
   that never joins the next (ا د ذ ر ز ژ و) can be a hair wide, and Tesseract reads two words as one. A word no word
   list knows is split, only after such a letter, into the fewest known pieces: three letters or more from the
@@ -456,15 +454,14 @@ The package says how the book was made (2026-10-16), the same facts as `report.j
 `rtlbook:` prefix: `rtlbook:version`, `rtlbook:document` (scan or exported), `rtlbook:lines-found-by` and
 `rtlbook:read-by`, readers' names with their versions. A copy that comes back to its maker, separated from its
 records, still tells which engine and readers made it. Reading apps don't show these; epubcheck accepts them.
-Every paragraph and heading has an id (2026-10-21), its first line's: for a book from checked lines (`--lines`) the
-set's line id (`p057-17`; a title an edition supplies, `p057-17-title`), else its page and its line on that page
-(`p057-03`). The same lines give the same ids on every rebuild, so a link, a reported mistake or a narration's
+Every paragraph and heading has an id (2026-10-21), its first line's page and its line on that page (`p057-03`;
+until 0.22.0 a book from checked lines took the set's line id, §4.11). The same lines give the same ids on every rebuild, so a link, a reported mistake or a narration's
 timings can point at a paragraph and still find it after the text is corrected.
 Footnotes (2026-12-03): a note's mark in the text is `<a epub:type="noteref" role="doc-noteref">`, its number raised,
 linking to the note, an `<aside epub:type="footnote" role="doc-footnote">` among its chapter's notes at the chapter's
 end, which links back (`doc-backlink`); reading systems built on Readium show the note on the mark. A note whose mark
 wasn't found stays with the chapter its page starts in, without a link. Golestan (1937): 1,078 notes, 864 linked
-both ways; epubcheck valid. A book from checked lines (`--lines`) gets them the same way.
+both ways; epubcheck valid.
 Couplets (2026-12-11): a poem is `<div class="poem">` (the paragraph's id), each couplet `<p class="b">` with its
 half-lines `<span class="m1">` and `<span class="m2">`, Ganjoor's names, a space between them. On a wide screen a CSS
 grid sets one couplet to a line: two columns as wide as the poem's longest half-line (`fit-content(48%)`), 3em apart,
@@ -635,37 +632,29 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
 
 ---
 
-### 4.11 Building from a checked set — built
-- **`convert --lines SET`** (`fromset.py`) builds a book from a checked set of lines (docs/TRAINING-DATA.md) instead
-  of OCR: each line keeps its box on the page and takes the set's text: a checked line's `.gt.txt`, else the text two
-  independent readings agreed on (`.agreed.txt`), else an unsure line's best guess; skipped lines are left out, and a
-  line nobody decided keeps its OCR. A frozen version's manifest, beside `lines.json` as `manifest.json`, has the last
-  word on each status (it holds what freezing decided, such as a line skipped by agreement). Everything after reading
-  runs as for OCR (reading order, page numbers and running titles, paragraphs, chapters, half-spaces), except the
-  joined-word split: checked text keeps the book's gaps. `report.json` counts the lines by source
-  (`lines_from_set`), and the engine block names the set. A 153-page book (1932 letterpress) builds in about 4 s.
-- **An edition** (`--edition FILE`, JSON, with `--lines`) says what the lines can't: which lines start chapters
-  (`chapters`: line ids; a title set in body type isn't found by layout, and a contents page's numbers are cut off as
-  page numbers before it's read), which lines to leave out (`drop`: ids or patterns, such as the printed title and
-  contents pages), the title and author, and editorial changes to the text (`replace`: regex patterns and what each
-  becomes, applied to each line, such as an old typesetting of dialogue shown the way books set it today; 2026-10-19).
-  A line marked as a chapter start becomes a heading as it is; a chapter can also bring its title (`title`), a heading
-  just before its line, where the printed title isn't a usable line (cut in two, or never cut). `"quotes": "paired"`
-  keeps only quotes that open and close in one paragraph, for old typesetting that repeats « at the start of every
-  line of a long quotation. The set keeps the text as printed: an edition only changes the book.
-- **Checked text is trusted** (2026-10-19; line by line since 2026-12-16, `Line.checked`): with `--lines`, the fixes for what OCR misreads are off (a » with no «
-  before it in its paragraph is a real one, not a comma read wrong; no mirrored parentheses to turn), and a dialogue
-  line starts a paragraph only after a sentence's end or a colon, so a turn opened mid-sentence at a line break stays
-  in it. Unsure lines' text goes into the book (their print, where a crop held two lines or cut one).
+### 4.11 A person's corrections — built
+- **The set route, dropped** (`rtlbook lines` 2026-10-12, `convert --lines` 2026-10-17; removed in 0.22.0): `rtlbook lines` cut a book's
+  pages into line images with their OCR, a person checked each line (a training set's format, its test lines kept
+  apart for measuring), and `convert --lines SET` built the book from the checked lines instead of OCR, each keeping
+  its box on the page, with an edition file (`--edition`: chapter lines, lines dropped, text replaced, the title and
+  author, `"quotes": "paired"`). A 153-page 1932 letterpress built in about 4 s; the 1932 book's test lines were the
+  scorecard's (§4.10). Dropped because checking every line didn't scale, and no reader is trained any more: a
+  proofread text of the same printing, compared with the engine's output, and a corrections file for the lines that
+  differ replaced it (FarsiEPUB's pipeline). What it left the engine: checked text is trusted line by line (below),
+  the heading mark (`Line.heading`), and the box-matching rule corrections use (MATCH). `Line.id` stays in every
+  page, always empty, so saved and cached pages keep their shape.
+- **Checked text is trusted** (2026-10-19; line by line since 2026-12-16, `Line.checked`): the fixes for what OCR
+  misreads are off for a checked line (a » with no « before it in its paragraph is a real one, not a comma read
+  wrong; no mirrored parentheses to turn), and a dialogue line starts a paragraph only after a sentence's end or a
+  colon, so a turn opened mid-sentence at a line break stays in it.
 - **A person's corrections** (2026-12-16, `convert --corrections FILE`, `corrections.py`): a JSON list of `{page,
   bbox, text, was}`, the PDF's page and the line's box as in `work/pages`. Each entry replaces the text of the one
-  line whose box it matches (intersection over union of 0.5 or more, the rule a set's checked lines are carried over
-  by); empty text leaves the line out. The file is refused whole, every problem named by page and box, when an entry
+  line whose box it matches (intersection over union of 0.5 or more, the rule a set's checked lines were carried
+  over by); empty text leaves the line out. The file is refused whole, every problem named by page and box, when an entry
   matches no line or more than one, when two entries match one line, or when its page isn't among those converted:
   a correction that silently did nothing would leave the error in a published book. `was`, the reading that was
   corrected, is optional: a line read differently now (another engine version) is still corrected, and counted.
-  `"heading": true` (optional; not with empty text, which is refused) makes the line a heading, as an edition's
-  chapter line is with `--lines` (`Line.heading`): a paragraph of its own that starts a section and is never taken
+  `"heading": true` (optional; not with empty text, which is refused) makes the line a heading (`Line.heading`): a paragraph of its own that starts a section and is never taken
   for a running head; its text may be the engine's own. It is how a story's title in ordinary type becomes a chapter:
   layout doesn't find it, and it joined the paragraph beside it (§4.4).
   `"add": true` (2026-12-16; first ruled out, then needed: a story's title alone on a page where the layout found
@@ -677,11 +666,11 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   is no line. They are applied after the page cache and before anything is made of the
   lines (layout, running heads, notes, paragraphs), so `work/pages` stays the engine's reading and a run with another
   file needs no OCR. A corrected line has no confidence (it is sure: no rule that drops junk read with little
-  confidence takes it) and is checked text, exactly as a set's line: `Line.checked`, which is what turns the
-  joined-word split and the OCR punctuation fixes off, line by line (whole-book switches for `--lines` before), so
+  confidence takes it) and is checked text: `Line.checked`, which is what turns the
+  joined-word split and the OCR punctuation fixes off, line by line, so
   the uncorrected lines beside it are repaired as ever; within a paragraph a checked line's « » and parentheses are
-  counted and never changed. The steps a set's line gets still run (letters, half-spaces, marks closed up, digits).
-  Not with `--lines`. `report.json` has the file's SHA-256, the entries applied, those whose line read differently
+  counted and never changed. The steps every line gets still run (letters, half-spaces, marks closed up, digits).
+  `report.json` has the file's SHA-256, the entries applied, those whose line read differently
   from `was`, the lines dropped, the headings made and the lines added (`corrections`). The regression, the snapshot tests and the readers' comparison never take
   a corrections file: baselines and release records are the engine's own output, and a test holds it.
 - **Covers:** a cover is the page's largest image, or, when that covers less than most of the area all its images
@@ -693,12 +682,12 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
 ## 5. CLI
 
 Runs in Docker through the `./rtlbook` wrapper, which only shares the repository folder with the container:
-`inspect`, `convert`, `append` (a page after a finished EPUB's text, §4.9), `eval` (accuracy against a checked text), `lines` (training lines, docs/TRAINING-DATA.md),
+`inspect`, `convert`, `append` (a page after a finished EPUB's text, §4.9), `eval` (accuracy against a checked text),
 `regress` (the engine against its last output, and readers compared on its books, §4.10), `releases` (their
-numbers as one page). Options: the README.
+numbers as one page). Options: docs/USAGE.md.
 
-A thin CLI (2026-12-15): `rtlbook convert`'s sequence (pages and their kinds, the script check, OCR or a set's lines
-or saved pages, a person's corrections, `book.py`'s steps, title and author, the EPUB, epubcheck, report.json) is
+A thin CLI (2026-12-15): `rtlbook convert`'s sequence (pages and their kinds, the script check, OCR or
+saved pages, a person's corrections, `book.py`'s steps, title and author, the EPUB, epubcheck, report.json) is
 `conversion.run(Settings, on_event)`, which returns the report; the command only parses and checks its options, shows
 the events and prints. `rtlbook regress` is likewise `regress.run(Options, say)`. What an OCR language turns on
 (Persian digits, half-spaces, joined words, the EPUB's language) is `conversion.language`. A pure refactor: before and
@@ -716,7 +705,7 @@ check OCR ground truth against scans: far quicker and more reliable than correct
 Tesseract, ParisaOCR's model exported by `parisaocr_onnx.py`, epubcheck, fonts, word lists; `Dockerfile.readers` the
 other readers compared), `src/rtlbook/` (one module a stage: `doctype`, `pdf`, `preprocess`, `ocr`, `finders`, `readers`,
 `pipeline`, `conversion`, `layout`, `text`, `punctuation`, `joined`, `halfspace`, `furniture`, `verse`, `notes`, `headings`,
-`frontmatter`, `book`, `epub`, `validate`; `evaluate`, `bench`, `regress`; `lines`, `fromset`, `corrections`, `suggest`; `bidi/`
+`frontmatter`, `book`, `epub`, `validate`; `evaluate`, `bench`, `regress`; `corrections`; `bidi/`
 Kraken's bidi algorithm), `tests/` (`tests/data/`: public-domain ground truth), `bench/` (the
 regression's books, baselines and saved pages, the release records, the readers' records and charts), `docs/`, and the git-ignored `input/` and `output/`.
 

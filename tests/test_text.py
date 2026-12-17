@@ -88,7 +88,7 @@ def test_latin_comma_between_persian_words_is_a_persian_comma():
     assert fix_misread_commas("انگار تو کوچه,", fix) == "انگار تو کوچه،"  # at a line's end, the sentence goes on
     assert fix_misread_commas("هزار و ۱,۰۰۰ تومان", fix) == "هزار و ۱,۰۰۰ تومان"  # a number's comma stays
     assert fix_misread_commas("Hello, world و سلام", fix) == "Hello, world و سلام"  # Latin text keeps its own
-    assert fix_misread_commas("تو کوچه, چه", CommaFix()) == "تو کوچه, چه"  # off for checked text (--lines)
+    assert fix_misread_commas("تو کوچه, چه", CommaFix()) == "تو کوچه, چه"  # off for checked text (--corrections)
 
 
 def test_no_gap_between_a_mark_and_its_word():
@@ -225,18 +225,6 @@ def test_private_use_marks_dont_hide_a_sentence_end():
     pages = [page(1, *body, line("«بیا اینجا.»\ue001", 600), line("«نه.»", 700))]
     texts = [p.text for p in build_paragraphs(pages, ocr_fixes=False)]
     assert "«نه.»" in texts
-
-
-def test_quotes_only_where_they_pair():
-    from rtlbook.text import pair_quotes
-
-    # an old style: « again at the start of each line of a long quotation, which closes or never does
-    p = Paragraph(["«گفت که فردا", " ", 3, "«می آید و «کتاب» را", " ", "«می آورد"])
-    pair_quotes(p)
-    assert p.text == "گفت که فردا می آید و «کتاب» را می آورد" and 3 in p.segments
-    p = Paragraph(["او گفت: «بیا» و رفت» و نشست."])
-    pair_quotes(p)
-    assert p.text == "او گفت: «بیا» و رفت و نشست."
 
 
 def test_checked_text_starts_a_dialogue_turn_only_after_a_sentence():

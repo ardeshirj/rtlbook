@@ -15,7 +15,7 @@ from pathlib import Path
 
 from rtlbook.chars import ZWNJ
 from rtlbook.model import Page
-from rtlbook.suggest import normalize
+from rtlbook.chars import normalize
 
 NONJOIN = frozenset("اآأإدذرزژوؤةء")
 SHORT = frozenset("و از در بر با تا را هر دو سه چه که به او تو ما من یک نه هم پس چو اگر".split())
@@ -105,7 +105,7 @@ def load(book_words: list[str], words_dir: Path = WORDS_DIR) -> Splitter | None:
 
 def split_pages(pages: list[Page], words_dir: Path = WORDS_DIR) -> int | None:
     """Split joined words in the pages' lines, the book's words taken from the pages themselves: how many were split;
-    None without the word lists. Checked lines (a set's, corrected ones: Line.checked) keep the book's gaps: None too
+    None without the word lists. Checked lines (corrected ones: Line.checked) keep the book's gaps: None too
     when every line is one."""
     if all(ln.checked for p in pages for ln in p.lines):
         return None

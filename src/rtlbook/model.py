@@ -11,9 +11,10 @@ class Line:
     text: str
     bbox: tuple[int, int, int, int]  # (x0, y0, x1, y1) in pixels of the rendered page, origin top-left
     conf: float | None = None
-    heading: bool = False  # a chapter heading, said so by an edition (convert --edition); else found by layout
-    id: str | None = None  # the line's id in a training set (p057-17), for a book from checked lines
-    checked: bool = False  # its text is a person's (a set's line, a corrected one): the steps that repair what OCR
+    heading: bool = False  # a chapter heading, said so by a correction ("heading": true); else found by layout
+    id: str | None = None  # a set's line id until 0.22.0 (convert --lines, removed): always None now, kept so the
+                           # saved and cached pages keep their shape (every line has "id": null)
+    checked: bool = False  # its text is a person's (a corrected line): the steps that repair what OCR
                            # misreads leave it alone (joined words, punctuation). Never saved with a page: a cached
                            # or saved page is the engine's reading
 
@@ -67,7 +68,7 @@ class Paragraph:
     sparse: bool = False  # from a title/credits/contents page
     verse: bool = False  # every line kept on its own (verse): the EPUB sets it apart
     poem: bool = False  # couplets: "\n" between couplets, "\t" between a couplet's two half-lines
-    id: str = ""  # its first line's: a set's line id, else page and line on it (p057-03); the EPUB's id for it
+    id: str = ""  # its first line's page and place on it (p057-03): the EPUB's id for it
 
     @property
     def conf(self) -> float | None:

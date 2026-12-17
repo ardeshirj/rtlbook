@@ -118,7 +118,7 @@ def running_headers(pages: list[Page], min_share: float = 0.2) -> set[str]:
     """Keys of lines repeated in the top/bottom zone of many pages (site banners, book titles), or regularly on a
     stretch of them: a story's title over every other page of that story, in a collection of stories, is on far fewer
     than min_share of the book's pages; on two pages, for a short story, when it is a chapter's title. A heading (a
-    chapter's title, said so by an edition) isn't counted itself."""
+    chapter's title, said so by a correction) isn't counted itself."""
     seen: dict[str, set[int]] = {}
     titles = {_margin_key(ln.text) for p in pages for ln in p.lines if ln.heading}
     for p in pages:
@@ -156,7 +156,7 @@ def section_heads(pages: list[Page], line_h: float) -> set[str]:
 def is_furniture(ln: Line, page: Page, outer: list[Line], headers: set[str], heads: set[str], line_h: float) -> bool:
     """A line to leave out of the text: in the top or bottom zone, a running header (running_headers) or read as junk;
     or there or at the page's very top or bottom (`outer`, _outermost), a section's running head (section_heads), unless
-    in big type (a chapter's title, the same words as its head). A heading (said so by an edition) never is."""
+    in big type (a chapter's title, the same words as its head). A heading (said so by a correction) never is."""
     if ln.heading:
         return False
     key = _margin_key(ln.text)

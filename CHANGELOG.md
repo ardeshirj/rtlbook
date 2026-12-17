@@ -36,6 +36,12 @@ When the version changes is at the end, under "Versions and releases"; how to re
 - **Hezar's and WeightedAI's readers are gone** from the readers image (`make readers`, 2.63 GB → 1.38 GB), with
   the PyTorch only they needed: far behind the others (13% and 37% letters wrong on the scorecard's lines). The
   readers compared are ParisaOCR, Tesseract, Ketab OCR and Bina.
+- **Removed: `rtlbook lines`, `convert --lines SET` and `convert --edition FILE`** (the set route: cutting a book
+  into line images for a person to check, and building a book from the checked lines with an edition file), with
+  `docs/TRAINING-DATA.md` and the word suggestions they used. Checking every line didn't scale and no reader is
+  trained any more: a proofread text compared with the engine's output, and `convert --corrections FILE` for the
+  lines that differ, replace it (DESIGN.md §4.11). Corrections keep what they shared with it: checked lines trusted
+  line by line, the heading mark, the box-matching rule. `report.json` no longer has `lines_from_set`.
 - **The scorecard is retired** (`rtlbook bench`, `make bench SET=`, `bench/results.jsonl`, `bench/charts/`): readers
   on 109 checked lines of a 1932 printing, kept outside the repository, replaced by the comparison on the
   regression's books above. Its figures that explain a decision are in DESIGN.md §4.5 and §4.10; git keeps the rest.

@@ -12,7 +12,7 @@ import re
 
 from rtlbook.chars import ZWNJ
 from rtlbook.model import Page
-from rtlbook.suggest import normalize
+from rtlbook.chars import normalize
 
 PLURAL = frozenset("ها های هایی هایم هایت هایش هایمان هایتان هایشان".split())
 COMPARATIVE = frozenset("تر ترین تری".split())

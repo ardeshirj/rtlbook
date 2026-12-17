@@ -33,8 +33,7 @@ Useful `convert` options:
 | `--no-split-joined` | Keep words run together as read (scans only; see below) |
 | `--cover IMAGE` | The cover, a PNG or JPEG (default: the largest image on page 1) |
 | `--no-cover` | No cover image |
-| `--lines SET` | Build from a set of lines a person checked (`rtlbook lines`' format, TRAINING-DATA.md) instead of OCR |
-| `--corrections FILE` | A person's corrections of lines the engine read (see below); not with `--lines` |
+| `--corrections FILE` | A person's corrections of lines the engine read (see below) |
 | `--no-half-spaces` | Keep the spaces before endings and after prefixes as read (see below) |
 | `-o PATH` | Output EPUB (default `output/<pdf name>.epub`) |
 | `--work DIR` | Work/cache folder (default `output/<name>.rtlbook/`). Re-runs reuse per-page OCR results |

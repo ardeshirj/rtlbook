@@ -5,7 +5,7 @@ footnotes' test (bench.py) run the same ones.
    its text (notes.find_notes);
 2. fix_words: words run together split (joined.py, scans only, never in a checked line), half-spaces (halfspace.py);
 3. build: note marks found in the text (notes.mark_refs, after the words are fixed: they need digits), paragraphs and
-   headings (text.build_paragraphs), quotes paired (an edition's choice), digits, sections.
+   headings (text.build_paragraphs), digits, sections.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ import re
 from dataclasses import dataclass
 
 from rtlbook import halfspace, joined, layout, notes, text
-from rtlbook.punctuation import pair_quotes
 from rtlbook.model import Page, Paragraph, Section
 from rtlbook.pipeline import split_sections
 
@@ -43,17 +42,14 @@ class Book:
 
 
 def build(pages: list[Page], *, drop: str | None = None, min_line_conf: float = 0.0, ocr_fixes: bool = True,
-          paired_quotes: bool = False, digit_style: str = "keep", chunk_pages: int = 20) -> Book:
-    """The book's paragraphs, sections and notes. Checked lines (Line.checked: a set's, corrected ones) have no OCR
+          digit_style: str = "keep", chunk_pages: int = 20) -> Book:
+    """The book's paragraphs, sections and notes. Checked lines (Line.checked: corrected ones) have no OCR
     misreads to fix; ocr_fixes off takes every line so; digit_style: "fa" or "keep" (text.apply_digits)."""
     book_notes = notes.mark_refs(pages)  # note marks in the text, after the words are fixed (they need digits)
     paras = text.build_paragraphs(pages, re.compile(drop) if drop else None, min_line_conf, ocr_fixes=ocr_fixes)
     kept = {ord(c) - notes.NOTEREF for p in paras for c in p.text if notes.is_ref(c)}
     for k, n in enumerate(book_notes):  # a mark on a line left out (a lone number read as a line of its own)
         n.referenced = n.referenced and k in kept
-    if paired_quotes:
-        for p in paras:
-            pair_quotes(p)
     text.apply_digits(paras, digit_style)
     for n in book_notes if digit_style == "fa" else ():
         n.text = text.persian_digits(n.text)

@@ -129,9 +129,7 @@ def convert(
     scan_reader: Annotated[str, typer.Option(help="With --reader auto, the line reader for a scan's lines: parisaocr (fewer letters wrong) or tesseract (five times faster)")] = "parisaocr",
     finder: Annotated[str, typer.Option(help="What finds the lines a line reader reads: tesseract (its layout analysis); not used when Tesseract reads whole pages")] = "tesseract",
     split_joined: Annotated[bool, typer.Option(help="Split words run together after a letter that never joins the next (Farsi scans; the image's word lists)")] = True,
-    lines: Annotated[Optional[Path], typer.Option("--lines", help="Build from a checked set of lines (rtlbook lines' format, docs/TRAINING-DATA.md) instead of OCR: its text, each line in its place on the page")] = None,
-    edition: Annotated[Optional[Path], typer.Option(help="With --lines: a JSON file naming the lines that start chapters (chapters: [{line: id}], or [{line: id, title: text}] for a heading before the line) and lines to leave out (drop: ids or patterns), editorial changes to the text (replace: [{pattern: regex, with: text}]; quotes: paired keeps only quotes that open and close in one paragraph), and the book's title and author")] = None,
-    corrections: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="A person's corrections of lines the engine read: a JSON list of {page, bbox, text, was}, the PDF's page and the line's box as in the work folder's pages/NNNN.json; each replaces its line's text (empty text drops the line; heading: true makes it a heading that starts a section; add: true puts a line where none was found) and the line is then taken as checked, like a set's; an entry matching no line stops the run; not with --lines")] = None,
+    corrections: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="A person's corrections of lines the engine read: a JSON list of {page, bbox, text, was}, the PDF's page and the line's box as in the work folder's pages/NNNN.json; each replaces its line's text (empty text drops the line; heading: true makes it a heading that starts a section; add: true puts a line where none was found) and the line is then taken as checked, like a set's; an entry matching no line stops the run")] = None,
     half_spaces: Annotated[bool, typer.Option(help="Make the space before an ending (the plural -ha, -tar) or after a prefix (mi-, bi-) a half-space, as Farsi is spelled today")] = True,
     back_matter: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="A page added after the text (an XHTML document, or what goes in its body), in the table of contents under its first heading; its name (letters, digits, - and _) names its file (rtlbook append adds one to a finished book)")] = None,
     back_matter_css: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="With --back-matter: its CSS, linked from that page only")] = None,
@@ -163,7 +161,7 @@ def convert(
         pdf_path, output, work, title=title, author=author, lang=lang, pages=pages, dpi=dpi, psm=psm,
         binarize=binarize, crop=crop, jobs=jobs, cover=cover, no_cover=no_cover, drop_lines=drop_lines, digits=digits,
         embed_font=embed_font, min_line_conf=min_line_conf, chunk_pages=chunk_pages, check_script=check_script,
-        reader=reader, scan_reader=scan_reader, finder=finder, split_joined=split_joined, lines=lines, edition=edition,
+        reader=reader, scan_reader=scan_reader, finder=finder, split_joined=split_joined,
         half_spaces=half_spaces, back_page=back_page, corrections=corrections)
     prog: Progress | None = None  # the OCR's bar, from its first page to its last
 
@@ -347,30 +345,3 @@ def releases(
     compared = rg.reader_records(readers)
     out.write_text(page.page(found, compared), encoding="utf-8")
     console.print(f"{len(found)} releases" + (f" and {len(compared)} readers" if compared else "") + f" in {out}")
-
-
-@app.command()
-def lines(
-    pdf_path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help=INPUT_HELP)],
-    pages: Annotated[str, typer.Option(help="Pages to cut into lines, e.g. 12,20-24")],
-    split: Annotated[str, typer.Option(help="train or test: test pages never go into training")],
-    out: Annotated[Path, typer.Option(help="The set's folder: lines.json and the line images go here")],
-    common: Annotated[Path, typer.Option(exists=True, dir_okay=False, help="Word list of common words, one per line")],
-    more: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="A larger word list")] = None,
-    book: Annotated[Optional[Path], typer.Option(exists=True, file_okay=False, help="The book's convert work folder, for word counts")] = None,
-    prefill: Annotated[Optional[str], typer.Option(help="Checked text per page to start from, e.g. 'gt/p{n}.txt'")] = None,
-    dpi: int = 300,
-    lang: str = "fas",
-    psm: int = 4,
-    source: Annotated[Optional[str], typer.Option(help="The edition, e.g. 'first printing, Tehran 1932' (kept once set)")] = None,
-    public_domain: Annotated[Optional[str], typer.Option(help="yes or no: whether the source edition is public domain everywhere (kept once set)")] = None,
-) -> None:
-    """Cut pages into training lines for checking (docs/TRAINING-DATA.md): lines.json and an image per line."""
-    from rtlbook import lines as training_lines
-
-    if split not in ("train", "test") or public_domain not in (None, "yes", "no"):
-        console.print("[red]--split is train or test, --public-domain yes or no[/]")
-        raise typer.Exit(2)
-    n = training_lines.prepare(pdf_path, pages, split, out, common, more, book, prefill, dpi, lang, psm, source,
-                               None if public_domain is None else public_domain == "yes")
-    console.print(f"{n} lines in {out / 'lines.json'}")

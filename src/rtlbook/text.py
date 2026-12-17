@@ -15,10 +15,10 @@ from rtlbook.furniture import (BIG_TYPE, _outermost, is_furniture, running_heade
                                usual_edges)
 from rtlbook.headings import match_heading, numbered_title
 from rtlbook.model import Line, Page, Paragraph, usual_line_height
-# The punctuation fixes, here too for callers that import them from text (pair_quotes is only re-exported)
+# The punctuation fixes, here too for callers that import them from text
 from rtlbook.punctuation import (CommaFix, close_marks, close_marks_across_lines, detect_comma_misreads,  # noqa: F401
                                  drop_repeated_quotes, fix_misread_commas, fix_mirrored_parens,
-                                 fix_unopened_guillemets, pair_quotes)
+                                 fix_unopened_guillemets)
 from rtlbook.verse import _page_edges, _same_row, _set_apart, couplet_roles
 
 _LETTER_MAP = str.maketrans({
@@ -26,7 +26,7 @@ _LETTER_MAP = str.maketrans({
     "ى": "ی",  # alef maksura -> Persian yeh
     "ك": "ک",  # Arabic kaf -> keheh
     "ـ": None,  # tatweel
-    "ۀ": "هٔ",  # the ezafe after heh: heh + hamza above, as typed (TRAINING-DATA.md, rule 3) and in every font
+    "ۀ": "هٔ",  # the ezafe after heh: heh + hamza above, as typed and in every font
 })
 _HEH_ZWNJ_HAMZA = re.compile("ه\u200c+\u0654")
 
@@ -154,8 +154,8 @@ def build_paragraphs(
     Headings: "فصل" + ordinal, a short line in large type, or a short numbered title ("۲ـ غلام")
     with space above it. A large-type title that wraps stays one heading.
 
-    The fixes for what OCR misreads (a comma read as » or ء, mirrored parentheses) leave checked lines alone (a set's
-    with convert --lines, corrected ones with --corrections: Line.checked), where a » with no « before it is a real
+    The fixes for what OCR misreads (a comma read as » or ء, mirrored parentheses) leave checked lines alone (corrected
+    ones, with --corrections: Line.checked), where a » with no « before it is a real
     one. Their marks can be trusted too, so such a dialogue line starts a paragraph only after a sentence's end or a
     colon (a turn opened mid-sentence, at a line break, stays). ocr_fixes off: every line is taken as checked.
 

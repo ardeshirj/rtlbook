@@ -48,37 +48,15 @@ def _convert(tmp_path, name, **options):
     return report, (work / "paragraphs.txt").read_text("utf-8"), epub
 
 
-def _set(tmp_path, text):
-    """A checked set of one line, with its (blank) PDF."""
-    import pypdfium2 as pdfium
-
-    doc = pdfium.PdfDocument.new()
-    doc.new_page(480, 720)  # points: 2000 x 3000 px at 300 dpi
-    doc.save(str(tmp_path / "set.pdf"))
-    folder = tmp_path / "set-v1"
-    folder.mkdir()
-    (folder / "lines.json").write_text(json.dumps({"book": "set.pdf", "lines": [
-        {"id": "p001-01", "page": 1, "split": "train", "box": BOX, "ocr": "چیزی"}]}, ensure_ascii=False), "utf-8")
-    (folder / "review.json").write_text(json.dumps({"p001-01": {"status": "done", "text": text}},
-                                                   ensure_ascii=False), "utf-8")
-    (folder / "p001-01.gt.txt").write_text(text + "\n", "utf-8")
-    return tmp_path / "set.pdf", folder
-
-
-def test_a_corrected_line_is_set_as_a_sets_line_beside_lines_still_repaired(tmp_path):
-    """The same text, with everything the OCR repairs would change in it, as a correction and as a set's checked
-    line: it reaches the EPUB the same way (the steps a set's line gets, no others), while the uncorrected lines
-    around it are repaired as ever."""
+def test_a_corrected_line_keeps_its_text_beside_lines_still_repaired(tmp_path):
+    """A corrected line, with everything the OCR repairs would change in it, reaches the EPUB as the person wrote it
+    (only the steps every checked line gets), while the uncorrected lines around it are repaired as ever."""
     checked = "او رفت وآفتاب را ندید, شب» شد که آن‌را"  # a person's text: its joined word, Latin comma and » are the book's
-    pdf, folder = _set(tmp_path, checked)
-    _, from_set, set_epub = _convert(tmp_path, "set", source=pdf, lines=folder, no_cover=True)
-    as_set = from_set.strip()
-    assert "وآفتاب" in as_set and "»" in as_set and "," in as_set  # a set's line: none of the repairs
-
     scan = _scan(tmp_path / "scan")
     fixes = _file(tmp_path, [{"page": 1, "bbox": BOX, "text": checked}])
     report, text, epub = _convert(tmp_path, "fixed", source=scan, corrections=fixes)
-    assert as_set in text and as_set in epub and as_set in set_epub  # the same text, in both books
+    for kept in ("او رفت وآفتاب را ندید, شب» شد", "وآفتاب"):  # none of the repairs
+        assert kept in text and kept in epub
     assert text.count(REPAIRED) == 2 and epub.count(REPAIRED) == 2  # the misread lines beside it, repaired
     assert MISREAD not in text and "رادیدم" not in text
     assert report["corrections"] == {"sha256": hashlib.sha256(fixes.read_bytes()).hexdigest(), "applied": 1,
@@ -89,7 +67,7 @@ def test_a_corrected_line_is_set_as_a_sets_line_beside_lines_still_repaired(tmp_
     plain, text, _ = _convert(tmp_path, "plain", source=read)
     assert plain["corrections"] is None and plain["joined_words_split"] == 4  # on both pages
     assert plain["stage_seconds_per_page"]["pages_timed"] == 0  # read from saved pages: no step timed
-    assert as_set not in text and "وآفتاب" not in text and "شب، شد" in text and text.count(REPAIRED) == 2
+    assert "وآفتاب" not in text and "شب، شد" in text and text.count(REPAIRED) == 2
 
 
 def test_a_line_dropped_and_a_reading_that_changed_since(tmp_path):
@@ -136,7 +114,7 @@ def test_an_entry_matching_no_line_stops_the_conversion(tmp_path):
     assert e.value.code == 2 and not (tmp_path / "b.epub").exists()
 
 
-def test_a_file_of_another_shape_and_a_set_with_corrections_are_refused_before_the_ocr(tmp_path):
+def test_a_file_of_another_shape_is_refused_before_the_ocr(tmp_path):
     scan = _scan(tmp_path / "scan")
     for bad in ({"page": 1}, [{"page": 1, "bbox": [1, 2, 3], "text": "x"}], [{"page": "1", "bbox": [1, 2, 3, 4], "text": "x"}],
                 [{"page": 1, "bbox": [1, 2, 3, 4], "text": "x", "wsa": "y"}], [{"page": 1, "bbox": [1, 2, 3, 4]}],
@@ -151,10 +129,6 @@ def test_a_file_of_another_shape_and_a_set_with_corrections_are_refused_before_t
     with pytest.raises(conversion.ConvertError, match="not JSON"):
         conversion.run(conversion.Settings(scan, tmp_path / "b.epub", tmp_path / "w",
                                            corrections=tmp_path / "corrections.json"))
-    pdf, folder = _set(tmp_path, "خط")
-    with pytest.raises(conversion.ConvertError, match="--lines"):
-        conversion.run(conversion.Settings(pdf, tmp_path / "b.epub", tmp_path / "w", lines=folder,
-                                           corrections=_file(tmp_path, [])))
 
 
 def test_a_corrected_line_is_sure_and_checked():

@@ -2,10 +2,9 @@
 {"page": the PDF's page, "bbox": the line's box as in work/pages/NNNN.json, "text": the right text, "was": the
 engine's reading that was corrected (optional), "heading": true for a line that is a chapter's or a story's title
 (optional)}. Each entry replaces the text of the one line whose box it matches
-(MATCH, the rule a set's checked lines are carried over by); empty text leaves the line out. A corrected line is
-checked text, as a set's line is (model.Line.checked), and has no confidence: it is sure. A heading entry makes
-its line a heading as an edition's chapter line is (model.Line.heading; its text may be the engine's own, `text` the
-same as `was`): a paragraph of its own that starts a section, never taken for a running head.
+(MATCH); empty text leaves the line out. A corrected line is checked text (model.Line.checked) and has no
+confidence: it is sure. A heading entry makes its line a heading (model.Line.heading; its text may be the engine's
+own, `text` the same as `was`): a paragraph of its own that starts a section, never taken for a running head.
 
 "add": true puts a line where the engine found none (a title on a page its layout found nothing on; a heading the
 print doesn't have): a new checked line at the entry's box, taking its place on the page by reading order like any
