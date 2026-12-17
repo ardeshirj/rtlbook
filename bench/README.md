@@ -1,7 +1,7 @@
 # bench/: how rtlbook is measured
 
-What the engine is measured on and what it measured, all in git. How the instruments fit together, and what the
-numbers mean: the README's [How it is measured and checked](../README.md#how-it-is-measured-and-checked).
+What the engine is measured on and what it measured, all in git: the folders, how to read the numbers, then the
+Farsi readers compared on the same book.
 
 | Folder | What it holds | Written by |
 |---|---|---|
@@ -11,6 +11,50 @@ numbers mean: the README's [How it is measured and checked](../README.md#how-it-
 
 The releases' numbers are graphed release by release, a line per book, by `make bench-page`
 (`output/releases.html`, not committed), with the readers after them.
+
+## How to read the numbers
+
+**The numbers.** *Letters wrong* and *words wrong* are the share of a **checked text**'s letters (spaces ignored) and
+words that the engine's output gets wrong; a checked text is one a person has compared with the print. Spelling that
+differs between an old printing and today's (Arabic `ي`/`ك`, digits, half-spaces, vowel marks) counts as equal. Words
+wrong runs far above letters wrong: one wrong letter, or a word joined to its neighbour or split in two, makes the
+whole word wrong. Today (0.21.0): a whole 1963 printing, 118 pages, 0.43% of letters and 8.8% of words wrong; hand-checked
+pages of a 1932 printing, 0.3% of letters; an exported story, 0.5%.
+
+**Four instruments,** each for one question:
+
+| Question | Instrument | Compares |
+|---|---|---|
+| How right is this book? | `rtlbook eval` | One conversion with a checked text of the same pages |
+| Did my change alter any book? | `make regress`, and the snapshot tests | Each book with its **baseline**, its last accepted output (a fingerprint of every paragraph, never the text) |
+| Did a release get worse or slower? | The full regression | The engine with its own last release, book by book |
+| Which reader reads best? | `make compare-readers READERS=parisaocr,tesseract,…` | Readers with each other, on the regression's books with a checked text: the same scan, the same text (below) |
+
+**What runs when:**
+
+| Check | Runs | Reads | Fails on |
+|---|---|---|---|
+| **Tests** (`make test`) | Every push (CI) | Made-up sentences; hand-checked pages | A broken rule, or lower accuracy |
+| **Snapshot tests** (in `make test`) | Every push (CI) | 6 public-domain books, saved OCR | Any changed paragraph, heading, couplet or note |
+| **Regression** (`make regress`) | Before and after an OCR change | The same books from their PDFs, plus local ones | Any change, until a person accepts it |
+| **Full regression** | Every push (CI), and again on a release's tag | Every book with a public scan (*Buried Alive* 1963, *The Blind Owl* 1936, *Stray Dog* 1963, *Three Drops of Blood* 1962) from its PDF, line finding included | More errors in a scored book (a slowdown only reported) |
+
+The full regression reads the books from their scans, so it sees what the saved pages can't: line finding, cutting
+and reading. Each release's numbers are kept in `bench/releases/vX.Y.Z.json` and on its GitHub Release, and `make
+bench-page` graphs them release by release, a line per book (`output/releases.html`, not committed), then the
+readers compared on the same books (`bench/readers/`). Reading them:
+- **Per book, not in total:** the list of books grows, and a total moves when one joins.
+- **Speed and memory only between runs on the same processor:** GitHub's runners vary, and the same book has read
+  at 1.7 and 2.9 seconds a page on two of them. The record names its processor, and a slowdown is reported, never failed.
+- **Scores only against the same checked text:** when a checked text is corrected, the errors counted against it
+  change too; the record keeps the text's SHA-256, and the graph marks where it changed.
+- **Two books are scored so far** (*Buried Alive* 1963, and *Tomorrow*, an exported PDF, by `make regress` only: it has
+  no scan to fetch); the others show that nothing changed, not how right
+  they are. More checked texts are on the [roadmap](../docs/ROADMAP.md).
+
+CI is one pipeline ([Actions → CI](https://github.com/ardeshirj/rtlbook/actions/workflows/ci.yml) draws it): build,
+then the tests beside the full regression, and on a pushed version tag the release, each stage only if the ones
+before it passed. On a tag, a failed check publishes nothing: fix it and release the next version.
 
 ## Readers on the same book
 

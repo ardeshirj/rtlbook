@@ -62,6 +62,23 @@ docker build -f docker/Dockerfile -t rtlbook:dev .
 inside it (copy it into `input/`; `~/Downloads/book.pdf` isn't visible), and running from outside the repo stops with
 an error. Your local `src/` is mounted too, so code changes apply without a rebuild.
 
+## Using it
+
+PDFs go in `input/`, results come out in `output/`: `<name>.epub`, and `<name>.rtlbook/`, the book's work folder with
+the OCR cache, so converting again with other options takes seconds. Both folders are git-ignored. The options used most:
+
+| Option | Purpose |
+|---|---|
+| `--title "…" --author "…"` | When the title page doesn't give them, or gives them wrong |
+| `--pages 1-120` | Convert part of a book |
+| `--cover IMAGE` | The cover (default: the largest image on page 1) |
+| `--drop-lines REGEX` | Remove watermark or banner lines |
+| `--corrections FILE` | A person's corrections of lines the engine read: a line's text, a heading, a line added or left out |
+| `--reader tesseract` | Read a scan with Tesseract instead of ParisaOCR: faster, more letters wrong |
+
+Every option, what `convert` does on its own (clean-up, half-spaces, chapters, footnotes), pages added after the text,
+and `eval`: [docs/USAGE.md](docs/USAGE.md).
+
 ## The published image
 
 Since 0.13.0, each release `vX.Y.Z` is also a ready-built image (Linux, amd64), so you can pull it
@@ -80,12 +97,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work ghcr.io/ardeshirj/rtl
 RTLBOOK_IMAGE=ghcr.io/ardeshirj/rtlbook:vX.Y.Z ./rtlbook convert input/book.pdf
 ```
 
-What the image carries, each with its license beside it: rtlbook (Apache-2.0, `/app`), Tesseract's `tessdata_best`
-models (Apache-2.0, `/opt/tessdata`), ParisaOCR's model (Apache-2.0, `/opt/models/parisaocr`), Lilak's word list
-(Apache-2.0, `/opt/words`), the Parastoo font (SIL OFL 1.1, `/opt/fonts`), epubcheck and its libraries (BSD-3-Clause,
-MIT, MPL-2.0, W3C; `/opt/epubcheck/licenses`), Python packages (MIT, BSD, Apache-2.0, ISC), and Debian 12 packages
-(Tesseract, Leptonica, OpenJDK and the base system: Apache-2.0, BSD, GPL-2.0 with the Classpath exception, GPL and
-others; `/usr/share/doc/*/copyright`, their sources in Debian's archive).
+What the image carries, each with its license: [docs/USAGE.md](docs/USAGE.md#the-published-image).
 
 ## Limitations
 
@@ -103,7 +115,7 @@ Not yet done or known to be weak:
 - **Persian only:** Arabic, Urdu and Hebrew are on the [roadmap](docs/ROADMAP.md), not built.
 - **Layouts it doesn't handle yet:** a scan with two book pages to a PDF page comes out scrambled; long books
   whose chapters are marked by a lone number, or by a title in ordinary type, get few or no headings (a
-  corrections file can mark them, below).
+  corrections file can mark them).
 - **Known OCR quirks:** in some bold fonts, `!` without a following space is read as `ا`, which merges
   words. Front pages (catalogue records, site banners) can come out as junk text.
 - **Titles and authors** are read from the title page when it has them in text; check what `convert`
@@ -113,144 +125,21 @@ Not yet done or known to be weak:
 Dated decisions and measurements: [DESIGN.md](docs/DESIGN.md). What's next: [ROADMAP.md](docs/ROADMAP.md).
 Troubleshooting (OCR, EPUB, Docker on macOS): [LESSONS.md](docs/LESSONS.md).
 
-## How it is measured and checked
+## How it is measured
 
-**The numbers.** *Letters wrong* and *words wrong* are the share of a **checked text**'s letters (spaces ignored) and
-words that the engine's output gets wrong; a checked text is one a person has compared with the print. Spelling that
-differs between an old printing and today's (Arabic `ي`/`ك`, digits, half-spaces, vowel marks) counts as equal. Words
-wrong runs far above letters wrong: one wrong letter, or a word joined to its neighbour or split in two, makes the
-whole word wrong. Today (0.21.0): a whole 1963 printing, 118 pages, 0.43% of letters and 8.8% of words wrong; hand-checked
-pages of a 1932 printing, 0.3% of letters; an exported story, 0.5%.
+Every change is measured before it ships. *Letters wrong* and *words wrong* are the share of a checked text's letters
+and words that the output gets wrong, a checked text being one a person has compared with the print. Today (0.21.0): a
+whole 1963 printing, 0.43% of letters and 8.8% of words; hand-checked pages of a 1932 printing, 0.3% of letters; an
+exported story, 0.5%.
 
-**Four instruments,** each for one question:
+- **On every push:** the tests, and six public-domain books rebuilt from their saved OCR, where any changed
+  paragraph fails.
+- **On every push and every release:** the full regression reads four scans from their PDFs and compares the result
+  with the last release; more errors stop a release.
+- **Kept:** each release's numbers in `bench/releases/`, and the Farsi readers compared on the same book in
+  `bench/readers/`.
 
-| Question | Instrument | Compares |
-|---|---|---|
-| How right is this book? | `rtlbook eval` | One conversion with a checked text of the same pages |
-| Did my change alter any book? | `make regress`, and the snapshot tests | Each book with its **baseline**, its last accepted output (a fingerprint of every paragraph, never the text) |
-| Did a release get worse or slower? | The full regression | The engine with its own last release, book by book |
-| Which reader reads best? | `make compare-readers READERS=parisaocr,tesseract,…` | Readers with each other, on the regression's books with a checked text: the same scan, the same text ([bench/README.md](bench/README.md)) |
-
-**The Farsi readers on the same book** (`make compare-readers`, 2026-12-17: *Buried Alive* 1963, pages 9–126,
-against its checked text). ParisaOCR, the default, has the fewest words and word gaps wrong; Ketab OCR a few letters
-fewer but more words, as it joins words; Bina's weights are non-commercial, so it can't ship. Words, word gaps and
-speed: [bench/README.md](bench/README.md).
-
-![Letters wrong, Farsi](bench/readers/charts/fa-letters-wrong.svg)
-
-**What runs when:**
-
-| Check | Runs | Reads | Fails on |
-|---|---|---|---|
-| **Tests** (`make test`) | Every push (CI) | Made-up sentences; hand-checked pages | A broken rule, or lower accuracy |
-| **Snapshot tests** (in `make test`) | Every push (CI) | 6 public-domain books, saved OCR | Any changed paragraph, heading, couplet or note |
-| **Regression** (`make regress`) | Before and after an OCR change | The same books from their PDFs, plus local ones | Any change, until a person accepts it |
-| **Full regression** | Every push (CI), and again on a release's tag | Every book with a public scan (*Buried Alive* 1963, *The Blind Owl* 1936, *Stray Dog* 1963, *Three Drops of Blood* 1962) from its PDF, line finding included | More errors in a scored book (a slowdown only reported) |
-
-The full regression reads the books from their scans, so it sees what the saved pages can't: line finding, cutting
-and reading. Each release's numbers are kept in `bench/releases/vX.Y.Z.json` and on its GitHub Release, and `make
-bench-page` graphs them release by release, a line per book (`output/releases.html`, not committed), then the
-readers compared on the same books (`bench/readers/`). Reading them:
-- **Per book, not in total:** the list of books grows, and a total moves when one joins.
-- **Speed and memory only between runs on the same processor:** GitHub's runners vary, and the same book has read
-  at 1.7 and 2.9 seconds a page on two of them. The record names its processor, and a slowdown is reported, never failed.
-- **Scores only against the same checked text:** when a checked text is corrected, the errors counted against it
-  change too; the record keeps the text's SHA-256, and the graph marks where it changed.
-- **Two books are scored so far** (*Buried Alive* 1963, and *Tomorrow*, an exported PDF, by `make regress` only: it has
-  no scan to fetch); the others show that nothing changed, not how right
-  they are. More checked texts are on the [roadmap](docs/ROADMAP.md).
-
-`eval` on a book of your own, against a correct text of the same pages:
-
-```bash
-./rtlbook eval output/book.rtlbook output/ref.txt --pages 24 --diff output/diff.txt
-```
-
-It also reports how many of the reference's words appear anywhere in the output, and the letters wrong with each
-reference line matched to its closest line. When those two are much better than the plain figures, the words were
-read right but in the wrong order: a layout problem (two-column verse, say), not misread letters.
-
-CI is one pipeline ([Actions → CI](https://github.com/ardeshirj/rtlbook/actions/workflows/ci.yml) draws it): build,
-then the tests beside the full regression, and on a pushed version tag the release, each stage only if the ones
-before it passed. On a tag, a failed check publishes nothing: fix it and release the next version.
-
-## Converting: folders and options
-
-| Folder | What goes there | In git? |
-|---|---|---|
-| `input/` | PDFs to convert. Copy them here, because the container can only see the repo folder | No, fully ignored |
-| `output/` | Results: `<name>.epub`, plus `<name>.rtlbook/`, the per-book work folder | No, fully ignored |
-| `output/<name>.rtlbook/` | For review: the OCR cache (`pages/*.json`, each line with its box and confidence), `pages.txt`, `paragraphs.txt` (a note's mark as `[^N]`), `notes.txt`, `report.json`, `epubcheck.txt` | No |
-
-`./rtlbook init` creates both folders (`convert` also creates `output/` if it's missing). Books can be
-copyrighted or private, so the folders and everything in them are git-ignored and never committed.
-`convert` writes to `output/<pdf name>.epub` unless you pass `-o`. It reuses the OCR cache in
-`output/<name>.rtlbook/`, so re-running with different text or EPUB options takes seconds.
-
-Useful `convert` options:
-
-| Option | Purpose |
-|---|---|
-| `--digits keep` | Keep digits as printed (default `auto`: Persian ۰–۹ for `fas`) |
-| `--pages 1-120` | Convert part of a book |
-| `--lang fas+ara` | Tesseract's language(s) (default `fas`; the image has `fas` and `ara`): `fas+ara` for a Persian book with Arabic passages. Tesseract reads with them, and the script check expects them; ParisaOCR reads Persian whatever this says |
-| `-j 8` | Pages OCR'd in parallel (default: the CPUs it may use, a container's `--cpus` limit included) |
-| `--progress json` | Progress as JSON lines on stderr (`start`, one `page` per page, `done`), for other programs |
-| `--crop 0.075` | Cut page frames/borders before OCR |
-| `--drop-lines REGEX` | Remove watermark or banner lines |
-| `--min-line-conf 40` | Drop OCR lines below this confidence |
-| `--reader tesseract` | Read every PDF's lines with Tesseract: five times faster on a scan, many more letters wrong (default `auto`: a scan's lines by ParisaOCR, an exported PDF's whole pages by Tesseract; `page`: whole pages always) |
-| `--scan-reader tesseract` | With `--reader auto`: Tesseract for a scan's lines only |
-| `--finder tesseract` | What finds a scan's lines for the reader (so far the only one: Tesseract's layout analysis) |
-| `--no-split-joined` | Keep words run together as read (scans only; see below) |
-| `--cover IMAGE` | The cover, a PNG or JPEG (default: the largest image on page 1) |
-| `--no-cover` | No cover image |
-| `--lines SET` | Build from a checked set of lines (`rtlbook lines`' format, docs/TRAINING-DATA.md) instead of OCR |
-| `--corrections FILE` | A person's corrections of lines the engine read (see below); not with `--lines` |
-| `--no-half-spaces` | Keep the spaces before endings and after prefixes as read (see below) |
-| `-o PATH` | Output EPUB (default `output/<pdf name>.epub`) |
-| `--work DIR` | Work/cache folder (default `output/<name>.rtlbook/`). Re-runs reuse per-page OCR results |
-
-What `convert` does automatically:
-- **OCRs every page:** the text stored inside Persian PDFs is rarely usable (above), and on an exported story OCR gets over 99% of letters right.
-- **Cleans up OCR:** Persian letters and digits, commas read as `»`/`ء`, mirrored parentheses, stray marks, and **running headers/watermarks** repeated on many pages.
-- **Reads a scan's lines with ParisaOCR's model** (Tesseract finds the lines); an exported PDF's pages with Tesseract.
-- **Splits words run together** in scans of old type, where the gap after a letter that doesn't join the next is a hair wide (`ورفتم` → `و رفتم`), using word lists; `report.json` counts them (`joined_words_split`).
-- **Puts half-spaces where today's spelling has them**, before the plural `ها`, `تر`/`ترین` and a few endings, and after the prefixes `می`/`نمی` and `بی` (`می رفت` → `می‌رفت`), so the word doesn't break across lines and search finds it; `report.json` counts them (`half_spaces_made`).
-- **Takes a person's corrections** (`--corrections FILE`): a JSON list of entries such as `{"page": 72, "bbox": [362, 2869, 1707, 2941], "text": "…", "was": "…"}`, the PDF's page and the line's box as in the work folder's `pages/NNNN.json`. Each replaces the text of the one line its box matches; empty text leaves the line out, `"heading": true` makes it a chapter heading, `"add": true` puts a line where none was found. An entry that fits no line stops the run, and a corrected line is left as written (no joined words split, no punctuation repaired). The rules in full: [DESIGN.md](docs/DESIGN.md) §4.11.
-- **Records how the book was made** in the EPUB's metadata and `report.json` (`engine`): RTLBook's version, scan or exported, and which readers found and read the lines.
-- **Rebuilds paragraphs**, including dialogue lines (`سارا- …`, `علی : …`), and joins them across page breaks.
-- **Detects chapters** even when OCR misreads the heading (`نصل دو از دهم` → `فصل دوازدهم`). Books without chapters get ~20-page sections.
-- **Builds a valid EPUB 3** (epubcheck) with RTL page direction, the Parastoo font, cover, and print page list.
-
-Typical real-world run (site credits on the title pages, extra front pages):
-
-```bash
-./rtlbook convert input/Gandom.pdf --title "گندم" --author "م. مودب‌پور" \
-  --drop-lines 'کتابخانه مجازی|تهیه و تنظیم' --pages 2-557
-```
-
-A page after the text, such as an "About this book" page (an XHTML document, or only what goes in its body, with
-its own CSS if it has one), in the table of contents under its first heading:
-
-```bash
-./rtlbook convert input/book.pdf --back-matter input/about.xhtml --back-matter-css input/about.css
-./rtlbook append output/book.epub input/about.xhtml --css input/about.css   # a finished EPUB, without converting it again
-```
-
-`append` changes nothing else in the book (its text, page list, a narrated edition's media overlays) and replaces a
-page appended before under the same file name.
-
-## Training lines
-
-`lines` cuts pages of a book into one image per text line, with what OCR read and its uncertain words, for a person
-to check; the checked lines become ground truth and training data for the line readers. The format, the rules for checking
-and how test lines are kept out of training: [docs/TRAINING-DATA.md](docs/TRAINING-DATA.md).
-
-```bash
-./rtlbook lines input/book.pdf --pages 30,54 --split test --out lines/book --common words.txt
-./rtlbook lines input/book.pdf --pages 1-29,31-53 --split train --out lines/book --common words.txt
-```
+What each number means, what runs when, and how to read the records: [bench/README.md](bench/README.md).
 
 ## Versions
 
@@ -270,14 +159,11 @@ git show v0.6.0                        # check it
 git push origin v0.6.0                 # CI releases it if every check passes
 ```
 
-`make tag` (`tools/release`) checks it's on main, the same as GitHub's and passed by CI there, with nothing
-uncommitted, a new and newer version and its section dated, then tags it; there's no version commit, and it pushes
-nothing. The pushed tag runs the pipeline above on the tagged commit, and only if every check passes publishes the
-image `ghcr.io/ardeshirj/rtlbook:v0.6.0` (linux/amd64) and the GitHub Release (this section, the numbers, the
-image's `name:tag@digest`), then commits the numbers to main as `bench/releases/v0.6.0.json`. If a check fails,
-the tag stays unreleased: fix the cause and release the next version. If only the Release's step failed, `make
-github-release V=0.6.0` makes it by hand. The first push of the image makes a private package: set it to public
-once, in the package's settings on GitHub.
+`make tag` checks it's on main, the same as GitHub's and passed by CI there, then tags it; it pushes nothing and
+makes no version commit. The pushed tag runs CI again on the tagged commit, and only if every check passes publishes
+the image `ghcr.io/ardeshirj/rtlbook:v0.6.0` and the GitHub Release, then keeps the regression's numbers on main as
+`bench/releases/v0.6.0.json`. If a check fails nothing is published: fix the cause and release the next version
+(`make github-release V=0.6.0` if only the Release's step failed).
 
 ## Credits
 
@@ -303,5 +189,5 @@ don't use the names or logos for your own product or fork. [BRAND.md](BRAND.md) 
 The public-domain ground-truth texts in `tests/data/` are not ours and not covered by the
 license (see the README in each folder). The tools RTLBook runs (Tesseract and its models, ParisaOCR's model,
 ONNX Runtime, epubcheck), the Parastoo font and Lilak's word list keep their own licenses; none of them is stored in
-this repository, and the published image carries each one's license (see "The published image"). `src/rtlbook/bidi/` is Kraken's code with tables from Unicode's data, and `readers.py` follows
+this repository, and the published image carries each one's license ([docs/USAGE.md](docs/USAGE.md#the-published-image)). `src/rtlbook/bidi/` is Kraken's code with tables from Unicode's data, and `readers.py` follows
 ParisaOCR's code for its model: see [NOTICE](NOTICE).

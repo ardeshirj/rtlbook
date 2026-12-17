@@ -112,9 +112,9 @@ holding up (DESIGN.md §3).
   - *The confidence map* (100 − 10 × (100 − c)) rests on 22 of 531 training lines below 96: recheck it on 1960s
     type. It sends every line the reader is under 90% sure of to 0 (a handwritten edition averages 2), and the
     thresholds that read it (the low-confidence warning, headings, `--min-line-conf`) were tuned on Tesseract.
-- **Later:** continue training the scan reader on checked text (Kraken's tools); another line finder (Kraken's
-  segmenter) with verse and footnotes; Calamari as another trainable reader to measure. Swappable parts, not a
-  plugin framework: a few built-in choices per slot, kept only when they win.
+- **Later:** another line finder (Kraken's segmenter) with verse and footnotes. Swappable parts, not a plugin
+  framework: a few built-in choices per slot, kept only when they win. Training a reader of our own is not planned
+  (2026-12-16): readers are taken as published and measured.
 
 ## 4. Next
 
@@ -234,8 +234,7 @@ holding up (DESIGN.md §3).
   dropped or marked.
 
 ### Checked text of old type (1930s–60s)
-- **Goal:** text of old print that a person has checked, to measure the engine with and later to fine-tune the scan
-  reader on. A scan and its line images never go into git; a checked text of a public-domain book can (CLAUDE.md).
+- **Goal:** text of old print that a person has checked, to measure the engine with. A scan and its line images never go into git; a checked text of a public-domain book can (CLAUDE.md).
 - **Where it stands (2026-12-16):** the first sets were checked line by line (`rtlbook lines`, `convert --lines`,
   [TRAINING-DATA.md](TRAINING-DATA.md)): the 1932 Hedayat printing's test lines were the scorecard's (retired in 0.22.0),
   and Buried Alive 1963's set gave the regression its checked text. Checking every line doesn't scale, and
@@ -279,8 +278,7 @@ holding up (DESIGN.md §3).
     forgives (ة/ه, hamza seats, ى/ي), ParisaOCR goes to 10.0% / 38%. So reading is not the gap; the text is:
     rtlbook's Persian clean-up turns ي/ك/ى and the digits Persian. Next: a language profile (letter range,
     normalization, digits, chapter words, the contents page's title, font, which Persian-only steps run), Persian's
-    output unchanged under `make regress`; a second Arabic book in another typeface; later, ParisaOCR fine-tuned on
-    Arabic lines (Wikisource's proofread pages as training data). Urdu's Nastaliq and Hebrew's own script are
+    output unchanged under `make regress`; a second Arabic book in another typeface. Urdu's Nastaliq and Hebrew's own script are
     bigger steps.
 - Side outputs: searchable PDF, Markdown/HTML/DOCX, hOCR/ALTO; fixed-layout EPUB as a fallback where reflow fails.
 - Narrated EPUBs (EPUB 3 media overlays): audio synced to the text, sentence by sentence, so the book reads aloud

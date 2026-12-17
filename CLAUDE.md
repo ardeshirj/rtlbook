@@ -3,7 +3,8 @@
 rtlbook converts PDF books in right-to-left languages (Persian first) into EPUB 3, its only output, for Readium-based
 readers (such as Thorium); device formats (Kindle, Kobo) are out of scope. This repo is public.
 
-Where things are: `README.md` (usage, how to release), `docs/DESIGN.md` (the engine as built, dated decisions),
+Where things are: `README.md` (the short version, how to release), `docs/USAGE.md` (every option and command),
+`bench/README.md` (how the engine is measured), `docs/DESIGN.md` (the engine as built, dated decisions),
 `docs/ROADMAP.md` (plans, in FarsiEPUB's shared sections), `docs/LESSONS.md` (troubleshooting), `CHANGELOG.md`
 (versions, when to raise which number), `make` (targets: build, test, core, …).
 
@@ -43,7 +44,7 @@ Where things are: `README.md` (usage, how to release), `docs/DESIGN.md` (the eng
   Both are public: no private service or library plans, no admin or visitor details; naming and linking FarsiEPUB
   (RTLBook is its product) is fine.
 - Simple, general rules over per-PDF special cases; every page is OCR'd (the PDF's text layer isn't used).
-- **Versions:** each version goes in `CHANGELOG.md`; docs, experiments and training tools need none. The version is
+- **Versions:** each version goes in `CHANGELOG.md`; docs and experiments need none. The version is
   only the tag, written into the image when it's built (no bump, no version commit). To release: date the version's
   section, commit and push; once main's CI passed on that commit (the full regression is the green light), `make tag
   V=x.y.z`, then `git push origin vX.Y.Z`. The tag's CI checks again and publishes only if every check passes (the
