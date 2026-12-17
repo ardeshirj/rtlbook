@@ -71,7 +71,7 @@ flowchart TD
 In a scan a line finder, the finder slot (`finders.py`; Tesseract's layout analysis, the only one yet), finds the
 lines, and each line is then cut from the page and read alone by a line reader, the reader slot (`readers.py`;
 ParisaOCR's model by default); in an exported PDF finding and reading stay one Tesseract call (§4.5). The
-scorecard (§4.10) scores the readers on checked lines.
+readers' comparison (§4.10) measures the readers on the regression's books.
 
 Each page's OCR result is cached in the book's work folder (`output/<name>.rtlbook/pages/`), keyed by the OCR
 settings, the engine's `OCR_REVISION` and what found and read the lines, by name and version (Tesseract's version
@@ -126,7 +126,7 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
   the line's usual word gap, or wider than the line is high (2026-12-11): Tesseract's layout often gives a whole
   half-line of verse as one word, so a line has one or two gaps and no usual spacing, and printed gutters are 1.2–1.5
   line heights (the rule had been twice the height). Masnavi, 8 pages: 59 lines split before, 164 now; Bustan 112, now
-  164; three prose scans and two typed books, about 3,000 lines: no split before or after. The footnote scorecard is
+  164; three prose scans and two typed books, about 3,000 lines: no split before or after. The footnotes' score is
   unchanged but for one more mark after its word (26 of 30), whole pages and the exported PDF the same.
 - **Lines Tesseract's layout lost** (2026-12-15, `finders._with_missed`): on some pages its layout finds no line at all
   in a row of clean print, in every page mode (3, 4, 6 and 11, with or without binarizing or a resolution given), and
@@ -296,7 +296,7 @@ Grayscale and **Otsu binarization** (essential for tinted page backgrounds), opt
     below 80, headings at 60, stray marks, `--min-line-conf`), so the reader puts its confidence on Tesseract's scale:
     100 − 10 × (100 − c), so 95 → 50, 97 → 70, 99 → 90. The 1932 book then averages 86: no low-confidence warning,
     rightly (with Tesseract, 64).
-- **Measured and not used** (on the scorecard, `bench/README.md`; from the roadmap, 2026-12-16). Tesseract's `fas`
+- **Measured and not used** (on the scorecard, retired in 0.22.0, §4.10; from the roadmap, 2026-12-16). Tesseract's `fas`
   capped scans at 6–14% letters wrong: it shrinks a line to 48 pixels, where the dots are a pixel or two, and was
   trained on rendered text. Parts under AGPL or with restricted weights (YOLO-based layout models, Surya) and readers
   without Persian (TrOCR, Donut) were not tried. Buried Alive's figures below are against its checked text as it was
@@ -475,9 +475,10 @@ stacked, without the indent some editions give the second (its intent isn't clea
 between couplets. A reader without grid shows each couplet on one line. Chosen from a preview of both: halves from
 the right of their columns, natural spacing, left the edges ragged; stretched over half the screen each, the gaps
 were too wide.
-The scorecard measures footnotes (`bench.score_notes`) on five Golestan pages whose notes and marks were marked by
-hand (`tests/data/golestan`, chosen for their differences): 28 of 29 notes found, none that aren't; 25 of 30 marks
-after the right word, none after another or that aren't (2026-12-03, ParisaOCR).
+Footnotes are measured (`bench.score_notes`) on five Golestan pages whose notes and marks were marked by hand
+(`tests/data/golestan`, chosen for their differences): 28 of 29 notes found, none that aren't; 25 of 30 marks after
+the right word, none after another or that aren't (2026-12-03, ParisaOCR; 26 since 2026-12-14). On the scorecard
+until 0.22.0; since then `tests/test_ground_truth.py` holds them as a baseline, run where the scan is (not in CI).
 
 Back matter (2026-12-15): a page after the text, such as FarsiEPUB's "About this book" (its content is the
 library's), added by `convert --back-matter` or to a finished EPUB by `rtlbook append` (`backmatter.py`), one way
@@ -494,15 +495,17 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
 - **epubcheck** on every build; any error fails `convert`.
 - **Accuracy:** `rtlbook eval` against checked text, and `tests/test_ground_truth.py`, which fails if accuracy on
   the public-domain pages in `tests/data/` drops below the baseline.
-- **Scorecard:** `rtlbook bench` (`make bench SET=<a training set's folder>`) scores a line reader (`readers.py`)
-  on a set's checked test lines read one by one, whole pages through `convert`'s OCR and joined-word splitting (the
-  set's test pages whose every line is decided: older page texts don't follow its spacing rules), and
-  an exported PDF, with spacing (word gaps) counted apart from letters and the speed and memory; each run is added to `bench/results.jsonl` and
-  compared with the last. Lines and pages compare only between runs on the same checked data. `bench/README.md` shows
-  the readers side by side, with bar charts it draws itself as SVG (`bench/charts/`: Mermaid's bars start before
-  their axis's zero). Tesseract and ParisaOCR are in rtlbook's image; the other readers run in their own
-  (`make readers`).
-- **Regression check** (2026-12-11): the scorecard measures a few checked pages; `rtlbook regress` (`make regress`)
+- **Scorecard** (2026-10-14, retired in 0.22.0): `rtlbook bench` (`make bench SET=<a training set's folder>`)
+  scored a line reader on a set's checked test lines read one by one (109 lines of the 1932 printing, kept outside
+  the repository), whole pages through `convert`'s OCR, an exported PDF and Golestan's footnotes, with word gaps
+  counted apart from letters, speed and memory, each run added to `bench/results.jsonl`. Replaced by the readers'
+  comparison on the regression's books (below): a whole book through `convert`, rerun by anyone from what git
+  holds, scored like the releases. What it measured that explains a decision is in §4.5; on the 109 lines, besides
+  those: Tesseract `fas` 8.06% letters wrong (12.1% word gaps), ParisaOCR 5.2% word gaps wrong, Ketab OCR 13.5%,
+  Bina 12.8%. Its whole pages are covered in part by `tests/test_ground_truth.py` (pages 76 and 77 of the 1932
+  book, where it read 30, 54 and 76), its exported PDF by that test and *Tomorrow*'s score in the regression, its
+  footnotes by a test of their own (§4.8). Git keeps its records and its page.
+- **Regression check** (2026-12-11): `rtlbook regress` (`make regress`)
   shows what a change does to whole books of every kind, so a feature for one (couplets) is seen to leave the others
   as they were. It converts a fixed set of books, each in its own work folder under `output/regress/` (OCR cached, so a
   change after OCR reruns in under a minute), and compares each with its baseline: `report.json`'s counts
@@ -625,8 +628,10 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   book, its pages and checked text, and a bar a reader for letters, words and word gaps wrong, seconds a page and
   peak memory, in the same order in each (fewest letters wrong first), the default reader in colour (the others grey) and named
   "(default)". Each complete run also writes the Farsi letters wrong and seconds a page as SVG files beside the
-  records (`bench/readers/charts/fa-*.svg`, with the scorecard's bars, `bench._chart`), for GitHub's pages, from the
-  records there only: none until a reader has run.
+  records (`bench/readers/charts/fa-*.svg`, `releases.chart`): letters, words and word gaps wrong and seconds a page,
+  the default reader in colour and named, each captioned with its book and checked text, speeds with their machine;
+  their text follows the viewer's light or dark scheme. From the records there only: none until a reader has run.
+  README shows the letters-wrong chart; `bench/README.md`, an index of `bench/`, all four.
 
 ---
 
@@ -677,7 +682,7 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   the uncorrected lines beside it are repaired as ever; within a paragraph a checked line's « » and parentheses are
   counted and never changed. The steps a set's line gets still run (letters, half-spaces, marks closed up, digits).
   Not with `--lines`. `report.json` has the file's SHA-256, the entries applied, those whose line read differently
-  from `was`, the lines dropped, the headings made and the lines added (`corrections`). The regression, the snapshot tests and the scorecard never take
+  from `was`, the lines dropped, the headings made and the lines added (`corrections`). The regression, the snapshot tests and the readers' comparison never take
   a corrections file: baselines and release records are the engine's own output, and a test holds it.
 - **Covers:** a cover is the page's largest image, or, when that covers less than most of the area all its images
   cover (a scan stored in strips), that whole area cut from the page rendered in colour. It is the package's cover
@@ -689,7 +694,8 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
 
 Runs in Docker through the `./rtlbook` wrapper, which only shares the repository folder with the container:
 `inspect`, `convert`, `append` (a page after a finished EPUB's text, §4.9), `eval` (accuracy against a checked text), `lines` (training lines, docs/TRAINING-DATA.md),
-`bench` (the scorecard, §4.10), `regress` (the engine against its last output, §4.10). Options: the README.
+`regress` (the engine against its last output, and readers compared on its books, §4.10), `releases` (their
+numbers as one page). Options: the README.
 
 A thin CLI (2026-12-15): `rtlbook convert`'s sequence (pages and their kinds, the script check, OCR or a set's lines
 or saved pages, a person's corrections, `book.py`'s steps, title and author, the EPUB, epubcheck, report.json) is
@@ -708,11 +714,11 @@ check OCR ground truth against scans: far quicker and more reliable than correct
 
 `rtlbook` (the wrapper), `Makefile` (every task), `tools/release` (versions and releases), `docker/` (the image:
 Tesseract, ParisaOCR's model exported by `parisaocr_onnx.py`, epubcheck, fonts, word lists; `Dockerfile.readers` the
-scorecard's other readers), `src/rtlbook/` (one module a stage: `doctype`, `pdf`, `preprocess`, `ocr`, `finders`, `readers`,
+other readers compared), `src/rtlbook/` (one module a stage: `doctype`, `pdf`, `preprocess`, `ocr`, `finders`, `readers`,
 `pipeline`, `conversion`, `layout`, `text`, `punctuation`, `joined`, `halfspace`, `furniture`, `verse`, `notes`, `headings`,
 `frontmatter`, `book`, `epub`, `validate`; `evaluate`, `bench`, `regress`; `lines`, `fromset`, `corrections`, `suggest`; `bidi/`
-Kraken's bidi algorithm), `tests/` (`tests/data/`: public-domain ground truth), `bench/` (scorecard results, the
-regression's books, baselines and saved pages), `docs/`, and the git-ignored `input/` and `output/`.
+Kraken's bidi algorithm), `tests/` (`tests/data/`: public-domain ground truth), `bench/` (the
+regression's books, baselines and saved pages, the release records, the readers' records and charts), `docs/`, and the git-ignored `input/` and `output/`.
 
 ## 8. Early decisions (2026-09-24 – 10-08)
 

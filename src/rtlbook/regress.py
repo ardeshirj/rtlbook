@@ -1,8 +1,7 @@
 """The engine against its own last output on a fixed set of books (`make regress`, docs/DESIGN.md §4.12).
 
-The scorecard (bench.py) measures accuracy on a few checked pages; this catches what a change does to whole books,
-paragraph by paragraph: a feature for one kind of book (couplets, say) must leave the others as they were, or its
-differences are seen and accepted. Each book is converted as `convert` does, in its own work folder under
+This catches what a change does to whole books, paragraph by paragraph: a feature for one kind of book (couplets,
+say) must leave the others as they were, or its differences are seen and accepted. Each book is converted as `convert` does, in its own work folder under
 output/regress/ (the OCR cache stays there, so a change after OCR reruns in seconds), and compared with its baseline:
 the report's counts, and each paragraph's fingerprint (a hash of its text, never the text: no book text in git).
 
@@ -765,10 +764,10 @@ def reader_records(folder: Path | None = None) -> list[dict]:
 def write_reader_charts(folder: Path | None = None) -> list[Path]:
     """The Farsi readers' charts as SVG (releases.reader_charts) beside their records, from the records there; an
     old chart no record makes any more is removed. Returns the charts written."""
-    from rtlbook import bench, releases
+    from rtlbook import releases
 
     folder = folder or READER_RECORDS
-    charts = releases.reader_charts(reader_records(folder), bench._chart)
+    charts = releases.reader_charts(reader_records(folder))
     for old in (folder / "charts").glob("*.svg"):
         if f"charts/{old.name}" not in charts:
             old.unlink()

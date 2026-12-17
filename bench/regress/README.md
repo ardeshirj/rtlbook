@@ -18,7 +18,7 @@ goes in one of these places, not in a new one.
 | Books that aren't public | `input/regress-books.json`, a list (`name`, `pdf`, `pages`, `reference`, as a `book.json` plus the name); their baselines `output/regress/baseline/<book>.json` | hand; `make regress SAVE=1` | Git-ignored: never committed. No folder here, no saved pages |
 | Every baseline's text | `output/regress/baseline/<book>.txt` | `make regress SAVE=1` | Git-ignored: for the report page, old and new side by side |
 
-Beside these, `tests/data/` holds the small checked samples the unit tests and the scorecard read (a few pages, one
+Beside these, `tests/data/` holds the small checked samples the unit tests read (a few pages, one
 short story), each with its README; nothing of the regression's goes there.
 
 ## The books

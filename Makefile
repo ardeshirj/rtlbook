@@ -33,18 +33,6 @@ regress-pages: ## The public-domain books' pages, read from their PDFs, into ben
 readers: ## The other scan readers (Ketab OCR, Bina): rtlbook:readers, on rtlbook:dev
 	docker build -f docker/Dockerfile.readers -t rtlbook:readers .
 
-# Tesseract and ParisaOCR run in rtlbook's own image; the other readers in rtlbook:readers (its size counts all of them)
-BENCH_READER = $(or $(READER),tesseract)
-BENCH_IMAGE = $(if $(filter tesseract parisaocr,$(BENCH_READER)),rtlbook:dev,rtlbook:readers)
-BENCH_SIZE = $(if $(filter tesseract parisaocr,$(BENCH_READER)),rtlbook:core,rtlbook:readers)
-
-bench: ## The scorecard (ROADMAP.md), added to bench/results.jsonl and bench/README.md: make bench SET=path/to/set [READER=parisaocr]
-	docker run --rm -v "$$PWD":/app -w /app $(if $(SET),-v "$(abspath $(SET))":/sets/$(notdir $(abspath $(SET))):ro) \
-		--entrypoint rtlbook $(BENCH_IMAGE) bench --reader $(BENCH_READER) \
-		$(if $(SET),--set /sets/$(notdir $(abspath $(SET)))) --save bench/results.jsonl \
-		--image-mb $$(docker image inspect $(BENCH_SIZE) --format '{{.Size}}' | awk '{print int($$1 / 1e6)}') \
-		--commit $$(git describe --always --dirty)
-
 comma := ,
 compare-readers: ## Scan readers on the regression's books with a checked text, a record each in bench/readers/: make compare-readers READERS=parisaocr,tesseract [BOOK=name] [JOBS=1]
 	@test -n "$(READERS)" || { echo "make compare-readers READERS=parisaocr,tesseract,ketab [BOOK=name] [JOBS=n]"; exit 2; }

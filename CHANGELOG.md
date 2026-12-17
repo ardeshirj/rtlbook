@@ -21,19 +21,26 @@ When the version changes is at the end, under "Versions and releases"; how to re
   may name the book's `language` (`fa` without it).
 - **`make bench-page` shows the readers on the same books** after the releases: a section a language, a bar a reader
   for letters, words and word gaps wrong, seconds a page and peak memory, the default reader marked. Each complete
-  compare run also writes the Farsi letters wrong and seconds a page as SVG files, `bench/readers/charts/`.
+  compare run also writes the Farsi charts as SVG files, `bench/readers/charts/`: letters, words and word gaps wrong
+  and seconds a page, captioned with their book, checked text and machine, legible in light and dark.
 - **Seconds a page by step** (`report.json`'s `stage_seconds_per_page`, copied into the release and reader records):
   preparing the page, finding the lines, reading them (the page workers' seconds, summed over the pages read in that
   run), and everything after the OCR (the wall clock), so a slowdown can be placed. Pages from the cache or saved
   pages aren't timed (`pages_timed` says how many were). `make bench-page` draws them as a stacked bar a run.
-- **The Farsi readers compared on *Buried Alive* 1963** (`bench/readers/`, charts in the README): ParisaOCR (the
+- **The Farsi readers compared on *Buried Alive* 1963** (`bench/readers/`; the letters-wrong chart in the README, all four in
+  `bench/README.md`): ParisaOCR (the
   default) 0.43% letters, 8.8% words wrong; Ketab OCR 0.37%, 10.1%; Bina 0.73%, 11.1%; Tesseract 1.42%, 13.7%.
 - **Tomorrow (2006) is scored in the regression** against its checked text (`tests/data/tomorrow/reference.txt`,
-  named in its `book.json`): 0.59% letters, 3.3% words wrong, scored by `make regress` when its text changes (the snapshot tests keep
-  the text, and so the score).
-- **Hezar's and WeightedAI's readers are gone** from `rtlbook bench` and the readers image (`make readers`), with
+  named in its `book.json`): 0.59% letters, 3.3% words wrong, scored by `make regress` when its text
+  changes (the snapshot tests keep the text, and so the score).
+- **Hezar's and WeightedAI's readers are gone** from the readers image (`make readers`, 2.63 GB → 1.38 GB), with
   the PyTorch only they needed: far behind the others (13% and 37% letters wrong on the scorecard's lines). The
   readers compared are ParisaOCR, Tesseract, Ketab OCR and Bina.
+- **The scorecard is retired** (`rtlbook bench`, `make bench SET=`, `bench/results.jsonl`, `bench/charts/`): readers
+  on 109 checked lines of a 1932 printing, kept outside the repository, replaced by the comparison on the
+  regression's books above. Its figures that explain a decision are in DESIGN.md §4.5 and §4.10; git keeps the rest.
+  Its footnotes case (Golestan's five marked pages) is now a test with its baseline, `tests/test_ground_truth.py`, run
+  where the scan is. `bench/README.md` is now an index of `bench/`.
 
 ## 0.21.0 (2026-12-16)
 - **Story titles are no longer taken for running heads** (since 0.14.0): in a collection whose stories' titles are

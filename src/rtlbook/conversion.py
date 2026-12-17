@@ -4,7 +4,7 @@ kinds, the script check, the OCR (or a checked set's lines, or saved pages), a p
 builds the Settings, shows the events as they come (on_event) and prints the report run returns; any other program
 can call run the same way.
 
-Apart from book.py, which holds only the steps on the text that the scorecard (bench.py) shares: these read the PDF
+Apart from book.py, which holds only the steps on the text that the footnotes' test (bench.py) shares: these read the PDF
 and the page cache and write the work folder and the EPUB.
 """
 

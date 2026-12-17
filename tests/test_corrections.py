@@ -255,10 +255,10 @@ def test_a_page_is_cached_and_saved_without_the_mark():
     assert "checked" not in json.dumps(Page(1, "ocr", lines=[line], notes=[line]).to_dict())
 
 
-def test_the_regression_and_the_scorecard_never_take_a_corrections_file(tmp_path, monkeypatch):
+def test_the_regression_and_bench_never_take_a_corrections_file(tmp_path, monkeypatch):
     """Baselines, release records and the readers' records are the engine's own output: `rtlbook regress` (and the
     snapshot tests, which convert through it, and its readers' comparison) builds its `convert` command without
-    --corrections, and neither it nor the scorecard knows of corrections at all."""
+    --corrections, and neither it nor bench.py (its measures) knows of corrections at all."""
     from pathlib import Path
 
     from rtlbook import bench

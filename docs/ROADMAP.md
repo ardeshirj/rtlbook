@@ -14,7 +14,7 @@ its library and its converter on this engine; this file follows it. The roadmap 
 Persian books printed as PDFs, born digital or scanned, become EPUB 3 you would read without noticing the
 conversion: the right letters, half-spaces and punctuation, the book's own structure, verse as verse. Support grows
 one document type at a time, each finished and measured before the next; every change to reading is measured on the
-scorecard before it ships.
+regression's books before it ships.
 
 ## 2. Where it stands
 
@@ -85,22 +85,15 @@ flowchart TD
 Yellow: a change planned, numbered as the list above; dashed: a slot, where parts can be swapped. Plain: built and
 holding up (DESIGN.md §3).
 
-### Reader and line-finding slots, and the scorecard (since 2026-10-14)
-- **Built** (DESIGN.md §4.5): a scan's lines are cut and each read by ParisaOCR's model through ONNX Runtime,
+### Reader and line-finding slots, and measuring readers (since 2026-10-14)
+- **Built** (DESIGN.md §4.5, §4.10): a scan's lines are cut and each read by ParisaOCR's model through ONNX Runtime,
   Tesseract still reading exported PDFs; the reader and the line finder are slots (`--reader`, `--finder`), with
-  one finder so far, Tesseract's layout analysis. The scorecard (`make bench`, [bench/README.md](../bench/README.md))
-  measures every reader on fixed public-domain cases: 109 checked lines of a 1932 printing (baseline v1,
-  2026-10-15, data `9f4d258f7368`), its whole pages, spacing, an exported PDF, footnotes, speed and memory. Its
-  letters wrong count joined words too (a joined word shifts the alignment); letters alone, spaces taken out, are
-  given beside them. The readers measured and not used, with their figures: DESIGN.md §4.5. On 1960s type the full
-  regression scores Buried Alive 1963 against its checked text: 0.43% letters and 8.8% words wrong (0.21.0).
-- **In hand (2026-12-16): one way to measure.** The scorecard's lines live outside the repository; the regression
-  already has whole books, their scans and a checked text. Built: the release record's lines and words, and the
-  readers' comparison on the regression's books (`make compare-readers`, DESIGN.md §4.10), on `make bench-page`
-  a section a language, and its first run (2026-12-17, DESIGN.md §4.10). Next, with the user's yes: the line set
-  retired, since the comparison ranks the readers as the scorecard did on words (ParisaOCR, Ketab OCR, Bina,
-  Tesseract); on letters Ketab OCR and ParisaOCR swap, as they did on this book before. Lost with it: lines all right, and 1932 type until a book of
-  it has a checked text.
+  one finder so far, Tesseract's layout analysis. Readers are compared on the regression's own books (`make
+  compare-readers`, [bench/README.md](../bench/README.md)): on Buried Alive 1963 (2026-12-17) ParisaOCR has the
+  fewest words and word gaps wrong (0.43% letters, 8.8% words), Ketab OCR a few letters fewer but more words. The
+  scorecard on 109 checked lines it replaced was retired in 0.22.0; the readers measured and not used: §4.5.
+- **Next:** a checked text of 1932 type in the regression (the scorecard's lines were the only measure of it), and
+  the comparison run in CI after each release rather than on one machine (to decide).
 - **Still open:**
   - *Line finding:* layout analysis sometimes gives a half-height copy of a line, or a piece of one, as a line of
     its own (pages 65, 124, 134 of the 1932 book), cuts an ornamental page frame into "lines" (a 2004 Saadi), and
@@ -204,7 +197,7 @@ holding up (DESIGN.md §3).
   among lines that don't end a sentence). In a ragged book, a short line ends a paragraph only with sentence-final
   punctuation, a dialogue marker, a vertical gap or an indent on the next line, never by its length alone.
 - **Measure:** paragraphs ending without sentence punctuation, on this story and on the justified books in the
-  scorecard (which must not change).
+  regression (which must not change).
 - **Also seen there: missing commas.** The PDF's own text has 182 Persian commas; the EPUB has 85. Whether OCR
   misses them or a later step drops them is to find out. (Its Latin commas, OCR reading `،` as `,`, are fixed:
   DESIGN.md.)
@@ -244,7 +237,7 @@ holding up (DESIGN.md §3).
 - **Goal:** text of old print that a person has checked, to measure the engine with and later to fine-tune the scan
   reader on. A scan and its line images never go into git; a checked text of a public-domain book can (CLAUDE.md).
 - **Where it stands (2026-12-16):** the first sets were checked line by line (`rtlbook lines`, `convert --lines`,
-  [TRAINING-DATA.md](TRAINING-DATA.md)): the 1932 Hedayat printing's test lines are the scorecard's baseline v1,
+  [TRAINING-DATA.md](TRAINING-DATA.md)): the 1932 Hedayat printing's test lines were the scorecard's (retired in 0.22.0),
   and Buried Alive 1963's set gave the regression its checked text. Checking every line doesn't scale, and
   FarsiEPUB stopped using sets: a book is now converted, its lines compared with a proofread text of the same
   printing where one exists, and a person settles only the lines that differ, written as a corrections file
@@ -265,7 +258,7 @@ holding up (DESIGN.md §3).
   engine would send page images to an outside service: opt-in only, never the default.
 - **Document model:** block types (verse, table), printed page labels.
 - **Text clean-up:** half-spaces in compound words, and spaces read as half-spaces (`داشته‌بود` for `داشته بود`);
-  joined words from the whole book's words in the scorecard too (it takes them from the scored pages); in some bold
+  in some bold
   fonts `!` without a following space OCRs as `ا` and merges words, fixable with corpus word statistics.
 - **AI correction (opt-in):** correct low-confidence lines with a vision model, compared back to the OCR output;
   large edits are flagged, not accepted. Off by default.
@@ -308,5 +301,5 @@ letters, spacing glitches, brings back per-PDF rules), or opt-in AI vision. Defe
 ### The set tools, once nothing uses them
 `rtlbook lines`, `convert --lines` and `--edition` cut and build from a checked set of lines (DESIGN.md §4.11,
 TRAINING-DATA.md). FarsiEPUB no longer cuts sets (2026-12-16) and its last book built from one is being rebuilt from
-a corrections file; the scorecard's line set is being replaced by the regression's books (§3). Keep them for anyone
+a corrections file; the scorecard that read the 1932 line set was retired in 0.22.0. Keep them for anyone
 checking a book line by line, or remove them in a later version: to decide once neither has a user.

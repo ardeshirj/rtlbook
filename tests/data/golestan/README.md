@@ -1,6 +1,6 @@
 # Ground truth: گلستان (Golestan), footnotes on five pages
 
-The notes and note marks of five pages, for the scorecard's footnotes (`rtlbook bench`, `bench.score_notes`). Every
+The notes and note marks of five pages, for `tests/test_ground_truth.py`'s footnotes test (`bench.score_notes`). Every
 other test uses made-up sentences; these few words are the exception because the edition is in the public domain.
 
 - **Book:** Saadi, *گلستان*, edited by Mohammad Ali Foroughi, Tehran 1316 (1937).
@@ -18,4 +18,6 @@ the text as `[note, word]`, the word the raised number follows, in reading order
 (2026-12-03, Claude), then checked against the scan by a person, all five pages (2026-12-03): every note list and
 every mark right, nothing missed.
 
-Baseline (2026-12-03, rtlbook 0.14.0, ParisaOCR): see `bench/README.md` once `make bench` has run.
+Baseline (2026-12-14, ParisaOCR; kept in the test since 2026-12-17, when the scorecard that measured it
+was retired): 28 of 29 notes found, none that aren't; 26 of 30 marks after the right word, none after another
+word, none that aren't. 2026-12-03 (0.14.0): 25 marks. The test runs where the scan is (not in CI).

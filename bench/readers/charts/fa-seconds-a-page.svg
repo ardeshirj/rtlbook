@@ -1,17 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="148" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
-<style>text { fill: #1f2328 } .label { fill: #59636e } @media (prefers-color-scheme: dark) { text { fill: #e6edf3 } .label { fill: #9198a1 } }</style>
-<text x="0" y="18" font-size="14" font-weight="600">Seconds a page, Farsi: buried-alive-1963</text>
-<text class="label" x="220" y="46.0" dy="0.35em" text-anchor="end">ketab-ocr 1.8.1 v10</text>
-<rect x="230" y="37" width="83.5" height="18" rx="2" fill="#9a9a9a"/>
-<text x="319.5" y="46.0" dy="0.35em">1.27 s</text>
-<text class="label" x="220" y="74.0" dy="0.35em" text-anchor="end">parisaocr fa-0.1 onnx (default)</text>
-<rect x="230" y="65" width="330.0" height="18" rx="2" fill="#e07b24"/>
-<text x="566.0" y="74.0" dy="0.35em">5.02 s</text>
-<text class="label" x="220" y="102.0" dy="0.35em" text-anchor="end">bina 0.4 microscopy</text>
-<rect x="230" y="93" width="70.3" height="18" rx="2" fill="#9a9a9a"/>
-<text x="306.3" y="102.0" dy="0.35em">1.07 s</text>
-<text class="label" x="220" y="130.0" dy="0.35em" text-anchor="end">tesseract 5.3.0 fas</text>
-<rect x="230" y="121" width="42.1" height="18" rx="2" fill="#2f6fb0"/>
-<text x="278.1" y="130.0" dy="0.35em">0.64 s</text>
-<line x1="230" x2="230" y1="32" y2="144" stroke="#8c959f"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="190" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+<style>text { fill: #1f2328 } .label, .caption { fill: #59636e } @media (prefers-color-scheme: dark) { text { fill: #e6edf3 } .label, .caption { fill: #9198a1 } }</style>
+<text x="0" y="18" font-size="14" font-weight="600">Seconds a page, Farsi</text>
+<text class="label" x="240" y="46.0" dy="0.35em" text-anchor="end">ketab-ocr 1.8.1 v10</text>
+<rect x="250" y="37" width="88.5" height="18" rx="2" fill="#8c959f"/>
+<text x="344.5" y="46.0" dy="0.35em">1.27 s</text>
+<text class="label" x="240" y="74.0" dy="0.35em" text-anchor="end" font-weight="600">parisaocr fa-0.1 onnx (default)</text>
+<rect x="250" y="65" width="350.0" height="18" rx="2" fill="#2f6fb0"/>
+<text x="606.0" y="74.0" dy="0.35em" font-weight="600">5.02 s</text>
+<text class="label" x="240" y="102.0" dy="0.35em" text-anchor="end">bina 0.4 microscopy</text>
+<rect x="250" y="93" width="74.6" height="18" rx="2" fill="#8c959f"/>
+<text x="330.6" y="102.0" dy="0.35em">1.07 s</text>
+<text class="label" x="240" y="130.0" dy="0.35em" text-anchor="end">tesseract 5.3.0 fas</text>
+<rect x="250" y="121" width="44.6" height="18" rx="2" fill="#8c959f"/>
+<text x="300.6" y="130.0" dy="0.35em">0.64 s</text>
+<line x1="250" x2="250" y1="32" y2="144" stroke="#8c959f"/>
+<text class="caption" x="0" y="166" font-size="12">Farsi: buried-alive-1963, pages 9–126, against bench/regress/buried-alive-1963/reference.txt. Fewer is better.</text>
+<text class="caption" x="0" y="184" font-size="12">One machine (aarch64, 8 CPUs, 2 pages at a time), 2026-12-17: compare the readers with each other, not with other machines.</text>
 </svg>

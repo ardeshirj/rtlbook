@@ -582,20 +582,64 @@ def readers_part(records: list[dict]) -> str:
     return "\n".join(out)
 
 
-def reader_charts(records: list[dict], chart: Callable[..., str]) -> dict[str, str]:
-    """The Farsi readers' letters wrong and seconds a page as static SVG (`chart`: bench._chart), for GitHub's pages:
-    charts/<language>-letters-wrong.svg and charts/<language>-seconds-a-page.svg, a bar per reader and book. Only from
-    records there are: none without them."""
+DEFAULT_BAR, OTHER_BAR = "#2f6fb0", "#8c959f"  # the default reader's bar and the others': legible on light and dark
+
+
+def chart(title: str, rows: list[tuple[str, float, bool]], show: Callable[[float], str], caption: list[str]) -> str:
+    """A static horizontal bar chart as SVG, for GitHub's pages (no script, no page around it): a bar a row (label,
+    value, whether it is the default reader's: drawn in colour, the others grey, its label in bold), the value at the
+    bar's end, the caption's lines under it. Its text follows the viewer's light or dark scheme."""
+    width, left, row, top = 680, 250, 28, 32
+    span = (width - left - 80) / (max([v for _, v, _ in rows] + [0]) or 1)
+    bottom = top + row * len(rows)
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{bottom + 10 + 18 * len(caption)}" '
+           'font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">',
+           "<style>text { fill: #1f2328 } .label, .caption { fill: #59636e } @media (prefers-color-scheme: dark) "
+           "{ text { fill: #e6edf3 } .label, .caption { fill: #9198a1 } }</style>",
+           f'<text x="0" y="18" font-size="14" font-weight="600">{esc(title)}</text>']
+    for k, (label, v, default) in enumerate(rows):
+        y, w = top + row * k, round(v * span, 1)
+        weight = ' font-weight="600"' if default else ""
+        out += [f'<text class="label" x="{left - 10}" y="{y + row / 2}" dy="0.35em" text-anchor="end"{weight}>'
+                f"{esc(label)}</text>",
+                f'<rect x="{left}" y="{y + 5}" width="{w}" height="{row - 10}" rx="2" '
+                f'fill="{DEFAULT_BAR if default else OTHER_BAR}"/>',
+                f'<text x="{left + w + 6}" y="{y + row / 2}" dy="0.35em"{weight}>{esc(show(v))}</text>']
+    out.append(f'<line x1="{left}" x2="{left}" y1="{top}" y2="{bottom}" stroke="#8c959f"/>')
+    out += [f'<text class="caption" x="0" y="{bottom + 22 + 18 * k}" font-size="12">{esc(line)}</text>'
+            for k, line in enumerate(caption)]
+    return "\n".join(out + ["</svg>"]) + "\n"
+
+
+CHARTS = [(0, "letters-wrong", lambda v: f"{v:.2f}%"), (1, "words-wrong", lambda v: f"{v:.1f}%"),
+          (2, "word-gaps-wrong", lambda v: f"{v:.1f}%"), (3, "seconds-a-page", lambda v: f"{v:.2f} s")]  # BARS' index
+
+
+def reader_charts(records: list[dict]) -> dict[str, str]:
+    """The Farsi readers' figures as static SVG, for GitHub's pages: charts/fa-<figure>.svg for letters, words and
+    word gaps wrong and seconds a page, a bar per reader (and book, when there are several), in the same order in
+    each (fewest letters wrong first), each captioned with its book and checked text, and speeds with their machine.
+    Only from records there are: none without them."""
     out = {}
-    for code, recs in by_language(records).items():
-        if code != "fa":
+    recs = by_language(records).get("fa")
+    if not recs:
+        return out
+    books = list(dict.fromkeys(name for r in recs for name in r["books"]))
+    about = []
+    for name in books:
+        b = next(r["books"][name] for r in recs if name in r["books"])
+        pages = f", pages {b['pages'].replace('-', '–')}" if b.get("pages") else ""
+        about.append(f"{name}{pages}, against {b['reference']}" if b.get("reference") else f"{name}{pages}")
+    machines = sorted({f"{cpu_name(cpu_of(r))}, {r.get('jobs')} pages at a time" for r in recs})
+    for i, file, show in CHARTS:
+        s = BARS[i]
+        rows = [(reader_label(r) + ("" if len(books) == 1 else f", {book}"), v, r.get("reader") == DEFAULT_READER)
+                for book in books for r in _ranked(recs, book) if (v := s.value(r["books"][book])) is not None]
+        if not rows:
             continue
-        books = list(dict.fromkeys(name for r in recs for name in r["books"]))
-        for s, file, show in ((BARS[0], "letters-wrong", lambda v: f"{v:.2f}%"),
-                              (BARS[3], "seconds-a-page", lambda v: f"{v:.2f} s")):
-            rows = [(reader_label(r) + ("" if len(books) == 1 else f", {book}"), v) for book in books
-                    for r in _ranked(recs, book) if (v := s.value(r["books"][book])) is not None]
-            if rows:
-                title = f"{s.title}, {LANGUAGES[code]}" + (f": {books[0]}" if len(books) == 1 else "")
-                out[f"charts/{code}-{file}.svg"] = chart(title, [r[0] for r in rows], [r[1] for r in rows], show)
+        caption = [f"{LANGUAGES['fa']}: " + "; ".join(about) + ". Fewer is better."]
+        if s.by_cpu:
+            caption.append(f"One machine ({'; '.join(machines)}), {max(str(r.get('date')) for r in recs)}: "
+                           "compare the readers with each other, not with other machines.")
+        out[f"charts/fa-{file}.svg"] = chart(f"{s.title}, {LANGUAGES['fa']}", rows, show, caption)
     return out

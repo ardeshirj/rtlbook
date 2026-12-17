@@ -1,9 +1,10 @@
-"""Line readers: one printed line's image in, its text and confidence out (ROADMAP.md "Reader slot and scorecard").
+"""Line readers: one printed line's image in, its text and confidence out (ROADMAP.md "Reader and line-finding slots,
+and measuring readers").
 
 `convert` reads a scan's lines through this slot (`pipeline.read_lines`: a line finder (finders.py) finds the lines,
 each is cut and read alone, by ParisaOCR unless told otherwise) and an exported PDF's whole pages in Tesseract's one call
-(`ocr.ocr_lines`); the scorecard (`rtlbook bench`) scores each reader on checked lines. Tesseract and ParisaOCR are in
-rtlbook's image; the others are open models measured for the scorecard, in a separate image
+(`ocr.ocr_lines`); readers are compared on the regression's books (`regress --readers`, `make compare-readers`).
+Tesseract and ParisaOCR are in rtlbook's image; the others are open models measured there, in a separate image
 (`docker/Dockerfile.readers`).
 """
 
@@ -27,7 +28,7 @@ class Reader(Protocol):
 
     def read(self, image: Image.Image) -> tuple[str, float | None]:
         """The line's text, words in reading order, and a confidence (0–100) or None. Readers convert uses give it on
-        Tesseract's scale, the one its thresholds are tuned to; the scorecard's other readers on their own."""
+        Tesseract's scale, the one its thresholds are tuned to; the other readers on their own."""
         ...
 
 
@@ -54,7 +55,8 @@ class ParisaOCR:
     Kraken). Kraken's steps for a line, redone: 96 pixels high, 16 white columns at each end, inverted; then a margin
     of white instead of the 2560 columns of padding the model was trained with (the ONNX file adds them back by
     calculation); greedy CTC; display order to reading order (Kraken's bidi, copied in `rtlbook.bidi`); ParisaOCR's
-    own clean-up of each word. The same text as ParisaOCR's reader on the scorecard's test lines, 2.7 times faster.
+    own clean-up of each word. The same text as ParisaOCR's reader on the scorecard's test lines (until 0.22.0), 2.7
+    times faster.
     Its confidence is put on Tesseract's scale, which convert's thresholds are tuned to (DESIGN.md §4.5)."""
 
     NAME = "parisaocr fa-0.1 onnx"  # the stock model, as docker/Dockerfile's parisaocr stage exports it
@@ -201,8 +203,8 @@ class Ketab:
     release's Hub tag. `crop`: its own framing of the line in the image (trimmed to the text, as it was trained);
     `split`: an image of several lines read as several (its line finder); `version`: v10 (its default), v7 or v8.
     Confidence: its letters' mean probability, put on Tesseract's scale as ParisaOCR's is (not tuned for it). On the
-    scorecard: 0.80% letters wrong without spaces (ParisaOCR 0.60%), 13.5% word gaps wrong, 3 times faster
-    (ROADMAP.md, "Not used")."""
+    scorecard's 109 lines (until 0.22.0): 0.80% letters wrong without spaces (ParisaOCR 0.60%), 13.5% word gaps wrong,
+    3 times faster; on Buried Alive 1963, bench/readers/ (DESIGN.md §4.5, §4.10)."""
 
     VERSION, RELEASE = "v10", "v1.8.1"
 
@@ -224,8 +226,8 @@ class Ketab:
 
 
 class Bina:
-    """Bina 0.4 Microscopy's line reader (Reza2kn/Bina-0.4-Microscopy, ONNX; weights CC BY-NC 4.0, so measured on the
-    scorecard only, never in rtlbook's image): a 19-block CTC reader of 64-pixel-high lines, 8.13M parameters, through
+    """Bina 0.4 Microscopy's line reader (Reza2kn/Bina-0.4-Microscopy, ONNX; weights CC BY-NC 4.0, so only measured,
+    never in rtlbook's image): a 19-block CTC reader of 64-pixel-high lines, 8.13M parameters, through
     its own code (its crop of a line, padded by a fifth of its height above and below, and bidi). The cut line is
     given as one box, the whole image. Confidence: its letters' mean probability, on its own scale (0-100)."""
 

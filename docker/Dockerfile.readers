@@ -1,4 +1,4 @@
-# The scorecard's other line readers (rtlbook bench --reader …): open models measured against Tesseract, not part of
+# The other scan readers compared on the regression's books (make compare-readers): open models, not part of
 # rtlbook's image (ParisaOCR is in it). On top of rtlbook:dev: Ketab OCR and Bina, both in ONNX. Hezar's CRNN and
 # WeightedAI's Persian_OCR, with the PyTorch they loaded, were dropped on 2026-12-16 (far behind: DESIGN.md 4.5).
 # Build with `make readers`.

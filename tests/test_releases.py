@@ -103,16 +103,19 @@ def test_readers_are_shown_a_section_a_language_the_default_marked():
 
 
 def test_the_farsi_readers_charts_are_svg_files_from_the_records_there(tmp_path):
-    from rtlbook import bench
-
-    assert releases.reader_charts([], bench._chart) == {}  # no records, no charts: no made-up figures
+    assert releases.reader_charts([]) == {}  # no records, no charts: no made-up figures
     charts = releases.reader_charts([reader("tesseract", "tesseract 5 fas", 0.03, 0.4),
                                      reader("parisaocr", "parisaocr fa-0.1 onnx", 0.004, 1.7),
-                                     reader("arabic", "an arabic reader", 0.05, 1.0, language="ar")], bench._chart)
-    assert set(charts) == {"charts/fa-letters-wrong.svg", "charts/fa-seconds-a-page.svg"}
+                                     reader("arabic", "an arabic reader", 0.05, 1.0, language="ar")])
+    assert set(charts) == {f"charts/fa-{f}.svg" for f in ("letters-wrong", "words-wrong", "word-gaps-wrong",
+                                                          "seconds-a-page")}
     svg = charts["charts/fa-letters-wrong.svg"]
     assert svg.startswith("<svg") and "parisaocr fa-0.1 onnx (default)" in svg and "0.40%" in svg and "arabic" not in svg
-    assert "1.70 s" in charts["charts/fa-seconds-a-page.svg"]
+    assert svg.index("parisaocr") < svg.index("tesseract 5 fas")  # fewest letters wrong first
+    assert releases.DEFAULT_BAR in svg and releases.OTHER_BAR in svg  # the default in colour, and named (above)
+    assert "a, pages 9–20, against bench/regress/a/reference.txt" in svg and "One machine" not in svg  # the caption
+    speed = charts["charts/fa-seconds-a-page.svg"]
+    assert "1.70 s" in speed and "One machine (A, 2 CPUs" in speed and "prefers-color-scheme: dark" in speed
 
     folder = tmp_path / "readers"
     folder.mkdir()
@@ -121,7 +124,8 @@ def test_the_farsi_readers_charts_are_svg_files_from_the_records_there(tmp_path)
     import json
     (folder / "parisaocr.json").write_text(json.dumps(reader("parisaocr", "parisaocr fa-0.1 onnx", 0.004, 1.7)))
     written = rg.write_reader_charts(folder)
-    assert sorted(p.name for p in written) == ["fa-letters-wrong.svg", "fa-seconds-a-page.svg"]
+    assert sorted(p.name for p in written) == ["fa-letters-wrong.svg", "fa-seconds-a-page.svg",
+                                               "fa-word-gaps-wrong.svg", "fa-words-wrong.svg"]
     assert not (folder / "charts" / "fa-old.svg").exists()
 
 

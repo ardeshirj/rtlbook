@@ -1,5 +1,5 @@
 """A book from its pages once read: the steps `convert` takes after the OCR, in their order, so that `convert` and the
-scorecard (bench.py) run the same ones.
+footnotes' test (bench.py) run the same ones.
 
 1. lay_out: slivers and specks out (layout.drop_slivers), lines in reading order, each page's footnote block out of
    its text (notes.find_notes);

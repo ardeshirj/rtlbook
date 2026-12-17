@@ -61,7 +61,7 @@ order. Cutting a page again renumbers its lines; `rtlbook lines` carries over th
 | `public_domain` | optional: `true` when that edition is public domain everywhere, so the set's lines may be published; `false` or missing: keep the set private |
 | `engine` | the rtlbook version that cut the lines last (`rtlbook version`); missing in sets cut before 0.6.0 |
 | `id`, `page` | the line ID; the page number in the PDF, from 1 |
-| `split` | `train` or `test`. Test lines measure the OCR and must never be used for training. |
+| `split` | `train` or `test`. Test lines are kept for measuring a reader trained on the set and must never be used for training. (The scorecard read a set's test lines until 0.22.0; readers are now compared on the regression's books, DESIGN.md §4.10.) |
 | `rules` | the version of the transcription rules (below) the line is to be checked under |
 | `box` | where the crop was cut from the page: `[x0, y0, x1, y1]` in page pixels |
 | `ocr` | what OCR read, words joined by spaces |

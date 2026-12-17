@@ -129,18 +129,14 @@ pages of a 1932 printing, 0.3% of letters; an exported story, 0.5%.
 | How right is this book? | `rtlbook eval` | One conversion with a checked text of the same pages |
 | Did my change alter any book? | `make regress`, and the snapshot tests | Each book with its **baseline**, its last accepted output (a fingerprint of every paragraph, never the text) |
 | Did a release get worse or slower? | The full regression | The engine with its own last release, book by book |
-| Which reader reads best? | `make compare-readers READERS=parisaocr,tesseract,…` | Readers with each other, on the regression's books with a checked text: the same scan, the same text (`bench/readers/<reader>.json`) |
-| | The scorecard, [bench/README.md](bench/README.md) | Readers with each other, on 109 checked lines of a 1932 printing (to be retired once the comparison above ranks the readers as it does) |
+| Which reader reads best? | `make compare-readers READERS=parisaocr,tesseract,…` | Readers with each other, on the regression's books with a checked text: the same scan, the same text ([bench/README.md](bench/README.md)) |
 
-**The Farsi readers on the same book** (`make compare-readers`, 2026-12-17: *Buried Alive* 1963, pages 9–126, against
-its checked text; all their figures, word gaps and memory too, on `make bench-page`). ParisaOCR, the default, has the
-fewest words and word gaps wrong; Ketab OCR a few letters fewer but more words, as it joins words; Bina's weights
-are non-commercial, so it can't ship. Seconds a page at two pages at a time on one machine (an Apple laptop's 8 CPUs
-in Docker), so they compare only with each other:
+**The Farsi readers on the same book** (`make compare-readers`, 2026-12-17: *Buried Alive* 1963, pages 9–126,
+against its checked text). ParisaOCR, the default, has the fewest words and word gaps wrong; Ketab OCR a few letters
+fewer but more words, as it joins words; Bina's weights are non-commercial, so it can't ship. Words, word gaps and
+speed: [bench/README.md](bench/README.md).
 
 ![Letters wrong, Farsi](bench/readers/charts/fa-letters-wrong.svg)
-
-![Seconds a page, Farsi](bench/readers/charts/fa-seconds-a-page.svg)
 
 **What runs when:**
 
@@ -153,9 +149,8 @@ in Docker), so they compare only with each other:
 
 The full regression reads the books from their scans, so it sees what the saved pages can't: line finding, cutting
 and reading. Each release's numbers are kept in `bench/releases/vX.Y.Z.json` and on its GitHub Release, and `make
-bench-page` graphs them release by release, a line per book (`output/releases.html`), then the readers compared
-on the same books (`make compare-readers`; their records and charts in `bench/readers/`, the charts filled by a
-first run of every reader). Reading them:
+bench-page` graphs them release by release, a line per book (`output/releases.html`, not committed), then the
+readers compared on the same books (`bench/readers/`). Reading them:
 - **Per book, not in total:** the list of books grows, and a total moves when one joins.
 - **Speed and memory only between runs on the same processor:** GitHub's runners vary, and the same book has read
   at 1.7 and 2.9 seconds a page on two of them. The record names its processor, and a slowdown is reported, never failed.
