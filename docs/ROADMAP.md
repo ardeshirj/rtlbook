@@ -172,6 +172,30 @@ holding up (DESIGN.md §3).
 - **Cost:** a change to the OCR: its revision raised, every page read again, the saved pages written again, a full
   regression from the PDFs. Not in 0.21.0.
 
+### Section breaks are lost (open, 2026-12-17)
+- **Problem:** the print marks a break between scenes in two ways, and the book shows neither; the next scene starts
+  as an ordinary paragraph. Seen in three FarsiEPUB library books rebuilt on 0.21.0.
+  1. *A row of evenly spaced dots* across the column (Buried Alive, scan page 17; Stray Dog 1963, scan page 61):
+     Tesseract's layout finds no line there, and the recovery of lost rows (DESIGN.md §4.4) takes only a row of ink at
+     least half a usual line height high (`finders.missed_rows`, `MISSED_MIN_H`), which dots are not; only a gap of
+     two to three line spacings is left, and the gap alone makes no break.
+  2. *A small centred ornament*, three flowers (Buried Alive, scan pages 100, 105, 110): found as a short line, read
+     as nonsense with confidence 0, and kept: `layout.drop_slivers` drops a line read badly only if it is a sliver
+     (under 0.4 of the usual line height high) or a speck (narrower than that height), and the ornament is neither. A
+     person deletes it with `convert --corrections`; text put there ("* * *") would come out as an ordinary
+     right-aligned line, not a break.
+- **Why no check caught it:** a comparison with a proofread text looks at letters only, and Wikisource marks a break
+  as * * *, punctuation to it; a dropped row leaves no line to compare.
+- **Approach (to investigate):** rules, no training. Within a page (not its top or bottom), a gap between two text
+  lines well over the book's usual spacing, whose ink is evenly spaced small dots in a row, or a small cluster near
+  the column's centre with no known letters (or very low confidence); an empty gap followed by an indented line is
+  weaker evidence. Output a real break, `<hr>`, shown as space with a small centred mark (the user's choice: it
+  survives a screen turn, where a blank line alone does not), never text: nothing for search, narration or
+  comparisons. The EPUB has no such break yet.
+- **Measure:** Wikisource's * * * against breaks found, page by page, on the regression's books and the three
+  library books: found, missed, invented. Counts still to make: the proofread texts' page numbers do not all match
+  the scans'.
+
 ### Verse layout (phase 3)
 - Couplets set in two columns are laid out as couplets since 0.15.0 (DESIGN.md §4.7, §4.9), tried on Saadi's Bustan.
   Still to do, the clearest first:
