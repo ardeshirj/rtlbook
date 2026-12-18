@@ -4,10 +4,12 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## 0.23.0 (2026-12-18)
+## 0.23.1 (2026-12-18)
 The image runs natively on arm64 as well, word gaps are watched in the full regression, and words run together the
 same way throughout a scan are split. Computer-made PDFs come out the same; on the regression's scans only word gaps
-change.
+change. 0.23.0 was tagged but never released: every check passed and both platforms' images were pushed
+(`v0.23.0-amd64`, `v0.23.0-arm64`), then joining them under one tag failed (two tags, `vX.Y.Z` and `latest`, passed
+as one name); fixed here, so 0.23.1 is 0.23.0 plus that fix.
 
 - **Word gaps watched in the full regression:** each book's record (`bench/releases/vX.Y.Z.json`) has its word gaps
   wrong against its checked text (spaces and half-spaces: `spacing_wrong`, `spacing_errors`, `spacing_gaps`), the

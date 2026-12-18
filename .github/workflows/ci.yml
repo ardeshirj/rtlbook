@@ -228,11 +228,14 @@ jobs:
       - id: image
         name: Publish the image, one tag and digest for amd64 and arm64
         env:
-          TAG: ${{ steps.meta.outputs.tags }}
+          TAGS: ${{ steps.meta.outputs.tags }}  # vX.Y.Z and latest, a line each
+          REF: ${{ env.IMAGE }}:${{ github.ref_name }}
         run: |
-          docker buildx imagetools create -t "$TAG" "$TAG-amd64" "$TAG-arm64"
-          docker buildx imagetools inspect "$TAG"
-          echo "digest=$(docker buildx imagetools inspect "$TAG" --format '{{json .Manifest}}' | jq -r .digest)" >> "$GITHUB_OUTPUT"
+          set --
+          for t in $TAGS; do set -- "$@" -t "$t"; done
+          docker buildx imagetools create "$@" "$REF-amd64" "$REF-arm64"
+          docker buildx imagetools inspect "$REF"
+          echo "digest=$(docker buildx imagetools inspect "$REF" --format '{{json .Manifest}}' | jq -r .digest)" >> "$GITHUB_OUTPUT"
       - name: The GitHub Release (its notes, the numbers, the image; ocr-bench.json attached)
         env:
           GH_TOKEN: ${{ github.token }}
