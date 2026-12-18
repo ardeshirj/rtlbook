@@ -59,6 +59,9 @@ SERIES = [
            _score("cer"), "%", 2, checked=True, more=_errors("char_errors", "ref_chars", "letters")),
     Series("Words wrong", "Of the words of the book's checked text. Fewer is better.",
            _score("wer"), "%", 1, checked=True, more=_errors("word_errors", "ref_words", "words")),
+    Series("Word gaps wrong", "Spaces and half-spaces, against the checked text's; watched, never failed: its gaps are "
+           "less sure than its letters. Fewer is better.", lambda b: _gaps(b), "%", 1, checked=True,
+           more=lambda b: f"{b['spacing_errors']:,} of {b['spacing_gaps']:,} gaps" if "spacing_gaps" in b else None),
     Series("Seconds a page", "The whole conversion, by the pages read. Fewer is better.", lambda b: b.get("seconds_a_page"), " s", 2, by_cpu=True, more=_one_thread),
     Series("Peak memory", "The most memory the conversion held at once.", lambda b: b.get("peak_mb"), " MB", by_cpu=True),
     Series("Paragraphs", "How many paragraphs the book came out as.", lambda b: b.get("paragraphs"), ""),

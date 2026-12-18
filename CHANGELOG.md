@@ -4,6 +4,12 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
+## Unreleased
+- **Word gaps watched in the full regression:** each book's record (`bench/releases/vX.Y.Z.json`) has its word gaps
+  wrong against its checked text (spaces and half-spaces: `spacing_wrong`, `spacing_errors`, `spacing_gaps`), the
+  run prints them, `make bench-page` charts them, and more of them than the last release is a note, not a failure.
+  Run-together and split words already fail it as words wrong; half-spaces weren't seen at all.
+
 ## 0.22.0 (2026-12-16)
 How the engine is measured, in one place: readers compared on the regression's own books, a fuller record of each
 release, and the tools nothing uses any more taken out. No change to how a book is read: every regression book comes

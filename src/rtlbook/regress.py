@@ -376,7 +376,8 @@ def cpu_model() -> str:
 
 def bench_record(book: Book, paras: list[str], measure: dict) -> dict:
     """What the full regression keeps of a book (ocr-bench.json): how right (against its checked text), how fast and
-    how big, how much it read (lines and words), and its pages below 80, the confidence `convert` warns under. Not the
+    how big, how much it read (lines and words), its word gaps wrong (watched, never failed: check()), and its pages
+    below 80, the confidence `convert` warns under. Not the
     mean confidence: each reader has its own scale, so it compares nothing (dropped after 0.21.0)."""
     rep = measure["report"]
     pages = rep.get("pages") or 1
@@ -388,7 +389,7 @@ def bench_record(book: Book, paras: list[str], measure: dict) -> dict:
             "seconds_a_page_one_thread": rep.get("ocr_seconds_per_page_single_thread"),
             "stage_seconds_a_page": rep.get("stage_seconds_per_page"),
             "peak_mb": measure["peak_mb"], "low_confidence_pages": len(rep.get("low_confidence_pages") or []),
-            "paragraphs": rep.get("paragraphs")}
+            "paragraphs": rep.get("paragraphs"), **(spacing_score(book, paras) or {})}
 
 
 def from_scans(found: list[Book]) -> list[Book]:
@@ -407,8 +408,11 @@ def total(books: dict) -> dict | None:
     chars, words = sum(b["score"]["ref_chars"] for b in s), sum(b["score"]["ref_words"] for b in s)
     c_err, w_err = sum(b["score"]["char_errors"] for b in s), sum(b["score"]["word_errors"] for b in s)
     pages = sum(b["page_count"] for b in books.values())
+    gapped = [b for b in s if "spacing_gaps" in b]
+    g_err, g = sum(b["spacing_errors"] for b in gapped), sum(b["spacing_gaps"] for b in gapped)
     return {"books": len(books), "pages": pages, "char_errors": c_err, "ref_chars": chars,
-            "cer": round(c_err / chars, 4), "word_errors": w_err, "ref_words": words, "wer": round(w_err / words, 4)}
+            "cer": round(c_err / chars, 4), "word_errors": w_err, "ref_words": words, "wer": round(w_err / words, 4),
+            **({"spacing_errors": g_err, "spacing_gaps": g, "spacing_wrong": round(g_err / g, 4)} if g else {})}
 
 
 def release_results(folder: Path, upto: str | None = None) -> list[dict]:
@@ -434,7 +438,10 @@ def check(now: dict, releases: list[dict]) -> tuple[list[str], list[str], list[s
     another path or address (`reference`). Slower:
     a page more than SLOWER times the last release's seconds, or peak memory more than SLOWER times its, or more than
     DRIFT times the drift reference's (the last release whose slowdown was accepted, else the first); compared only on
-    the same processor, which a note says otherwise. A slowdown stops a release unless it is accepted."""
+    the same processor, which a note says otherwise. A slowdown stops a release unless it is accepted. Notes: also
+    more word gaps wrong (spaces, half-spaces) than the last release on the same checked text, watched and never
+    failed: a missing or extra space already changes the words, and a checked text's gaps are less sure than its
+    letters (half-spaces typed by today's spelling, or leaning toward the reader it was corrected from)."""
     failures, slower, notes = [], [], []
     last = releases[-1] if releases else None
     drift = next((r for r in reversed(releases) if r.get("accepted_slower")), releases[0] if releases else None)
@@ -451,6 +458,9 @@ def check(now: dict, releases: list[dict]) -> tuple[list[str], list[str], list[s
         if was is None:
             base = Book(name, Path(b["pdf"]))
             was = json.loads(base.baseline.read_text("utf-8")).get("score") if base.baseline.exists() else None
+        gaps = prev.get("spacing_errors") if prev and prev.get(by) == b.get(by) else None
+        if gaps is not None and b.get("spacing_errors", 0) > gaps:
+            notes.append(f"{name}: more word gaps wrong, {gaps} -> {b['spacing_errors']} (watched, not failed)")
         s = b.get("score")
         if s and was:
             for k, what in (("char_errors", "letters"), ("word_errors", "words")):
@@ -591,8 +601,8 @@ def run(o: Options, say: Callable[[str], None] = print) -> int:
             b = benched[book.name]
             say(f"  {b['seconds_a_page']} s a page ({b['jobs']} at a time), peak {b['peak_mb']} MB, {b['lines']} lines, "
                 f"{b['words']} words, {b['low_confidence_pages']} pages below 80"
-                + (f"; letters wrong {b['score']['cer']:.2%}, words wrong {b['score']['wer']:.1%}"
-                   if b["score"] else ""))
+                + (f"; letters wrong {b['score']['cer']:.2%}, words wrong {b['score']['wer']:.1%}, "
+                   f"word gaps wrong {b['spacing_wrong']:.1%}" if b["score"] else ""))
         r = compare(book, counts, paras)
         results.append(r)
         if r.missing:
@@ -737,8 +747,7 @@ def compare_readers(names: list[str], only: list[str] | None = None, jobs: int =
             engine = measure["report"]["engine"]
             rec["engine"] = {k: engine.get(k) for k in ("rtlbook", "lines_found_by", "read_by")}
             rec["model"] = engine.get("read_by")
-            b = {**bench_record(book, paras, measure), "language": book.language,
-                 **(spacing_score(book, paras) or {})}
+            b = {**bench_record(book, paras, measure), "language": book.language}
             rec["books"][book.name] = b
             say(f"  {b['seconds_a_page']} s a page ({b['jobs']} at a time), peak {b['peak_mb']} MB, read by "
                 f"{b['read_by']}" + (f"; letters wrong {b['score']['cer']:.2%}, words wrong {b['score']['wer']:.1%}, "

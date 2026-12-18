@@ -568,7 +568,12 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   when the last release scored the book against another checked text, which a note says: like for like; another
   text is another file by its SHA-256, `reference_sha256` in each record since 2026-12-15, so one corrected in place
   is seen and one only moved is not; against an older record, another path). More letters
-  or words wrong (counts, the pages and checked text being the same) fails it. A page 30% slower, or 30% more memory,
+  or words wrong (counts, the pages and checked text being the same) fails it. Word gaps wrong (spaces and
+  half-spaces, `spacing_wrong`, counted as the readers' comparison counts them, `bench.spacing_long`) are kept in
+  each record since 2026-12-17 and charted, and more of them than the last release, on the same checked text, is a
+  note, never a failure: a missing or extra space already changes the words, and a checked text's gaps are less sure
+  than its letters (*Buried Alive*'s was corrected from Tesseract's output, its gaps checked less surely; one from
+  Wikisource has breaks typed by meaning and today's half-spaces, not the print's). A page 30% slower, or 30% more memory,
   than the last release, or 50% more than the drift reference (the first release measured, or the last whose
   slowdown was accepted), is reported, only on the same processor: GitHub's runners differ (in one day four models,
   1.27 to 3.08 s a page for the same code) and vary by 10–20% on one. On another processor speed isn't compared,
