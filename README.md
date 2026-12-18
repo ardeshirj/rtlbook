@@ -83,7 +83,8 @@ and `eval`: [docs/USAGE.md](docs/USAGE.md).
 
 Since 0.13.0, each release `vX.Y.Z` is also a ready-built image (Linux, amd64; arm64 too after 0.22.0), so you can
 pull it instead of building: `ghcr.io/ardeshirj/rtlbook:vX.Y.Z`, the `core` image above. A version's image never
-changes; its digest, for pinning, is in the release's notes on GitHub, or ask the registry for it.
+changes; its digest, for pinning, is in the release's notes on GitHub, or ask the registry for it. One platform's
+alone is `vX.Y.Z-amd64` or `vX.Y.Z-arm64`.
 
 ```bash
 docker pull ghcr.io/ardeshirj/rtlbook:vX.Y.Z

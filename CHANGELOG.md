@@ -11,9 +11,9 @@ When the version changes is at the end, under "Versions and releases"; how to re
   Run-together and split words already fail it as words wrong; half-spaces weren't seen at all.
 - **The image for arm64 too:** a release's image (`ghcr.io/ardeshirj/rtlbook:vX.Y.Z`) is one tag and one digest for
   linux/amd64 and linux/arm64, so it runs natively on Apple Silicon and other arm64 hosts instead of emulated, 2-5x
-  slower. amd64's is the build CI tests, as before; arm64's is built natively on GitHub's arm64 runners when a
-  release is published, and only checked to run and print its version (the tests and the full regression run on
-  amd64).
+  slower; each is also `vX.Y.Z-amd64` and `vX.Y.Z-arm64`. amd64's is now the very image CI tested, not a rebuild
+  from its cache; arm64's is built natively on GitHub's arm64 runners when a release is published, and only checked
+  to run and print its version (the tests and the full regression run on amd64).
 
 ## 0.22.0 (2026-12-16)
 How the engine is measured, in one place: readers compared on the regression's own books, a fuller record of each

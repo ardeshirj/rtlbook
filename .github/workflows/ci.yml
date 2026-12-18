@@ -9,11 +9,11 @@
 #               bench/releases/. More letters or words wrong in a scored book fails it; a slowdown is only reported
 #               (GitHub's processors vary too much to compare speed).
 #   publish     on a pushed vX.Y.Z tag (make tag V=x.y.z, then git push origin vX.Y.Z), after test and
-#               regression passed on it: the image for each platform, natively on its own runner (arm64 not under
-#               QEMU), checked to run and print the version, then pushed by digest only, with no tag. amd64's is the
-#               build tested (from its cache); arm64's is only checked to run: the tests and the regression are
+#               regression passed on it: the image for each platform, as vX.Y.Z-amd64 and vX.Y.Z-arm64. amd64's is
+#               build's image.tar itself, the image tested; arm64's is built then, natively on GitHub's arm64 runner
+#               (not under QEMU), and only checked to run and print the version: the tests and the regression are
 #               amd64's, the platform production runs.
-#   release     then: the image (one tag and digest for both platforms), the GitHub Release (its notes: the
+#   release     then: the image vX.Y.Z (the two as one tag and digest), the GitHub Release (its notes: the
 #               version's CHANGELOG.md section,
 #               the numbers, the image; ocr-bench.json attached), then the numbers kept on main as
 #               bench/releases/vX.Y.Z.json, the next release's to compare with.
@@ -64,6 +64,11 @@ jobs:
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "rtlbook $v"
       - uses: docker/setup-buildx-action@v4
+      - id: meta
+        name: The image's labels (its source, version, revision), as a release publishes it
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
       - name: Build the image (linux/amd64, the core target other projects deploy)
         uses: docker/build-push-action@v7
         with:
@@ -73,6 +78,7 @@ jobs:
           platforms: linux/amd64
           tags: rtlbook:dev
           build-args: RTLBOOK_VERSION=${{ steps.version.outputs.version }}
+          labels: ${{ steps.meta.outputs.labels }}
           outputs: type=docker,dest=${{ runner.temp }}/image.tar
           cache-from: type=gha,scope=rtlbook
           cache-to: type=gha,mode=max,scope=rtlbook
@@ -136,72 +142,65 @@ jobs:
         include:
           - arch: amd64
             runner: ubuntu-24.04
-            cache: rtlbook  # build's: the image tested
           - arch: arm64
             runner: ubuntu-24.04-arm
-            cache: rtlbook-arm64
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       packages: write
-    env:
-      IMAGE: ghcr.io/${{ github.repository }}
     steps:
       - uses: actions/checkout@v5
-      - uses: docker/setup-buildx-action@v4
+      - if: matrix.arch == 'amd64'
+        name: amd64 — build's image, the one tested
+        uses: actions/download-artifact@v7
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - if: matrix.arch == 'amd64'
+        run: docker load -i "$RUNNER_TEMP/image.tar"
+      - if: matrix.arch == 'arm64'
+        uses: docker/setup-buildx-action@v4
+      - if: matrix.arch == 'arm64'
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+      - if: matrix.arch == 'arm64'
+        name: arm64 — build the image, natively
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: core
+          platforms: linux/arm64
+          tags: rtlbook:dev
+          build-args: RTLBOOK_VERSION=${{ needs.build.outputs.version }}
+          labels: ${{ steps.meta.outputs.labels }}
+          load: true
+          cache-from: type=gha,scope=rtlbook-arm64
+          cache-to: type=gha,mode=max,scope=rtlbook-arm64
+      - name: It runs on its platform, and prints the build's version
+        env:
+          WANT: ${{ needs.build.outputs.version }}
+        run: |
+          got=$(docker run --rm rtlbook:dev version)
+          arch=$(docker run --rm --entrypoint uname rtlbook:dev -m)
+          echo "built as $WANT, rtlbook version $got, on $arch"
+          [ "$WANT" = "$got" ]
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ${{ env.IMAGE }}
-      - name: Build the image (linux/${{ matrix.arch }}, natively)
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: docker/Dockerfile
-          target: core
-          platforms: linux/${{ matrix.arch }}
-          tags: rtlbook:publish
-          build-args: RTLBOOK_VERSION=${{ needs.build.outputs.version }}
-          labels: ${{ steps.meta.outputs.labels }}
-          load: true
-          cache-from: type=gha,scope=${{ matrix.cache }}
-          cache-to: ${{ matrix.arch == 'arm64' && 'type=gha,mode=max,scope=rtlbook-arm64' || '' }}
-      - name: It runs, and prints the build's version
+      - name: Push it as vX.Y.Z-${{ matrix.arch }}
         env:
-          WANT: ${{ needs.build.outputs.version }}
+          REF: ghcr.io/${{ github.repository }}:${{ github.ref_name }}-${{ matrix.arch }}
         run: |
-          got=$(docker run --rm rtlbook:publish version)
-          echo "built as $WANT, rtlbook version $got ($(docker run --rm --entrypoint uname rtlbook:publish -m))"
-          [ "$WANT" = "$got" ]
-      - id: push
-        name: Push it by digest only (the build above, from the builder's cache)
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: docker/Dockerfile
-          target: core
-          platforms: linux/${{ matrix.arch }}
-          build-args: RTLBOOK_VERSION=${{ needs.build.outputs.version }}
-          labels: ${{ steps.meta.outputs.labels }}
-          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
-          cache-from: type=gha,scope=${{ matrix.cache }}
-      - name: Its digest, for release
-        env:
-          DIGEST: ${{ steps.push.outputs.digest }}
-        run: mkdir -p "$RUNNER_TEMP/digests" && touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: digest-${{ matrix.arch }}
-          path: ${{ runner.temp }}/digests/*
-          retention-days: 1
+          docker tag rtlbook:dev "$REF"
+          docker push "$REF"
 
   release:
-    needs: [build, publish]
+    needs: publish
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
@@ -215,11 +214,6 @@ jobs:
         with:
           name: ocr-bench
           path: output
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: digest-*
-          merge-multiple: true
-          path: ${{ runner.temp }}/digests
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
@@ -236,9 +230,7 @@ jobs:
         env:
           TAG: ${{ steps.meta.outputs.tags }}
         run: |
-          cd "$RUNNER_TEMP/digests"
-          [ "$(ls | wc -l)" -eq 2 ] || { echo "expected 2 digests, found: $(ls)" >&2; exit 1; }
-          docker buildx imagetools create -t "$TAG" $(printf "$IMAGE@sha256:%s " *)
+          docker buildx imagetools create -t "$TAG" "$TAG-amd64" "$TAG-arm64"
           docker buildx imagetools inspect "$TAG"
           echo "digest=$(docker buildx imagetools inspect "$TAG" --format '{{json .Manifest}}' | jq -r .digest)" >> "$GITHUB_OUTPUT"
       - name: The GitHub Release (its notes, the numbers, the image; ocr-bench.json attached)
