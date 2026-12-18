@@ -27,6 +27,10 @@ as one name); fixed here, so 0.23.1 is 0.23.0 plus that fix.
   from its cache; arm64's is built natively on GitHub's arm64 runners when a release is published, and only checked
   to run and print its version (the tests and the full regression run on amd64).
 
+## 0.23.0 (2026-12-18, not released)
+Tagged, but its release failed after every check passed: see 0.23.1, which is 0.23.0 plus the fix. Its per-platform
+images (`v0.23.0-amd64`, `v0.23.0-arm64`) were pushed; there is no `v0.23.0` image or Release.
+
 ## 0.22.0 (2026-12-16)
 How the engine is measured, in one place: readers compared on the regression's own books, a fuller record of each
 release, and the tools nothing uses any more taken out. No change to how a book is read: every regression book comes
