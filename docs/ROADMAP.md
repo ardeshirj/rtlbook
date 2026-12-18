@@ -196,6 +196,18 @@ holding up (DESIGN.md §3).
   library books: found, missed, invented. Counts still to make: the proofread texts' page numbers do not all match
   the scans'.
 
+### Word gaps: watched, not yet failed (open, 2026-12-17)
+- **Now:** the full regression records word gaps wrong (spaces, half-spaces) per book and charts them; a rise is a
+  note, not a failure (DESIGN.md §4.10). Run-together and split words already fail it as words wrong.
+- **Decide after a release or two:** if gaps wrong rise only when spacing truly got worse, fail on a rise, with a
+  reason to accept one (as `--accept-slower`); if they move with the checked texts' own spelling (half-spaces typed by
+  today's rules or leaning toward the reader a text was corrected from), keep watching, or count spaces and
+  half-spaces apart and fail on spaces only.
+- **Seen:** a 1977 children's book from the FarsiEPUB library (Crows, read by ParisaOCR) gets 9.3% of gaps wrong
+  against Wikisource, twice *Buried Alive*'s 4.5%. Nearly every error is right after a letter that doesn't join the
+  next: the print sets some word gaps solid and leaves word-wide gaps inside words, so no reader sees them. Only a
+  lexicon or language model could put them back: not planned yet.
+
 ### Verse layout (phase 3)
 - Couplets set in two columns are laid out as couplets since 0.15.0 (DESIGN.md §4.7, §4.9), tried on Saadi's Bustan.
   Still to do, the clearest first:
