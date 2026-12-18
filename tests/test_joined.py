@@ -35,6 +35,18 @@ def test_the_books_frequent_words_are_pieces():
     assert sp.fix("شهرزاد") == ("شهرزاد", 0)
 
 
+def test_a_frequent_misreading_the_book_gives_away_is_split():
+    """A word run together the same way many times is frequent too: kept whole only while the book doesn't write its
+    two pieces apart at least as often."""
+    book = ["شهرزاد", "رفتم"] * 3 + ["شهرزادرفتم"] * 3
+    sp = Splitter.build(COMMON, book_words=book)
+    assert sp.fix("شهرزادرفتم") == ("شهرزاد رفتم", 1)  # apart 3 times, together 3: a misreading
+    sp = Splitter.build(COMMON, book_words=["شهرزاد", "رفتم"] * 3 + ["شهرزادرفتم"] * 4)
+    assert sp.fix("شهرزادرفتم") == ("شهرزادرفتم", 0)  # together more often: the book's own word
+    sp = Splitter.build(COMMON, ["شهرزادرفتم"], book_words=book)
+    assert sp.fix("شهرزادرفتم") == ("شهرزادرفتم", 0)  # a word list knows it: never split
+
+
 def test_split_pages(tmp_path):
     (tmp_path / "words.txt").write_text("\n".join(COMMON), encoding="utf-8")
     page = Page(1, "ocr", lines=[Line("ورفتم به خانه", (0, 0, 10, 10)), Line("کتاب رادیدم", (0, 20, 10, 30))])

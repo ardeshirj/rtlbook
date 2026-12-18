@@ -9,6 +9,12 @@ When the version changes is at the end, under "Versions and releases"; how to re
   wrong against its checked text (spaces and half-spaces: `spacing_wrong`, `spacing_errors`, `spacing_gaps`), the
   run prints them, `make bench-page` charts them, and more of them than the last release is a note, not a failure.
   Run-together and split words already fail it as words wrong; half-spaces weren't seen at all.
+- **Words run together the same way many times are split** (scans only): the joined-word splitter kept any word
+  seen three times or more in the book whole, so a gap the reader missed every time (a name and the verb after it)
+  stayed missing. Now such a word, in no word list, is split when the book writes its two pieces apart at least as
+  often. A 1977 children's book: word gaps wrong 9.29% → 9.01%; *Buried Alive* 4.48% → 4.47%; every change on the
+  regression's scans a gap only; computer-made PDFs unchanged. One paragraph of *Blind Owl* is no longer broken
+  mid-sentence: three words and a dash at a line's start had read as a speaker's turn.
 - **The image for arm64 too:** a release's image (`ghcr.io/ardeshirj/rtlbook:vX.Y.Z`) is one tag and one digest for
   linux/amd64 and linux/arm64, so it runs natively on Apple Silicon and other arm64 hosts instead of emulated, 2-5x
   slower; each is also `vX.Y.Z-amd64` and `vX.Y.Z-arm64`. amd64's is now the very image CI tested, not a rebuild

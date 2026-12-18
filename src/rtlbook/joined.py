@@ -3,7 +3,9 @@ tiny, and the reader misses the space. A word the word lists don't know is split
 fewest pieces that are all known (DESIGN.md §4.7, "Joined words"). Scans only: an exported PDF's gaps are the ones typed.
 
 Pieces are three letters or more from the everyday list (Tesseract's own Farsi word list) or the book's frequent
-words, or one of a few short words; an ending never stands alone. A word in the large list (Lilak) is never split.
+words, or one of a few short words; an ending never stands alone. A word in the large list (Lilak) is never split. A
+frequent word of the book that no list knows is kept whole, unless it is a misreading the book itself gives away: two
+pieces the book writes apart at least as often as it writes them together.
 """
 
 from __future__ import annotations
@@ -34,14 +36,23 @@ class Splitter:
     @classmethod
     def build(cls, common: list[str], more: list[str] = (), book_words: list[str] = (),
               min_book_count: int = 3) -> Splitter:
-        """`common`: everyday words; `more`: a large list; `book_words`: the book's own, those seen `min_book_count`+
-        times count as everyday words."""
-        counts = Counter(w for w in (normalize(x) for x in book_words) if w)
-        common_set = {normalize(w) for w in common} | {w for w, n in counts.items() if n >= min_book_count}
+        """`common`: everyday words; `more`: a large list; `book_words`: the book's own, in reading order; those seen
+        `min_book_count`+ times count as everyday words, except a misreading (`_misread`)."""
+        book = [normalize(x) for x in book_words]
+        counts = Counter(w for w in book if w)
+        listed = {normalize(w) for w in common}
+        frequent = {w for w, n in counts.items() if n >= min_book_count}
+        large = {normalize(w) for w in more}
+        common_set = listed | frequent
         common_set.discard("")
-        known = common_set | {normalize(w) for w in more}
+        known = common_set | large
         known.discard("")
-        return cls(known, {w for w in common_set if len(w) > 2 and w not in ENDINGS})
+        sp = cls(known, {w for w in common_set if len(w) > 2 and w not in ENDINGS})
+        pairs = Counter((a, b) for a, b in zip(book, book[1:]) if a and b)
+        misread = {w for w in frequent - listed - large if _misread(sp, w, counts[w], pairs)}
+        sp.known -= misread
+        sp.pieces -= misread
+        return sp
 
     def _piece(self, w: str) -> bool:
         n = normalize(w)
@@ -67,6 +78,15 @@ class Splitter:
                 tok, n = tok.replace(core, " ".join(parts)), n + 1
             out.append(tok)
         return " ".join(out), n
+
+
+def _misread(sp: Splitter, w: str, joined: int, pairs: Counter) -> bool:
+    """Whether the book's frequent word `w`, which no list knows, is two of its words run together: it cuts, after a
+    letter that never joins, into two pieces the book writes apart at least as often as it writes `w`. A reader that
+    misses one gap often misses it every time (a name and the verb after it), and the book's count alone would then
+    keep the misreading whole."""
+    return any(w[i - 1] in NONJOIN and sp._piece(w[:i]) and sp._piece(w[i:]) and pairs[w[:i], w[i:]] >= joined
+               for i in range(1, len(w)))
 
 
 def _best(sp: Splitter, w: str) -> tuple[str, ...] | None:

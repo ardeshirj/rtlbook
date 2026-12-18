@@ -381,7 +381,13 @@ Section:   title, paragraphs[]  → one XHTML file in the EPUB
   the image: Tesseract's own Farsi word list (13,892 words, unpacked from `fas.traineddata`) and Lilak's (85,838
   words, Apache-2.0, a pinned commit). On the 1932 book's whole test pages, word gaps wrong 11.5% → 9.5%, letters
   untouched (24 splits: 15 right, none wrong, the rest inside words already misread); 815 words split in the book, in
-  0.1 s. Exported
+  0.1 s. A word of the book's own seen three times or more, but in no list, is kept whole unless the book gives it
+  away as a misreading (2026-12-18): it cuts, after such a letter, into two pieces the book writes apart at least as
+  often as it writes the word. A reader that misses a gap often misses it every time (a name and the verb after it, 48
+  times in one children's book), and the count alone had kept those whole. Measured: on that book (Crows, 1977, 70
+  pages, against Wikisource) 46 more splits, word gaps wrong 1,325 → 1,285 and words wrong 2,962 → 2,897; *Buried
+  Alive* 8 more splits, gaps 1,101 → 1,099, words 2,087 → 2,085, letters the same; Blind Owl 7, Stray Dog 5, Three
+  Drops 1962 15, every change a gap only; *Tomorrow* and the other books unchanged. Exported
   PDFs are left alone: there a missing space after such a letter barely shows, while a wrong split visibly breaks a
   word. On the exported story, whose typist often left those spaces out, about 27 of 37 splits were right by the
   spacing rule, and about 10 broke words the lists lack (colloquial forms, a compound, a name).
