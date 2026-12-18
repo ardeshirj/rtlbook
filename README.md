@@ -81,9 +81,9 @@ and `eval`: [docs/USAGE.md](docs/USAGE.md).
 
 ## The published image
 
-Since 0.13.0, each release `vX.Y.Z` is also a ready-built image (Linux, amd64), so you can pull it
-instead of building: `ghcr.io/ardeshirj/rtlbook:vX.Y.Z`, the `core` image above. A version's image never changes;
-its digest, for pinning, is in the release's notes on GitHub, or ask the registry for it.
+Since 0.13.0, each release `vX.Y.Z` is also a ready-built image (Linux, amd64; arm64 too after 0.22.0), so you can
+pull it instead of building: `ghcr.io/ardeshirj/rtlbook:vX.Y.Z`, the `core` image above. A version's image never
+changes; its digest, for pinning, is in the release's notes on GitHub, or ask the registry for it.
 
 ```bash
 docker pull ghcr.io/ardeshirj/rtlbook:vX.Y.Z
@@ -104,7 +104,8 @@ What the image carries, each with its license: [docs/USAGE.md](docs/USAGE.md#the
 What has been verified:
 - 8 Persian novels (3,231 pages, born-digital PDFs from Word, pdfFactory, iText and others) converted to
   EPUB 3 that passes epubcheck.
-- Apple Silicon Mac (M2) with Docker Desktop, and linux/amd64 on GitHub's runners (CI and the full regression).
+- Apple Silicon Mac (M2) with Docker Desktop, and linux/amd64 on GitHub's runners (CI and the full regression);
+  the arm64 image is built on GitHub's arm64 runners and checked only to run.
 
 Not yet done or known to be weak:
 - **Scans and accuracy are measured on few books so far:** on hand-checked pages of a 1932 letterpress scan, 0.3% of

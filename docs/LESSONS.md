@@ -94,7 +94,8 @@ From the first trial (2026-10-07, 349 lines of a 1963 printing, since dropped):
 
 ## Docker and macOS gotchas
 
-- **Build for arm64 on Apple Silicon.** amd64 images run emulated and 2–5× slower.
+- **Build for arm64 on Apple Silicon.** amd64 images run emulated and 2–5× slower. Released images carry arm64
+  too after 0.22.0; for 0.22.0 and before, `make build` or `make core`.
 - **The container runs as your UID** (`--user`) so output files aren't owned by root. That UID has no home in
   the container, so set `HOME=/tmp`. Java also needs `-Duser.home=/tmp`, or epubcheck writes its cache to a
   directory literally named `?` in the mounted repo.
