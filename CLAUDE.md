@@ -12,8 +12,10 @@ Where things are: `README.md` (the short version, how to release), `docs/USAGE.m
 - Everything runs in Docker: `make build`, then the `./rtlbook` wrapper, which sees only this folder, so inputs go in
   `input/` (`input/public-domain/` for public-domain scans, `input/test/` for the rest, records in `input/BOOKS.md`).
   Tests: `make test` (tests needing PDFs in `input/` run when they are there).
-- **Sandbox** (2026-11-11): on, from the committed `.claude/settings.json`. On a new Mac add once to
-  `~/.claude/settings.json` (merged; repositories side by side in `~/Github/`):
+- **Sandbox** off since 2026-12-17 (`"enabled": false` in the committed `.claude/settings.json`, its rules kept:
+  turning it back on is that one value); it blocked more than it helped (a proxy cutting downloads short, keys
+  hidden). If it's turned back on, add once to `~/.claude/settings.json` on a new Mac (merged; repositories side by
+  side in `~/Github/`):
   `{"sandbox": {"filesystem": {"allowRead": ["~/.docker", "~/Github/rtlbook"], "allowWrite": ["~/.docker/buildx", "~/.docker/contexts", "~/Github/rtlbook"]}}}`
 
 ## Conventions
