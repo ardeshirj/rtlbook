@@ -205,8 +205,24 @@ holding up (DESIGN.md §3).
   half-spaces apart and fail on spaces only.
 - **Seen:** a 1977 children's book from the FarsiEPUB library (Crows, read by ParisaOCR) gets 9.3% of gaps wrong
   against Wikisource, twice *Buried Alive*'s 4.5%. Nearly every error is right after a letter that doesn't join the
-  next: the print sets some word gaps solid and leaves word-wide gaps inside words, so no reader sees them. Only a
-  lexicon or language model could put them back: not planned yet.
+  next: the print sets some word gaps solid and leaves word-wide gaps inside words, so no reader sees them. Only word
+  knowledge can put them back (next entry).
+
+### Word gaps decided where the reader is unsure (experiment, not built; 2026-12-17)
+- **Problem:** ParisaOCR writes the spaces itself (greedy CTC on the line image); the engine never sees a gap's
+  width. On Crows its own lines have 11.4% of word gaps wrong; the joined-word splitter and the half-space rules bring
+  that to 9.3%. What remains is mostly at letters that don't join the next, where the print shows no gap.
+- **Ruled out, measured on the output (Crows, *Buried Alive*, *Tomorrow*):** word-list rules on the text alone gain
+  2-4% of Crows' errors at best, and a rule trusting the book's own counts makes it worse where the misreading is the
+  majority (a name split more often than not). Gap widths per book: the reader gives no word boxes, and a gap the
+  print doesn't have can't be measured. Grayscale: nothing for a 1-bit scan like Crows (still to try on grayscale
+  scans). Training: no reader is trained since 0.22.0.
+- **Approach (to try):** at each gap after a non-joining letter, the model's own probability of a space there (from
+  the CTC output, not just its best guess); where it is sure, keep its choice; only where it is unsure, a word list
+  decides between the whole word and the two (a list with frequencies, its licence checked first).
+- **Measure:** gaps wrong (`bench.spacing_long`) and words wrong on Crows (against Wikisource), *Buried Alive* and
+  *Tomorrow* (its half-spaces set aside: its checked text has none), in `output/poc/`; a computer-made PDF must not get
+  worse.
 
 ### Verse layout (phase 3)
 - Couplets set in two columns are laid out as couplets since 0.15.0 (DESIGN.md §4.7, §4.9), tried on Saadi's Bustan.
