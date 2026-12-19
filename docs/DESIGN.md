@@ -391,6 +391,23 @@ Section:   title, paragraphs[]  → one XHTML file in the EPUB
   PDFs are left alone: there a missing space after such a letter barely shows, while a wrong split visibly breaks a
   word. On the exported story, whose typist often left those spaces out, about 27 of 37 splits were right by the
   spacing rule, and about 10 broke words the lists lack (colloquial forms, a compound, a name).
+- **Word gaps decided with a word list** (2026-12-18; scans read by ParisaOCR, only with `--words FILE`; `gaps.py`):
+  ParisaOCR writes the spaces itself, and on tight old print a gap after a letter that never joins the next is often
+  not there at all, or as wide inside a word as between words. At each such gap the model's own probability of a
+  space (the highest over the frames between the two letters, not only its best guess) says how sure it is: from
+  0.05 to 0.95 a word list decides between the whole word and the two pieces side by side, the winner needing twice
+  the other's count; a pair the list doesn't know (a name) keeps the model's choice. Space or no space only;
+  half-spaces stay the rule below's. The engine ships no list (FarsiEPUB makes its own from proofread books, under
+  their licence); the list's SHA-256 and the rule are in the page cache key, only when a list is given, so pages read
+  without one (and the saved pages) keep their keys. An exported PDF, read by Tesseract's whole page, is never
+  changed (*Tomorrow*: the same text with a list). Measured (each book's list from the other proofread books, never
+  itself, nor *Buried Alive*'s or Three Drops' texts), word gaps wrong before → after, letters and words wrong never
+  rising: Crows (1977, against Wikisource) 1,285 → 911, words 2,897 → 2,177; Talking Doll 1,253 → 1,027; *Buried
+  Alive* 1,099 → 1,056; Stray Dog 1,226 → 1,171. Of the gaps it changed, judged by the proofread text, 500 of 515 right
+  and 4 wrong on Crows, 94 right and 10 wrong on Stray Dog; a list from children's books errs more on adult novels.
+  Tried and left: a threshold of 0.01 (more gains on Crows, letters wrong rising on *Buried Alive*); 0.02 (more wrong
+  choices on *Buried Alive*); no margin (8 more gaps right on Crows, 1-2 more wrong on each adult novel). Its limit:
+  most of *Buried Alive*'s gap errors are where the model is over 99% sure (280 of 538), out of the list's reach.
 - **Half-spaces** (Farsi, every document; `halfspace.py`, `--no-half-spaces` turns it off), after joined words are
   split: readers mostly write a full space where today's spelling has a half-space (ZWNJ), and older type often
   sets one there with a visible gap. In an EPUB that space lets a line break inside the word and breaks search,

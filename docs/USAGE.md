@@ -31,6 +31,7 @@ Useful `convert` options:
 | `--scan-reader tesseract` | With `--reader auto`: Tesseract for a scan's lines only |
 | `--finder tesseract` | What finds a scan's lines for the reader (so far the only one: Tesseract's layout analysis) |
 | `--no-split-joined` | Keep words run together as read (scans only; see below) |
+| `--words FILE` | A word list that decides the gaps ParisaOCR is unsure of (scans only; see below) |
 | `--cover IMAGE` | The cover, a PNG or JPEG (default: the largest image on page 1) |
 | `--no-cover` | No cover image |
 | `--corrections FILE` | A person's corrections of lines the engine read (see below) |
@@ -44,6 +45,7 @@ What `convert` does automatically:
 - **Reads a scan's lines with ParisaOCR's model** (Tesseract finds the lines); an exported PDF's pages with Tesseract.
 - **Splits words run together** in scans of old type, where the gap after a letter that doesn't join the next is a hair wide (`ورفتم` → `و رفتم`), using word lists; `report.json` counts them (`joined_words_split`).
 - **Puts half-spaces where today's spelling has them**, before the plural `ها`, `تر`/`ترین` and a few endings, and after the prefixes `می`/`نمی` and `بی` (`می رفت` → `می‌رفت`), so the word doesn't break across lines and search finds it; `report.json` counts them (`half_spaces_made`).
+- **Decides unsure word gaps with a word list, when given one** (`--words FILE`, scans read by ParisaOCR): at a gap after a letter that never joins the next, where ParisaOCR is less than 95% sure whether there is a space, the list decides between one word and two, by how often it has the whole word against the two side by side (the winner at least twice the other); a pair it doesn't know keeps the reader's choice. The file: UTF-8, a line an entry, `COUNT<TAB>WORD` or `COUNT<TAB>WORD WORD`. RTLBook ships no list (FarsiEPUB makes its own from proofread books); `report.json`'s `ocr_settings.words` names the list by its SHA-256. An exported PDF is never changed by it.
 - **Takes a person's corrections** (`--corrections FILE`): a JSON list of entries such as `{"page": 72, "bbox": [362, 2869, 1707, 2941], "text": "…", "was": "…"}`, the PDF's page and the line's box as in the work folder's `pages/NNNN.json`. Each replaces the text of the one line its box matches; empty text leaves the line out, `"heading": true` makes it a chapter heading, `"add": true` puts a line where none was found. An entry that fits no line stops the run, and a corrected line is left as written (no joined words split, no punctuation repaired). The rules in full: [DESIGN.md](DESIGN.md) §4.11.
 - **Records how the book was made** in the EPUB's metadata and `report.json` (`engine`): RTLBook's version, scan or exported, and which readers found and read the lines.
 - **Rebuilds paragraphs**, including dialogue lines (`سارا- …`, `علی : …`), and joins them across page breaks.

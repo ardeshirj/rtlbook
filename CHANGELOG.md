@@ -4,6 +4,14 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
+## Unreleased
+- **`convert --words FILE`: word gaps decided with a word list where ParisaOCR is unsure.** At a gap after a letter
+  that never joins the next, where the model is less than 95% sure of a space, the list (`COUNT<TAB>WORD` and
+  `COUNT<TAB>WORD WORD` lines) decides between one word and two; a pair it doesn't know keeps the model's choice. Off
+  without a list, and RTLBook ships none; exported PDFs never change. On a 1977 children's book, word gaps wrong
+  9.0% → 6.4% and words wrong 22.3% → 16.8%; on *Buried Alive* 4.47% → 4.30%; letters wrong never rise. A list is in
+  the page cache key (by its SHA-256) only when given: caches and saved pages read without one stay valid.
+
 ## 0.23.1 (2026-12-18)
 The image runs natively on arm64 as well, word gaps are watched in the full regression, and words run together the
 same way throughout a scan are split. Computer-made PDFs come out the same; on the regression's scans only word gaps
