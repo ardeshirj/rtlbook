@@ -1,0 +1,139 @@
+{
+ "version": "0.24.0",
+ "commit": "a87ca55271b7419e4bc12559adeba03d725c7ce3",
+ "date": "2026-12-19",
+ "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+ "cpus": 2,
+ "books": {
+  "blind-owl-1936": {
+   "pdf": "input/public-domain/blind-owl-1936.pdf",
+   "pages": "1-40",
+   "reference": null,
+   "reference_sha256": null,
+   "page_count": 40,
+   "lines": 762,
+   "words": 6436,
+   "read_by": "parisaocr fa-0.1 onnx",
+   "jobs": 2,
+   "score": null,
+   "seconds_a_page": 1.44,
+   "seconds_a_page_one_thread": 2.49,
+   "stage_seconds_a_page": {
+    "pages_timed": 40,
+    "prepare": 0.142,
+    "find": 0.276,
+    "read": 2.061,
+    "after_ocr": 0.112
+   },
+   "peak_mb": 323,
+   "low_confidence_pages": 40,
+   "paragraphs": 111
+  },
+  "buried-alive-1963": {
+   "pdf": "input/public-domain/buried-alive-1963.pdf",
+   "pages": "9-126",
+   "reference": "bench/regress/buried-alive-1963/reference.txt",
+   "reference_sha256": "cd20aa88b2e29d2ed3d8a8cc35d57956ddd8ef754127318a992ce5802ae4fba4",
+   "page_count": 118,
+   "lines": 2505,
+   "words": 24683,
+   "read_by": "parisaocr fa-0.1 onnx",
+   "jobs": 2,
+   "score": {
+    "cer": 0.0043,
+    "char_errors": 389,
+    "ref_chars": 90802,
+    "wer": 0.0883,
+    "word_errors": 2085,
+    "ref_words": 23626
+   },
+   "seconds_a_page": 1.77,
+   "seconds_a_page_one_thread": 3.42,
+   "stage_seconds_a_page": {
+    "pages_timed": 118,
+    "prepare": 0.119,
+    "find": 0.194,
+    "read": 3.103,
+    "after_ocr": 0.041
+   },
+   "peak_mb": 338,
+   "low_confidence_pages": 0,
+   "paragraphs": 385,
+   "spacing_wrong": 0.0447,
+   "spacing_errors": 1099,
+   "spacing_gaps": 24563
+  },
+  "stray-dog-1963": {
+   "pdf": "input/public-domain/stray-dog-1963.pdf",
+   "pages": "9-167",
+   "reference": null,
+   "reference_sha256": null,
+   "page_count": 159,
+   "lines": 3456,
+   "words": 34411,
+   "read_by": "parisaocr fa-0.1 onnx",
+   "jobs": 2,
+   "score": null,
+   "seconds_a_page": 1.85,
+   "seconds_a_page_one_thread": 3.58,
+   "stage_seconds_a_page": {
+    "pages_timed": 159,
+    "prepare": 0.113,
+    "find": 0.187,
+    "read": 3.282,
+    "after_ocr": 0.032
+   },
+   "peak_mb": 413,
+   "low_confidence_pages": 0,
+   "paragraphs": 384
+  },
+  "three-drops-1962": {
+   "pdf": "input/public-domain/three-drops-1962.pdf",
+   "pages": null,
+   "reference": null,
+   "reference_sha256": null,
+   "page_count": 177,
+   "lines": 3352,
+   "words": 33240,
+   "read_by": "parisaocr fa-0.1 onnx",
+   "jobs": 2,
+   "score": null,
+   "seconds_a_page": 1.57,
+   "seconds_a_page_one_thread": 3.04,
+   "stage_seconds_a_page": {
+    "pages_timed": 177,
+    "prepare": 0.12,
+    "find": 0.175,
+    "read": 2.742,
+    "after_ocr": 0.029
+   },
+   "peak_mb": 425,
+   "low_confidence_pages": 1,
+   "paragraphs": 744
+  }
+ },
+ "total": {
+  "books": 4,
+  "pages": 494,
+  "char_errors": 389,
+  "ref_chars": 90802,
+  "cer": 0.0043,
+  "word_errors": 2085,
+  "ref_words": 23626,
+  "wer": 0.0883,
+  "spacing_errors": 1099,
+  "spacing_gaps": 24563,
+  "spacing_wrong": 0.0447
+ },
+ "passed": true,
+ "failures": [],
+ "slower": [],
+ "notes": [
+  "blind-owl-1936: speed and memory not compared with 0.23.1: read on AMD EPYC 9V74 80-Core Processor, 2 CPUs; now INTEL(R) XEON(R) PLATINUM 8573C, 2 CPUs",
+  "buried-alive-1963: speed and memory not compared with 0.23.1: read on AMD EPYC 9V74 80-Core Processor, 2 CPUs; now INTEL(R) XEON(R) PLATINUM 8573C, 2 CPUs",
+  "buried-alive-1963: speed and memory not compared with 0.18.0: read on AMD EPYC 9V74 80-Core Processor, 2 CPUs; now INTEL(R) XEON(R) PLATINUM 8573C, 2 CPUs",
+  "stray-dog-1963: speed and memory not compared with 0.23.1: read on AMD EPYC 9V74 80-Core Processor, 2 CPUs; now INTEL(R) XEON(R) PLATINUM 8573C, 2 CPUs",
+  "three-drops-1962: speed and memory not compared with 0.23.1: read on AMD EPYC 9V74 80-Core Processor, 2 CPUs; now INTEL(R) XEON(R) PLATINUM 8573C, 2 CPUs"
+ ],
+ "compared_with": "0.23.1"
+}
