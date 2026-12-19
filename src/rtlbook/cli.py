@@ -130,6 +130,7 @@ def convert(
     finder: Annotated[str, typer.Option(help="What finds the lines a line reader reads: tesseract (its layout analysis); not used when Tesseract reads whole pages")] = "tesseract",
     split_joined: Annotated[bool, typer.Option(help="Split words run together after a letter that never joins the next (Farsi scans; the image's word lists)")] = True,
     corrections: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="A person's corrections of lines the engine read: a JSON list of {page, bbox, text, was}, the PDF's page and the line's box as in the work folder's pages/NNNN.json; each replaces its line's text (empty text drops the line; heading: true makes it a heading that starts a section; add: true puts a line where none was found) and the line is then taken as checked, like a set's; an entry matching no line stops the run")] = None,
+    words: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="A word list (COUNT<TAB>WORD or COUNT<TAB>WORD WORD a line): where ParisaOCR is unsure of a gap after a letter that never joins the next, the list decides between one word and two; none given, nothing changes (the engine ships none)")] = None,
     half_spaces: Annotated[bool, typer.Option(help="Make the space before an ending (the plural -ha, -tar) or after a prefix (mi-, bi-) a half-space, as Farsi is spelled today")] = True,
     back_matter: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="A page added after the text (an XHTML document, or what goes in its body), in the table of contents under its first heading; its name (letters, digits, - and _) names its file (rtlbook append adds one to a finished book)")] = None,
     back_matter_css: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="With --back-matter: its CSS, linked from that page only")] = None,
@@ -156,13 +157,21 @@ def convert(
         if value not in names:
             console.print(f"[red]{option} {value}: one of {', '.join(names)}[/]")
             raise typer.Exit(2)
+    if words:  # before the OCR: a list that can't be read stops the run at once
+        from rtlbook import gaps
+
+        try:
+            gaps.WordList.read(words)
+        except (OSError, UnicodeDecodeError, ValueError) as e:
+            console.print(f"[red]--words {e}[/]")
+            raise typer.Exit(2)
 
     settings = conversion.Settings(
         pdf_path, output, work, title=title, author=author, lang=lang, pages=pages, dpi=dpi, psm=psm,
         binarize=binarize, crop=crop, jobs=jobs, cover=cover, no_cover=no_cover, drop_lines=drop_lines, digits=digits,
         embed_font=embed_font, min_line_conf=min_line_conf, chunk_pages=chunk_pages, check_script=check_script,
         reader=reader, scan_reader=scan_reader, finder=finder, split_joined=split_joined,
-        half_spaces=half_spaces, back_page=back_page, corrections=corrections)
+        half_spaces=half_spaces, back_page=back_page, corrections=corrections, words=words)
     prog: Progress | None = None  # the OCR's bar, from its first page to its last
 
     def show(kind: str, **e) -> None:

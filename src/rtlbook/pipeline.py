@@ -36,6 +36,7 @@ class OcrSettings:
     crop: float = 0.0
     reader: str = PAGE  # PAGE, or a line reader (readers.READERS) for lines cut from the page
     finder: str = finders.DEFAULT  # what finds the lines a line reader reads (finders.FINDERS)
+    words: str | None = None  # a word list's path (convert --words): ParisaOCR's unsure gaps decided by it (gaps.py)
 
 
 CPU_MAX = Path("/sys/fs/cgroup/cpu.max")  # a container's CPU quota (cgroup v2): "200000 100000" for docker --cpus 2
@@ -62,6 +63,7 @@ def _init_worker(pdf_path: str, threads: int = 1) -> None:
 
 def _process_page(number: int, settings: dict) -> dict:
     start = time.perf_counter()
+    words_file = settings.pop(WORDS_FILE, None)  # the list's path: read by the worker, not part of the cache key
     page = Page(number, "ocr", settings=settings)
     gray = preprocess.crop_margins(pdf.render(_DOC, number - 1, settings["dpi"]), settings["crop"])
     img = preprocess.binarize(gray) if settings["binarize"] else gray
@@ -75,7 +77,7 @@ def _process_page(number: int, settings: dict) -> dict:
             lambda im, psm: ocr.ocr_words(im, settings["lang"], psm or settings["psm"]), img, rule))
         page.stages["read"] = round(time.perf_counter() - prepared, 3)  # Tesseract finds what it reads: one call
     else:
-        page.lines = read_lines(gray, img, settings, rule, page.stages)
+        page.lines = read_lines(gray, img, {**settings, WORDS_FILE: words_file}, rule, page.stages)
     page.seconds = round(time.perf_counter() - start, 2)
     return page.to_dict()
 
@@ -84,6 +86,20 @@ def foot_rule(rules: list[tuple[int, int, int, int]], height: int) -> tuple[int,
     """The lowest printed rule in the page's lower half: the one above its notes, if it has any."""
     low = [r for r in rules if r[1] > height / 2]
     return max(low, key=lambda r: r[1]) if low else None
+
+
+WORDS_FILE = "words_file"  # in the settings a page worker gets: the word list's path (OcrSettings.words)
+_WORD_LISTS: dict = {}  # a worker's word lists, by path
+
+
+def _word_list(path: str | None):
+    if path is None:
+        return None
+    if path not in _WORD_LISTS:
+        from rtlbook import gaps
+
+        _WORD_LISTS[path] = gaps.WordList.read(Path(path))
+    return _WORD_LISTS[path]
 
 
 def read_lines(gray, img, settings: dict, rule: tuple[int, int, int, int] | None = None,
@@ -95,6 +111,8 @@ def read_lines(gray, img, settings: dict, rule: tuple[int, int, int, int] | None
     name, finder_name = settings["reader"], settings.get("finder", finders.DEFAULT)
     if name not in _READERS:
         _READERS[name] = readers.get(name, settings["lang"])
+    if hasattr(_READERS[name], "words"):  # ParisaOCR: its unsure gaps decided by a word list, when given one
+        _READERS[name].words = _word_list(settings.get(WORDS_FILE))
     if finder_name not in _FINDERS:
         _FINDERS[finder_name] = finders.get(finder_name, settings["lang"], settings["psm"])
     reader, finder = _READERS[name], _FINDERS[finder_name]
@@ -146,7 +164,18 @@ def cache_key(settings: OcrSettings) -> dict:
     finder = {"finder": settings.finder} if settings.reader != PAGE and settings.finder != finders.DEFAULT else {}
     return {"route": "ocr", "dpi": settings.dpi, "lang": settings.lang, "psm": settings.psm,
             "binarize": settings.binarize, "crop": settings.crop, "reader": settings.reader, **finder,
-            "revision": OCR_REVISION, **describe(settings), "tesseract_models": ocr.models_digest(settings.lang)}
+            "revision": OCR_REVISION, **describe(settings), "tesseract_models": ocr.models_digest(settings.lang),
+            **words_key(settings)}
+
+
+def words_key(settings: OcrSettings) -> dict:
+    """A word list in the cache key, by its content and the rule (gaps.RULE), only when there is one and the reader
+    uses it (ParisaOCR): pages read without one keep their keys, the saved ones too."""
+    if not settings.words or settings.reader != "parisaocr":
+        return {}
+    from rtlbook import gaps
+
+    return {"words": {"sha256": gaps.digest(Path(settings.words)), "rule": gaps.RULE}}
 
 
 SOURCE = "source.json"  # in a folder of saved pages: what the PDF would tell (saved_source)
@@ -244,7 +273,8 @@ def extract_pages(
     workers = max(1, min(jobs, len(todo)))  # each reads its pages' lines on its share of the CPUs, none idle
     with ProcessPoolExecutor(max_workers=workers, initializer=_init_worker,
                              initargs=(str(pdf_path), max(1, cpus() // workers))) as ex:
-        futures = [ex.submit(_process_page, n, s) for n in todo]
+        sent = {**s, WORDS_FILE: settings.words} if "words" in s else s
+        futures = [ex.submit(_process_page, n, dict(sent)) for n in todo]
         failed = None
         for fut in as_completed(futures):  # each page cached as it's done: one failing doesn't lose the others
             try:

@@ -62,6 +62,8 @@ class ParisaOCR:
     NAME = "parisaocr fa-0.1 onnx"  # the stock model, as docker/Dockerfile's parisaocr stage exports it
     HEIGHT, PAD, MARGIN = 96, 16, 128
     PLACEHOLDER = "\u00a6"  # what the model writes for ZWNJ (Kraken's bidi would drop a ZWNJ, kraken#809)
+    SPACE = 1  # the model's class for " " (codec.json)
+    words = None  # a gaps.WordList (convert --words): the gaps it is unsure of decided by it (gaps.respace)
 
     def __init__(self, lang: str = "fas", folder: Path | None = None):  # lang: its model reads Persian only
         import onnxruntime as ort
@@ -108,6 +110,28 @@ class ParisaOCR:
         none. A straight line through those: 95 -> 50, 97 -> 70, 99 -> 90."""
         return round(max(0.0, 100 - 10 * (100 - conf)), 1)
 
+    def _respace(self, chars: list[str], confs: list[float], spans: list[list[int]], p) -> tuple[list[str], list[float]]:
+        """The line's gaps decided again where the model is unsure (gaps.respace): its letters in display order, the
+        space probability between each two the highest over the frames from one's last to the next one's first."""
+        from rtlbook import gaps
+
+        kept = [k for k, ch in enumerate(chars) if not ch.isspace()]
+        if len(kept) < 2:
+            return chars, confs
+        spaces = [any(chars[m].isspace() for m in range(a + 1, b)) for a, b in zip(kept, kept[1:])]
+        probs = [float(p[self.SPACE, spans[a][1]:spans[b][0] + 1].max()) for a, b in zip(kept, kept[1:])]
+        new = gaps.respace("".join(chars[k] for k in kept), spaces, probs, self.words)
+        if new == spaces:
+            return chars, confs
+        out_chars, out_confs = [chars[kept[0]]], [confs[kept[0]]]
+        for s, k in zip(new, kept[1:]):
+            if s:
+                out_chars.append(" ")
+                out_confs.append(1.0)
+            out_chars.append(chars[k])
+            out_confs.append(confs[k])
+        return out_chars, out_confs
+
     def read(self, image: Image.Image) -> tuple[str, float | None]:
         import numpy as np
 
@@ -123,14 +147,18 @@ class ParisaOCR:
         probs, olens = self._session.run(None, {"image": x.transpose(2, 0, 1)[None],
                                                 "lens": np.array([n], np.int64)})
         p = probs[0, :, :int(olens[0])]
-        chars, confs, prev = [], [], 0
-        for label, c in zip(p.argmax(0).tolist(), p.max(0).tolist()):
+        chars, confs, spans, prev = [], [], [], 0
+        for f, (label, c) in enumerate(zip(p.argmax(0).tolist(), p.max(0).tolist())):
             if label and label != prev:
                 chars.append(self._chars.get(label, ""))
                 confs.append(c)
+                spans.append([f, f])
             elif label:
                 confs[-1] = max(confs[-1], c)
+                spans[-1][1] = f
             prev = label
+        if self.words is not None:
+            chars, confs = self._respace(chars, confs, spans, p)
         words = _reading_order_words("".join(chars), confs, self.PLACEHOLDER)
         if not words:
             return "", None

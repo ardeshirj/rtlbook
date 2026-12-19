@@ -82,6 +82,7 @@ class Settings:
     half_spaces: bool = True
     back_page: BackPage | None = None
     corrections: Path | None = None
+    words: Path | None = None  # a word list: ParisaOCR's unsure gaps decided by it (gaps.py)
 
 
 # on_event(kind, **fields), in this order: doctype (kinds), script (check; when checked), start (pages, document,
@@ -166,7 +167,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     read with other settings)."""
     from rtlbook import backmatter, book, corrections, epub, frontmatter
     from rtlbook.pipeline import (OcrSettings, claim_cache, cpus, describe, extract_pages, reader_for, saved_pages,
-                                  saved_source)
+                                  saved_source, words_key)
     from rtlbook.validate import epubcheck
 
     pdf_path, output, work, lang = s.pdf, s.output, s.work, s.lang
@@ -198,7 +199,8 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
              script=scripts.found, script_expected=scripts.expected)
 
     read_with = reader_for(s.reader, document_type(kinds).kind, s.scan_reader)
-    settings = OcrSettings(s.dpi, lang, s.psm, s.binarize, s.crop, read_with, s.finder)
+    settings = OcrSettings(s.dpi, lang, s.psm, s.binarize, s.crop, read_with, s.finder,
+                           str(s.words) if s.words else None)
     t0 = time.perf_counter()
     cached = 0
     finished = 0
@@ -304,7 +306,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
         "pages_from_cache": cached,
         "engine": engine,
         "ocr_settings": {"dpi": s.dpi, "lang": lang, "psm": s.psm, "binarize": s.binarize, "crop": s.crop, "jobs": jobs,
-                         "reader": read_with},
+                         "reader": read_with, **words_key(settings)},
         "ocr_seconds_per_page_single_thread": round(
             sum(p.seconds for p in page_results) / max(1, len(page_results)), 2
         ),
