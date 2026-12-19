@@ -4,7 +4,10 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## Unreleased
+## 0.24.0 (2026-12-18)
+Word gaps on scans can be decided with a word list where the reader is unsure: a new option, off without a list. Every
+book converted without one comes out as in 0.23.1.
+
 - **`convert --words FILE`: word gaps decided with a word list where ParisaOCR is unsure.** At a gap after a letter
   that never joins the next, where the model is less than 95% sure of a space, the list (`COUNT<TAB>WORD` and
   `COUNT<TAB>WORD WORD` lines) decides between one word and two; a pair it doesn't know keeps the model's choice. Off
