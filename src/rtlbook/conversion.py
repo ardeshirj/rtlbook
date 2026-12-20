@@ -83,6 +83,7 @@ class Settings:
     back_page: BackPage | None = None
     corrections: Path | None = None
     words: Path | None = None  # a word list: ParisaOCR's unsure gaps decided by it (gaps.py)
+    verse: bool = False  # a book of verse set flush right: its lines kept, stanzas and titles (text.build_paragraphs)
 
 
 # on_event(kind, **fields), in this order: doctype (kinds), script (check; when checked), start (pages, document,
@@ -258,7 +259,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     t0 = time.perf_counter()
     digit_style = language_on.digits if s.digits == "auto" else s.digits
     built = book.build(page_results, drop=s.drop_lines, min_line_conf=s.min_line_conf,
-                       digit_style=digit_style, chunk_pages=s.chunk_pages)
+                       digit_style=digit_style, chunk_pages=s.chunk_pages, verse=s.verse)
     paras, sections, book_notes = built.paragraphs, built.sections, built.notes
     write_text(work, paras, book_notes)
 
@@ -324,6 +325,8 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
         "paragraphs": len(paras),
         "headings": sum(p.heading for p in paras),
         "poems": sum(p.poem for p in paras),
+        "verse_book": s.verse,  # --verse
+        "stanzas": sum(p.verse for p in paras),  # paragraphs of verse kept line by line
         "couplets": sum(len(p.couplets()) for p in paras if p.poem),
         "sections": len(sections),
         "epub": str(output),
