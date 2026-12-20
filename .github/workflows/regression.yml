@@ -1,0 +1,96 @@
+# The full regression (ci.yml's header, docs/DESIGN.md §4.10), called by ci.yml after build: each book with a public
+# scan read in its own job, side by side (book), then their records merged into one ocr-bench.json (merge), the
+# artifact a release takes its numbers from. A book that passed on the same code (inputs.code) is not read again.
+name: Full regression
+
+on:
+  workflow_call:
+    inputs:
+      code: # build's hash of every file but docs/ and the .md files
+        required: true
+        type: string
+      books: # build's list of the books with a public scan, as JSON
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  book:
+    name: ${{ matrix.book }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false # every book's verdict, not only the first to fail
+      matrix:
+        book: ${{ fromJSON(inputs.books) }}
+    env:
+      PASSED: regress-passed-${{ inputs.code }}-${{ matrix.book }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: passed
+        name: Passed already on this code? (kept only when it passed)
+        uses: actions/cache/restore@v5
+        with:
+          path: output/ocr-bench.json
+          key: ${{ env.PASSED }}
+      - if: steps.passed.outputs.cache-hit == 'true'
+        name: Not read again
+        run: |
+          echo "${{ matrix.book }} passed on this code already (commit $(jq -r .commit output/ocr-bench.json)): its result reused." | tee -a "$GITHUB_STEP_SUMMARY"
+          tools/release numbers output/ocr-bench.json table
+      - if: steps.passed.outputs.cache-hit != 'true'
+        uses: actions/download-artifact@v7
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - if: steps.passed.outputs.cache-hit != 'true'
+        run: docker load -i "$RUNNER_TEMP/image.tar"
+      - if: steps.passed.outputs.cache-hit != 'true'
+        name: The scan kept from earlier runs (still checked by its SHA-256)
+        # farsiepub.org asked again only when the book's bench/regress/<book>/book.json changes, or after 7 days unused
+        uses: actions/cache@v5
+        with:
+          path: input/public-domain
+          key: regress-input-${{ matrix.book }}-${{ hashFiles(format('bench/regress/{0}/book.json', matrix.book)) }}
+      - if: steps.passed.outputs.cache-hit != 'true'
+        name: The book's full regression (2 CPUs), against the last release in bench/releases/
+        run: tools/release regression ci "${{ matrix.book }}"
+      - if: steps.passed.outputs.cache-hit != 'true'
+        name: Kept, as passed on this code
+        uses: actions/cache/save@v5
+        with:
+          path: output/ocr-bench.json
+          key: ${{ env.PASSED }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ocr-bench-${{ matrix.book }}
+          path: output/ocr-bench.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  merge:
+    name: all books, merged
+    needs: book
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - run: docker load -i "$RUNNER_TEMP/image.tar"
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: ocr-bench-*
+          path: ${{ runner.temp }}/parts
+      - name: The books as one ocr-bench.json (the release's numbers)
+        run: |
+          mkdir -p output/parts && cp -r "$RUNNER_TEMP"/parts/. output/parts/  # where the image sees them
+          tools/release merge output/parts/*/ocr-bench.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ocr-bench
+          path: output/ocr-bench.json

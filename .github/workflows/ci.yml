@@ -7,11 +7,12 @@
 #   regression  the full regression (docs/DESIGN.md §4.10): every book with a public scan read from its PDF on 2 CPUs,
 #               line finding and cutting included, which the saved pages can't show, against the last release in
 #               bench/releases/. More letters or words wrong in a scored book fails it; a slowdown is only reported
-#               (GitHub's processors vary too much to compare speed). Each book in its own job, side by side
-#               (regression-book), then merged into one ocr-bench.json (regression). A book that already passed on the
-#               same code (build's `code`: every file but docs/ and the .md files, bench/releases/ included) is not read
-#               again: its result is kept in GitHub's cache, which a branch, and a tag, finds from main. So a docs-only
-#               push, and a tag on a commit main has passed, wait only for the build and the tests.
+#               (GitHub's processors vary too much to compare speed). Each book in its own job, side by side, then
+#               merged into one ocr-bench.json: both in .github/workflows/regression.yml, one box on the run's page.
+#               A book that already passed on the same code (build's `code`: every file but docs/ and the .md files,
+#               bench/releases/ included) is not read again: its result is kept in GitHub's cache, which a branch, and
+#               a tag, finds from main. So a docs-only push, and a tag on a commit main has passed, wait only for the
+#               build and the tests.
 #   publish     on a pushed vX.Y.Z tag (make tag V=x.y.z, then git push origin vX.Y.Z), after test and
 #               regression passed on it: the image for each platform, as vX.Y.Z-amd64 and vX.Y.Z-arm64. amd64's is
 #               build's image.tar itself, the image tested; arm64's is built then, natively on GitHub's arm64 runner
@@ -123,83 +124,12 @@ jobs:
       - name: Tests, the snapshot tests among them
         run: docker run --rm -v "$PWD":/app -w /app --entrypoint python rtlbook:dev -m pytest -q -p no:cacheprovider tests
 
-  regression-book:
-    name: regression (${{ matrix.book }})
+  regression: # the books side by side, then merged: one box on the run's page (.github/workflows/regression.yml)
     needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false # every book's verdict, not only the first to fail
-      matrix:
-        book: ${{ fromJSON(needs.build.outputs.books) }}
-    env:
-      PASSED: regress-passed-${{ needs.build.outputs.code }}-${{ matrix.book }}
-    steps:
-      - uses: actions/checkout@v5
-      - id: passed
-        name: Passed already on this code? (kept only when it passed)
-        uses: actions/cache/restore@v5
-        with:
-          path: output/ocr-bench.json
-          key: ${{ env.PASSED }}
-      - if: steps.passed.outputs.cache-hit == 'true'
-        name: Not read again
-        run: |
-          echo "${{ matrix.book }} passed on this code already (commit $(jq -r .commit output/ocr-bench.json)): its result reused." | tee -a "$GITHUB_STEP_SUMMARY"
-          tools/release numbers output/ocr-bench.json table
-      - if: steps.passed.outputs.cache-hit != 'true'
-        uses: actions/download-artifact@v7
-        with:
-          name: image
-          path: ${{ runner.temp }}
-      - if: steps.passed.outputs.cache-hit != 'true'
-        run: docker load -i "$RUNNER_TEMP/image.tar"
-      - if: steps.passed.outputs.cache-hit != 'true'
-        name: The scan kept from earlier runs (still checked by its SHA-256)
-        # farsiepub.org asked again only when the book's bench/regress/<book>/book.json changes, or after 7 days unused
-        uses: actions/cache@v5
-        with:
-          path: input/public-domain
-          key: regress-input-${{ matrix.book }}-${{ hashFiles(format('bench/regress/{0}/book.json', matrix.book)) }}
-      - if: steps.passed.outputs.cache-hit != 'true'
-        name: The book's full regression (2 CPUs), against the last release in bench/releases/
-        run: tools/release regression ci "${{ matrix.book }}"
-      - if: steps.passed.outputs.cache-hit != 'true'
-        name: Kept, as passed on this code
-        uses: actions/cache/save@v5
-        with:
-          path: output/ocr-bench.json
-          key: ${{ env.PASSED }}
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: ocr-bench-${{ matrix.book }}
-          path: output/ocr-bench.json
-          if-no-files-found: ignore
-          retention-days: 7
-
-  regression:
-    needs: [build, regression-book]
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v7
-        with:
-          name: image
-          path: ${{ runner.temp }}
-      - run: docker load -i "$RUNNER_TEMP/image.tar"
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: ocr-bench-*
-          path: ${{ runner.temp }}/parts
-      - name: The books as one ocr-bench.json (the release's numbers)
-        run: |
-          mkdir -p output/parts && cp -r "$RUNNER_TEMP"/parts/. output/parts/  # where the image sees them
-          tools/release merge output/parts/*/ocr-bench.json
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ocr-bench
-          path: output/ocr-bench.json
+    uses: ./.github/workflows/regression.yml
+    with:
+      code: ${{ needs.build.outputs.code }}
+      books: ${{ needs.build.outputs.books }}
 
   publish:
     needs: [build, test, regression]
