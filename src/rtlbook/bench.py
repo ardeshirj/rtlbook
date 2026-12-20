@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import difflib
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 from rtlbook import book, evaluate, pdf, pipeline
@@ -34,27 +35,43 @@ def _gapped(text: str) -> tuple[str, list[str]]:
     return letters, gaps
 
 
+def gap_errors(reference: str, text: str) -> Counter:
+    """Where the letters line up, each place where one text has a space, a half-space or nothing and the other
+    something else: counted by (the reference's, the text's), e.g. ("space", "half"): a half-space for a space."""
+    rl, rg = _gapped(reference)
+    hl, hg = _gapped(text)
+    return Counter((rg[a + k], hg[b + k])
+                   for a, b, size in difflib.SequenceMatcher(None, rl, hl, autojunk=False).get_matching_blocks()
+                   for k in range(size - 1) if rg[a + k] != hg[b + k])
+
+
 def spacing(reference: str, text: str) -> tuple[int, int]:
     """(spacing errors, gaps between words in the reference): where the letters line up, each place where one text
     has a space, a half-space or nothing and the other something else counts once."""
-    rl, rg = _gapped(reference)
-    hl, hg = _gapped(text)
-    errors = sum(rg[a + k] != hg[b + k]
-                 for a, b, size in difflib.SequenceMatcher(None, rl, hl, autojunk=False).get_matching_blocks()
-                 for k in range(size - 1))
-    return errors, sum(bool(g) for g in rg[:-1])
+    return sum(gap_errors(reference, text).values()), sum(bool(g) for g in _gapped(reference)[1][:-1])
+
+
+def gap_errors_long(reference: str, text: str) -> Counter:
+    """gap_errors() for a whole book: the words lined up first (as evaluate.compare does), then gap_errors() on each
+    stretch where they differ. Letters alone line up badly over a book (some 32 of them, each seen thousands of times)
+    and slowly. Between two words that match, the gap is a space in both: never an error."""
+    ref, hyp = reference.split(), text.split()
+    errors = Counter()
+    for tag, a1, a2, b1, b2 in difflib.SequenceMatcher(None, ref, hyp, autojunk=False).get_opcodes():
+        if tag != "equal":
+            errors += gap_errors(" ".join(ref[a1:a2]), " ".join(hyp[b1:b2]))
+    return errors
 
 
 def spacing_long(reference: str, text: str) -> tuple[int, int]:
-    """spacing() for a whole book: the words lined up first (as evaluate.compare does), then spacing() on each stretch
-    where they differ. Letters alone line up badly over a book (some 32 of them, each seen thousands of times) and
-    slowly. Between two words that match, the gap is a space in both: never an error."""
-    ref, hyp = reference.split(), text.split()
-    errors = 0
-    for tag, a1, a2, b1, b2 in difflib.SequenceMatcher(None, ref, hyp, autojunk=False).get_opcodes():
-        if tag != "equal":
-            errors += spacing(" ".join(ref[a1:a2]), " ".join(hyp[b1:b2]))[0]
-    return errors, sum(bool(g) for g in _gapped(reference)[1][:-1])
+    """spacing() for a whole book (gap_errors_long): (spacing errors, gaps between words in the reference)."""
+    return sum(gap_errors_long(reference, text).values()), sum(bool(g) for g in _gapped(reference)[1][:-1])
+
+
+def breaks(errors: Counter) -> dict[str, int]:
+    """Word breaks of the wrong kind, each way: a half-space where the reference has a space (half_for_space: a word
+    joined that is two, as a half-space rule can), a space where it has a half-space (space_for_half)."""
+    return {"half_for_space": errors[("space", "half")], "space_for_half": errors[("half", "space")]}
 
 
 def _document(pdf_path: Path, numbers: list[int]) -> str:

@@ -1,7 +1,7 @@
 {
  "pdf": "input/public-domain/buried-alive-1963.pdf",
  "pages": "9-126",
- "version": "0.22.0-frequent-joins",
+ "version": "0.24.0-wet-tar",
  "counts": {
   "pages": 118,
   "paragraphs": 385,
@@ -11,7 +11,7 @@
   "couplets": 0,
   "notes": 4,
   "notes_with_a_mark": 2,
-  "half_spaces_made": 262,
+  "half_spaces_made": 260,
   "joined_words_split": 126,
   "slivers_dropped": 0,
   "epubcheck_ok": true
@@ -34,7 +34,7 @@
   "7c1bf8b8f823",
   "b86ab7cfc79a",
   "e7af77d29a89",
-  "ae434ec65e24",
+  "668731eedf57",
   "38c473d07ccd",
   "32d37e7546df",
   "835936e29753",
@@ -253,7 +253,7 @@
   "7ebc42fbf570",
   "a58217276f21",
   "5612df934787",
-  "bdb761320047",
+  "539b50a9ce1a",
   "76074fb1bb1c",
   "bb23f3c417f1",
   "376dd3d18994",

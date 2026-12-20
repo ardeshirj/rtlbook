@@ -26,11 +26,13 @@ def lay_out(pages: list[Page], find_notes: bool = True) -> tuple[int, int | None
     return slivers, notes.find_notes(pages) if find_notes else None  # each page's footnote block, out of its text
 
 
-def fix_words(pages: list[Page], split_joined: bool, half_spaces: bool) -> tuple[int | None, int | None]:
+def fix_words(pages: list[Page], split_joined: bool, half_spaces: bool,
+              unsure: list[dict] | None = None) -> tuple[int | None, int | None]:
     """Joined words split and half-spaces made, each when asked: (words split, half-spaces made), None when not asked
-    (or, for joined words, without the image's word lists)."""
+    (or, for joined words, without the image's word lists). `unsure` gets the comparative endings joined
+    (halfspace.join_pages)."""
     split = joined.split_pages(pages) if split_joined else None
-    halves = halfspace.join_pages(pages) if half_spaces else None
+    halves = halfspace.join_pages(pages, unsure) if half_spaces else None
     return split, halves
 
 

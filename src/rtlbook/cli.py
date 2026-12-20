@@ -214,6 +214,10 @@ def convert(
     emit(event="done", ok=ok, epub=str(output), report=str(work / "report.json"), title=stats["title"],
          author=stats["author"], warning=stats["warning"])
     console.print_json(data=stats)
+    if unsure := stats.get("half_spaces_unsure"):
+        console.print(f"[yellow]{len(unsure)} half-space{'s' * (len(unsure) > 1)} before -tar/-tari/-tarin made, "
+                      f"each perhaps the word tar (\"wet\"): listed in report.json (half_spaces_unsure); keep one "
+                      f"apart with a correction's \"spacing\": \"as-is\"[/]")
     if warning := confidence_message(stats["mean_confidence"]):
         console.print(f"[yellow]{warning}[/]")
     console.print(("[green]epubcheck: valid[/]" if ok else "[red]epubcheck: FAILED[/]") + f" (see {work / 'epubcheck.txt'})")

@@ -6,8 +6,18 @@ When the version changes is at the end, under "Versions and releases"; how to re
 
 ## 0.25.0 (2026-12-20)
 A book of verse set flush right can be kept as verse, and a person's correction can keep its line's spacing as
-given: both are asked for (an option, a key in a corrections file). Every book converted without them comes out as in
-0.24.0.
+given: both are asked for (an option, a key in a corrections file). The word تر, "wet", is no longer joined to a short
+word before it as if it were the comparative ending, which changes a few word gaps in some books; otherwise a book
+converted without the new option and key comes out as in 0.24.0.
+
+- **تر "wet" left apart after a short word, and every -tar join listed.** The half-space rule joined every تر to the
+  word before, also the word "wet" (16 places in six books). It's never joined now after a short word (و را با از …)
+  nor in تر و تازه / تر و خشک; the joins still made (a noun before "wet" looks like a comparative) are listed in
+  `report.json` (`half_spaces_unsure`) and counted at the end of `convert`, to keep apart with a correction. In the
+  regression, 7 joins fewer over three books, all where the text has a space or an OCR split.
+- **The regression counts word breaks of the wrong kind.** A half-space where the checked text has a space, and the
+  reverse, are each kept in the release records and watched (a note, never a failure), so a rule that joins wrongly
+  shows before a release: *Buried Alive* 14 and 435.
 
 - **A correction can keep its line's spacing as given (`"spacing": "as-is"`).** Half-spaces were made in corrected
   lines too, so a word that only looks like an ending (تر, "wet", after a name) was joined to the word before, and no

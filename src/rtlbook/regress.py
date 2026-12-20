@@ -398,6 +398,10 @@ def from_scans(found: list[Book]) -> list[Book]:
     return [b for b in found if b.url]
 
 
+BREAKS = {"half_for_space": "half-spaces where the checked text has a space",
+          "space_for_half": "spaces where the checked text has a half-space"}  # bench.breaks, each watched
+
+
 def total(books: dict) -> dict | None:
     """All the books of an ocr-bench.json as one: errors summed over the checked text. For reading at a glance: a
     release passes or fails book by book, since a total can hide one book's loss behind another's gain. No speed,
@@ -412,7 +416,8 @@ def total(books: dict) -> dict | None:
     g_err, g = sum(b["spacing_errors"] for b in gapped), sum(b["spacing_gaps"] for b in gapped)
     return {"books": len(books), "pages": pages, "char_errors": c_err, "ref_chars": chars,
             "cer": round(c_err / chars, 4), "word_errors": w_err, "ref_words": words, "wer": round(w_err / words, 4),
-            **({"spacing_errors": g_err, "spacing_gaps": g, "spacing_wrong": round(g_err / g, 4)} if g else {})}
+            **({"spacing_errors": g_err, "spacing_gaps": g, "spacing_wrong": round(g_err / g, 4)} if g else {}),
+            **{k: sum(b[k] for b in gapped if k in b) for k in BREAKS if any(k in b for b in gapped)}}
 
 
 def release_results(folder: Path, upto: str | None = None) -> list[dict]:
@@ -461,6 +466,10 @@ def check(now: dict, releases: list[dict]) -> tuple[list[str], list[str], list[s
         gaps = prev.get("spacing_errors") if prev and prev.get(by) == b.get(by) else None
         if gaps is not None and b.get("spacing_errors", 0) > gaps:
             notes.append(f"{name}: more word gaps wrong, {gaps} -> {b['spacing_errors']} (watched, not failed)")
+        for k, what in BREAKS.items():
+            was_k = prev.get(k) if prev and prev.get(by) == b.get(by) else None
+            if was_k is not None and b.get(k, 0) > was_k:
+                notes.append(f"{name}: more {what}, {was_k} -> {b[k]} (watched, not failed)")
         s = b.get("score")
         if s and was:
             for k, what in (("char_errors", "letters"), ("word_errors", "words")):
@@ -602,7 +611,7 @@ def run(o: Options, say: Callable[[str], None] = print) -> int:
             say(f"  {b['seconds_a_page']} s a page ({b['jobs']} at a time), peak {b['peak_mb']} MB, {b['lines']} lines, "
                 f"{b['words']} words, {b['low_confidence_pages']} pages below 80"
                 + (f"; letters wrong {b['score']['cer']:.2%}, words wrong {b['score']['wer']:.1%}, "
-                   f"word gaps wrong {b['spacing_wrong']:.1%}" if b["score"] else ""))
+                   f"word gaps wrong {b['spacing_wrong']:.1%} ({b['half_for_space']} half-spaces for spaces, {b['space_for_half']} spaces for half-spaces)" if b["score"] else ""))
         r = compare(book, counts, paras)
         results.append(r)
         if r.missing:
@@ -685,14 +694,17 @@ def reader_books(only: list[str] | None = None) -> list[Book]:
 
 
 def spacing_score(book: Book, paras: list[str]) -> dict | None:
-    """Word gaps wrong (spaces, half-spaces) against the book's checked text; None without one."""
+    """Word gaps wrong (spaces, half-spaces) against the book's checked text, and of them the breaks of the wrong kind
+    (bench.breaks: a half-space for a space, a space for a half-space); None without a checked text."""
     from rtlbook import bench, evaluate
 
     ref = reference_text(book)
     if ref is None:
         return None
-    errors, gaps = bench.spacing_long(ref, evaluate.read_text("\n\n".join(text_only(paras))))
-    return {"spacing_wrong": round(errors / max(1, gaps), 4), "spacing_errors": errors, "spacing_gaps": gaps}
+    found = bench.gap_errors_long(ref, evaluate.read_text("\n\n".join(text_only(paras))))
+    errors, gaps = sum(found.values()), sum(bool(g) for g in bench._gapped(ref)[1][:-1])
+    return {"spacing_wrong": round(errors / max(1, gaps), 4), "spacing_errors": errors, "spacing_gaps": gaps,
+            **bench.breaks(found)}
 
 
 def compare_readers(names: list[str], only: list[str] | None = None, jobs: int = 4, image_mb: int | None = None,

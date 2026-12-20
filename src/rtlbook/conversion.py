@@ -245,8 +245,9 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     t0 = time.perf_counter()
     scan = document_type(kinds).kind == "scan"  # an exported PDF's gaps are the ones typed
     # checked lines (corrected ones) keep the book's gaps and marks, each by itself: joined.py, text.py
+    unsure: list[dict] = []  # comparative endings joined: each may be تر, "wet" (halfspace.py)
     split, halves = book.fix_words(page_results, s.split_joined and scan and language_on.split_joined,
-                                   s.half_spaces and language_on.half_spaces)
+                                   s.half_spaces and language_on.half_spaces, unsure)
     timings["joined"] = time.perf_counter() - t0  # and the half-spaces, a few milliseconds
 
     found_title, found_author = frontmatter.guess_title_author(page_results)
@@ -319,6 +320,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
         "notes": len(book_notes),
         "notes_with_a_mark": sum(n.referenced for n in book_notes),
         "half_spaces_made": halves,
+        "half_spaces_unsure": unsure if halves is not None else None,  # -tar joined: page, box, words around it
         "corrections": corrected,
         "script": {"expected": scripts.expected, "found": scripts.found, "pages": scripts.seen} if check_script else None,
         "warning": confidence_message(mean_conf),

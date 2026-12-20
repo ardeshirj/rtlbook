@@ -160,6 +160,11 @@ def test_the_full_regression_stops_on_more_errors_and_on_a_slowdown_on_the_same_
     assert rg.check(run({**rec(400, 2000), "spacing_errors": 50}), [gapped]) == ([], [], [])
     failures, _, notes = rg.check(run({**rec(400, 2000), "spacing_errors": 51}), [gapped])
     assert failures == [] and notes == ["a: more word gaps wrong, 50 -> 51 (watched, not failed)"]
+    # a word joined that is two (a half-space for a space): its own note, never a failure
+    broken = run({**rec(400, 2000), "half_for_space": 14, "space_for_half": 400}, version="0.18.0")
+    failures, _, notes = rg.check(run({**rec(400, 2000), "half_for_space": 19, "space_for_half": 400}), [broken])
+    assert failures == [] and notes == ["a: more half-spaces where the checked text has a space, 14 -> 19 "
+                                        "(watched, not failed)"]
     assert rg.check(run(rec(401, 2000)), [first])[0] == ["a: more letters wrong, 400 -> 401"]
     _, slower, _ = rg.check(run(rec(400, 2000, s=2.7, mb=900)), [first])  # 35% slower, 50% bigger
     assert len(slower) == 2
@@ -239,9 +244,10 @@ def test_the_full_regression_reads_every_book_with_a_public_scan_and_adds_them_u
     t = rg.total({"a": book(10, 1000, 5, 100, 2.0, 10, 300), "b": book(30, 1000, 15, 100, 4.0, 30, 400)})
     assert (t["cer"], t["wer"], t["pages"], t["books"]) == (0.02, 0.1, 40, 2)
     assert not {"seconds_a_page", "peak_mb", "low_confidence_pages"} & set(t)  # they move whenever a book joins
-    gaps = {"spacing_errors": 30, "spacing_gaps": 600}
+    gaps = {"spacing_errors": 30, "spacing_gaps": 600, "half_for_space": 3, "space_for_half": 20}
     t = rg.total({"a": {**book(10, 1000, 5, 100, 2.0, 10, 300), **gaps}, "b": book(30, 1000, 15, 100, 4.0, 30, 400)})
     assert (t["spacing_errors"], t["spacing_gaps"], t["spacing_wrong"]) == (30, 600, 0.05)  # books with gaps only
+    assert (t["half_for_space"], t["space_for_half"]) == (3, 20)
 
 
 def test_the_books_table_is_the_folders():

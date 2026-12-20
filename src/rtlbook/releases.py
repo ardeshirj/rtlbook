@@ -62,6 +62,10 @@ SERIES = [
     Series("Word gaps wrong", "Spaces and half-spaces, against the checked text's; watched, never failed: its gaps are "
            "less sure than its letters. Fewer is better.", lambda b: _gaps(b), "%", 1, checked=True,
            more=lambda b: f"{b['spacing_errors']:,} of {b['spacing_gaps']:,} gaps" if "spacing_gaps" in b else None),
+    Series("Half-spaces for spaces", "Of the word gaps wrong, a half-space where the checked text has a space: a word "
+           "joined that is two, as a half-space rule can; watched, never failed. Fewer is better.",
+           lambda b: b.get("half_for_space"), "", checked=True,
+           more=lambda b: f"and {b['space_for_half']:,} spaces for half-spaces" if "space_for_half" in b else None),
     Series("Seconds a page", "The whole conversion, by the pages read. Fewer is better.", lambda b: b.get("seconds_a_page"), " s", 2, by_cpu=True, more=_one_thread),
     Series("Peak memory", "The most memory the conversion held at once.", lambda b: b.get("peak_mb"), " MB", by_cpu=True),
     Series("Paragraphs", "How many paragraphs the book came out as.", lambda b: b.get("paragraphs"), ""),

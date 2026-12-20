@@ -419,6 +419,16 @@ Section:   title, paragraphs[]  → one XHTML file in the EPUB
   the transcription has them; lines agreeing 55.9% → 61.7%, 2 lines made worse. Compound words are left alone
   (about 750 more pairs there: which compounds take a half-space is word knowledge, and spellings differ; a large
   word list joined 583 pairs, 261 of them wrongly). On the exported story, 11 in the whole book.
+  **تر is also a word, "wet"** (2026-12-20): a reader found it joined to a name before it, and FarsiEPUB found 16 such joins
+  in six books. The comparative endings are now never joined to a short word (و را با از به در که …, `joined.SHORT`:
+  nothing compares them) nor in تر و تازه / تر و خشک, which keeps 9 of those 16 apart (by its count). A noun before "wet" looks like
+  any comparative (a rule can't tell "wet wood" from "harder wood"), so every -tar join still made is listed in
+  `report.json` (`half_spaces_unsure`: page, the line's box, three words each side) and `convert` says how many, for a
+  person to skim once a book and keep apart with a correction's `"spacing": "as-is"` (§4.11); the plural, the other
+  endings and the prefixes aren't listed. The regression's books: *Buried Alive* 2 fewer joins, both apart in its
+  checked text; *Stray Dog* 3 (one "fresh and wet", two OCR splits of a longer word, wrong either way); *Three
+  Drops* 2, both "fresh and wet"; nothing else changed. *Buried Alive*'s half-spaces where its checked text has a
+  space, 19 → 14.
 - **Paragraphs:** rebuilt from line position (does the line reach the left margin?), sentence-final punctuation,
   dialogue markers (`Name- …`) and vertical gaps, and joined across page breaks. Lines join with a space, except a
   verb broken after its prefix (a line ending in `می-` or `نمی-`): the dash goes and a half-space joins the two, as
@@ -614,7 +624,11 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   each record since 2026-12-17 and charted, and more of them than the last release, on the same checked text, is a
   note, never a failure: a missing or extra space already changes the words, and a checked text's gaps are less sure
   than its letters (*Buried Alive*'s was corrected from Tesseract's output, its gaps checked less surely; one from
-  Wikisource has breaks typed by meaning and today's half-spaces, not the print's). A page 30% slower, or 30% more memory,
+  Wikisource has breaks typed by meaning and today's half-spaces, not the print's). Of them, word breaks of the wrong
+  kind are kept each way since 2026-12-20 (`bench.breaks`): `half_for_space`, a half-space where the checked text has
+  a space (a word joined that is two, what a half-space rule gets wrong: *Buried Alive* 14), and `space_for_half`,
+  the reverse (mostly compounds left alone on purpose: 435 there); more of either than the last release is a note of
+  its own, never a failure, and `half_for_space` is charted. A page 30% slower, or 30% more memory,
   than the last release, or 50% more than the drift reference (the first release measured, or the last whose
   slowdown was accepted), is reported, only on the same processor: GitHub's runners differ (in one day four models,
   1.27 to 3.08 s a page for the same code) and vary by 10–20% on one. On another processor speed isn't compared,

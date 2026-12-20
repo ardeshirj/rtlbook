@@ -1,7 +1,7 @@
 {
  "pdf": "input/public-domain/three-drops-1962.pdf",
  "pages": null,
- "version": "0.22.0-frequent-joins",
+ "version": "0.24.0-wet-tar",
  "counts": {
   "pages": 177,
   "paragraphs": 744,
@@ -11,7 +11,7 @@
   "couplets": 1,
   "notes": 15,
   "notes_with_a_mark": 0,
-  "half_spaces_made": 509,
+  "half_spaces_made": 507,
   "joined_words_split": 383,
   "slivers_dropped": 0,
   "epubcheck_ok": true
@@ -255,7 +255,7 @@
   "680ed57e46d8",
   "cde326c3f340",
   "ea7a8cb97bfe",
-  "f984712aad35",
+  "6ae01fa055d8",
   "1b0f36983d45",
   "8ea1a2acb277",
   "94700f013be5",
@@ -626,7 +626,7 @@
   "742feb632c23",
   "bc16596a634a",
   "ba8ceb9daac1",
-  "7b411b1893a6",
+  "166f4b753c95",
   "5f5fbd3800b4",
   "ae48b3322ff6",
   "ff24a34c7935",
