@@ -1,0 +1,127 @@
+# A release, called by ci.yml on a pushed vX.Y.Z tag once build, test and the regression passed (ci.yml's header):
+# the image for each platform, side by side (image), then the two as one image, the GitHub Release and the numbers
+# kept on main (release, shown as publish).
+name: Release
+
+on:
+  workflow_call:
+    inputs:
+      version: # build's: the tag's X.Y.Z, the version the image prints
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: ${{ matrix.arch }}
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - if: matrix.arch == 'amd64'
+        name: amd64 — build's image, the one tested
+        uses: actions/download-artifact@v7
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - if: matrix.arch == 'amd64'
+        run: docker load -i "$RUNNER_TEMP/image.tar"
+      - if: matrix.arch == 'arm64'
+        uses: docker/setup-buildx-action@v4
+      - if: matrix.arch == 'arm64'
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+      - if: matrix.arch == 'arm64'
+        name: arm64 — build the image, natively
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: core
+          platforms: linux/arm64
+          tags: rtlbook:dev
+          build-args: RTLBOOK_VERSION=${{ inputs.version }}
+          labels: ${{ steps.meta.outputs.labels }}
+          load: true
+          cache-from: type=gha,scope=rtlbook-arm64
+          cache-to: type=gha,mode=max,scope=rtlbook-arm64
+      - name: It runs on its platform, and prints the build's version
+        env:
+          WANT: ${{ inputs.version }}
+        run: |
+          got=$(docker run --rm rtlbook:dev version)
+          arch=$(docker run --rm --entrypoint uname rtlbook:dev -m)
+          echo "built as $WANT, rtlbook version $got, on $arch"
+          [ "$WANT" = "$got" ]
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push it as vX.Y.Z-${{ matrix.arch }}
+        env:
+          REF: ghcr.io/${{ github.repository }}:${{ github.ref_name }}-${{ matrix.arch }}
+        run: |
+          docker tag rtlbook:dev "$REF"
+          docker push "$REF"
+
+  release:
+    name: publish
+    needs: image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: ocr-bench
+          path: output
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: type=ref,event=tag
+      - id: image
+        name: Publish the image, one tag and digest for amd64 and arm64
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}  # vX.Y.Z and latest, a line each
+          REF: ${{ env.IMAGE }}:${{ github.ref_name }}
+        run: |
+          set --
+          for t in $TAGS; do set -- "$@" -t "$t"; done
+          docker buildx imagetools create "$@" "$REF-amd64" "$REF-arm64"
+          docker buildx imagetools inspect "$REF"
+          echo "digest=$(docker buildx imagetools inspect "$REF" --format '{{json .Manifest}}' | jq -r .digest)" >> "$GITHUB_OUTPUT"
+      - name: The GitHub Release (its notes, the numbers, the image; ocr-bench.json attached)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RTLBOOK_IMAGE_REF: ${{ env.IMAGE }}:${{ github.ref_name }}@${{ steps.image.outputs.digest }}
+          RTLBOOK_BENCH: output/ocr-bench.json
+        run: |
+          echo "$RTLBOOK_IMAGE_REF" >> "$GITHUB_STEP_SUMMARY"
+          tools/release github "${GITHUB_REF_NAME#v}"
+      - name: The numbers kept on main (bench/releases/), the next release's to compare with
+        run: tools/release keep "${GITHUB_REF_NAME#v}" output/ocr-bench.json
