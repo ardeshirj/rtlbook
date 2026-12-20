@@ -4,7 +4,11 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## Unreleased
+## 0.25.0 (2026-12-20)
+A book of verse set flush right can be kept as verse, and a person's correction can keep its line's spacing as
+given: both are asked for (an option, a key in a corrections file). Every book converted without them comes out as in
+0.24.0.
+
 - **A correction can keep its line's spacing as given (`"spacing": "as-is"`).** Half-spaces were made in corrected
   lines too, so a word that only looks like an ending (تر, "wet", after a name) was joined to the word before, and no
   correction could keep the space. With the key, the line's spaces stay as written; other lines are unchanged.
