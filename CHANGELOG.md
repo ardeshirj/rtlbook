@@ -4,11 +4,13 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## 0.25.0 (2026-12-20)
+## 0.25.1 (2026-12-20)
 A book of verse set flush right can be kept as verse, and a person's correction can keep its line's spacing as
 given: both are asked for (an option, a key in a corrections file). The word تر, "wet", is no longer joined to a short
 word before it as if it were the comparative ending, which changes a few word gaps in some books; otherwise a book
-converted without the new option and key comes out as in 0.24.0.
+converted without the new option and key comes out as in 0.24.0. 0.25.0 was tagged but never released: build and
+tests passed, then the full regression's books, split into a job each just before, failed when reusing main's
+results (a `tools/release` command they called didn't exist); fixed in CI, so 0.25.1 is 0.25.0's engine unchanged.
 
 - **تر "wet" left apart after a short word, and every -tar join listed.** The half-space rule joined every تر to the
   word before, also the word "wet" (16 places in six books). It's never joined now after a short word (و را با از …)
@@ -31,6 +33,10 @@ converted without the new option and key comes out as in 0.24.0.
   a poem becomes its title (a section), and the ornament under a title is dropped; a justified preface stays prose.
   Off without the option (no rule can tell such verse from ragged typed prose). On *Asir* (1970) against Wikisource:
   line breaks 290 → 1,384 found of about 1,390, stanzas 215 → 391, titles 8 → 42 of 44; letters wrong 1.11% → 0.96%.
+
+## 0.25.0 (2026-12-20, not released)
+Tagged, but its release failed in the full regression's CI jobs before anything was published: see 0.25.1, the same
+engine. There is no `v0.25.0` image or Release.
 
 ## 0.24.0 (2026-12-18)
 Word gaps on scans can be decided with a word list where the reader is unsure: a new option, off without a list. Every
