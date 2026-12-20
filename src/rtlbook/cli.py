@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import collections
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -322,6 +323,7 @@ def regress(
     accept_slower: Annotated[Optional[str], typer.Option(help="With --bench: release although slower or bigger, and why (kept in ocr-bench.json)")] = None,
     speed_reported: Annotated[bool, typer.Option("--speed-reported", help="With --bench: a slowdown is reported, not failed, and not read again (CI, on every push)")] = False,
     readers: Annotated[Optional[str], typer.Option("--readers", help="Compare these scan readers (comma-separated, e.g. parisaocr,tesseract) on the books with a checked text and a scan address (or on --book): each in output/readers/<reader>/, its record in bench/readers/<reader>.json; no baseline or release record written")] = None,
+    merge: Annotated[Optional[list[Path]], typer.Option("--merge", help="With --bench: no book read, these parts of the full regression (an ocr-bench.json each, CI's job a book) made one, written to --bench; can repeat")] = None,
     image_mb: Annotated[Optional[int], typer.Option(help="With --readers: the image's size, measured outside it")] = None,
     commit: Annotated[Optional[str], typer.Option(help="With --readers: the source's commit, recorded")] = None,
 ) -> None:
@@ -330,6 +332,20 @@ def regress(
     full regression before a release: the OCR too, from the PDFs, scored against the books' checked texts."""
     from rtlbook import regress as rg
 
+    if merge:
+        if not bench:
+            console.print("[red]--merge: with --bench, the file to write[/]")
+            raise typer.Exit(2)
+        from rtlbook import __version__ as version
+
+        now = rg.merge([json.loads(p.read_text("utf-8")) for p in merge], version, os.environ.get("GITHUB_SHA"))
+        bench.parent.mkdir(parents=True, exist_ok=True)
+        bench.write_text(json.dumps(now, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        for f in now["failures"]:
+            console.print(f"[red]worse:[/] {f}")
+        console.print(f"{'Passed' if now['passed'] else 'Failed'}: {len(merge)} parts, {len(now['books'])} books, "
+                      f"against {now['compared_with']}: {bench}")
+        raise typer.Exit(0 if now["passed"] else 1)
     if readers is not None:
         if save or save_pages or bench:
             console.print("[red]--readers: not with --save, --save-pages or --bench[/]")

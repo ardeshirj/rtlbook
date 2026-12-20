@@ -434,6 +434,38 @@ def release_results(folder: Path, upto: str | None = None) -> list[dict]:
     return [d for _, d in sorted(found, key=lambda x: x[0])]
 
 
+def book_cpu(run: dict, book: dict) -> tuple:
+    """The processor a book was read on, and how many of it: its own (CI reads each book on its own runner, which
+    may differ), else its run's (records before 0.25.0)."""
+    return book.get("cpu") or run.get("cpu"), book.get("cpus") or run.get("cpus")
+
+
+def merge(parts: list[dict], version: str, commit: str | None) -> dict:
+    """One ocr-bench.json from the full regression's parts, a book or more each (CI reads each book in its own job):
+    the books together, each part's verdict kept (a book passes or fails on its own, check()), the total recounted.
+    The run's processor is the parts' one, or each named when they differ (each book keeps its own)."""
+    import datetime
+
+    books: dict = {}
+    for p in parts:
+        books.update({name: {"cpu": p.get("cpu"), "cpus": p.get("cpus"), **b} for name, b in p["books"].items()})
+    cpus_seen = list(dict.fromkeys((p.get("cpu"), p.get("cpus")) for p in parts))
+    joined = lambda k: [x for p in parts for x in p.get(k) or []]
+    accepted = [p["accepted_slower"] for p in parts if p.get("accepted_slower")]
+    now = {"version": version, "commit": commit, "date": max((p.get("date") for p in parts if p.get("date")),
+                                                             default=datetime.date.today().isoformat()),
+           "cpu": " / ".join(str(c) for c, _ in cpus_seen) if len(cpus_seen) > 1 else cpus_seen[0][0] if parts else None,
+           "cpus": cpus_seen[0][1] if len({n for _, n in cpus_seen}) == 1 else None,
+           "books": books, "total": total(books)}
+    failures = joined("failures") + ([] if books else ["no book read"])
+    now.update(passed=bool(parts) and all(p.get("passed") for p in parts) and not failures, failures=failures,
+               slower=joined("slower"), notes=list(dict.fromkeys(joined("notes"))),
+               compared_with=next((p["compared_with"] for p in parts if p.get("compared_with")), "the baselines"))
+    if accepted:
+        now["accepted_slower"] = "; ".join(dict.fromkeys(accepted))
+    return now
+
+
 def check(now: dict, releases: list[dict]) -> tuple[list[str], list[str], list[str]]:
     """The full regression's verdict on ocr-bench.json's books: (failures, slower, notes). Failures: more letters or
     words wrong than the last release (the newest of `releases`, oldest first), else than the book's baseline; than
@@ -484,9 +516,10 @@ def check(now: dict, releases: list[dict]) -> tuple[list[str], list[str], list[s
             r = ref.get("books", {}).get(name)
             if not r:
                 continue
-            if (ref.get("cpu"), ref.get("cpus")) != (now.get("cpu"), now.get("cpus")):
+            was_cpu, now_cpu = book_cpu(ref, r), book_cpu(now, b)
+            if was_cpu != now_cpu:
                 notes.append(f"{name}: speed and memory not compared with {ref.get('version')}: read on "
-                             f"{ref.get('cpu')}, {ref.get('cpus')} CPUs; now {now.get('cpu')}, {now.get('cpus')} CPUs")
+                             f"{was_cpu[0]}, {was_cpu[1]} CPUs; now {now_cpu[0]}, {now_cpu[1]} CPUs")
                 continue
             for k, what in (("seconds_a_page", "seconds a page"), ("peak_mb", "peak memory, MB")):
                 if r.get(k) and b[k] > limit * r[k]:
@@ -606,7 +639,7 @@ def run(o: Options, say: Callable[[str], None] = print) -> int:
                     f"{s['ref_chars']}), words wrong {s['wer']:.1%}")
             continue
         if o.bench:
-            benched[book.name] = bench_record(book, paras, measure)
+            benched[book.name] = {**bench_record(book, paras, measure), "cpu": cpu_model(), "cpus": cpus()}
             b = benched[book.name]
             say(f"  {b['seconds_a_page']} s a page ({b['jobs']} at a time), peak {b['peak_mb']} MB, {b['lines']} lines, "
                 f"{b['words']} words, {b['low_confidence_pages']} pages below 80"

@@ -18,6 +18,9 @@ converted without the new option and key comes out as in 0.24.0.
 - **The regression counts word breaks of the wrong kind.** A half-space where the checked text has a space, and the
   reverse, are each kept in the release records and watched (a note, never a failure), so a rule that joins wrongly
   shows before a release: *Buried Alive* 14 and 435.
+- **The full regression reads each book in its own job, and once a code.** CI's wait drops from about 22 minutes to
+  the slowest book's; a docs-only push and a release's tag reuse a result already passed on the same code.
+  `regress --merge` makes the books' records one `ocr-bench.json`, each book keeping the processor it was read on.
 
 - **A correction can keep its line's spacing as given (`"spacing": "as-is"`).** Half-spaces were made in corrected
   lines too, so a word that only looks like an ending (تر, "wet", after a name) was joined to the word before, and no

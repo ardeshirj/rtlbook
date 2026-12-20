@@ -37,7 +37,7 @@ pages of a 1932 printing, 0.3% of letters; an exported story, 0.5%.
 | **Tests** (`make test`) | Every push (CI) | Made-up sentences; hand-checked pages | A broken rule, or lower accuracy |
 | **Snapshot tests** (in `make test`) | Every push (CI) | 6 public-domain books, saved OCR | Any changed paragraph, heading, couplet or note |
 | **Regression** (`make regress`) | Before and after an OCR change | The same books from their PDFs, plus local ones | Any change, until a person accepts it |
-| **Full regression** | Every push (CI), and again on a release's tag | Every book with a public scan (*Buried Alive* 1963, *The Blind Owl* 1936, *Stray Dog* 1963, *Three Drops of Blood* 1962) from its PDF, line finding included | More errors in a scored book (a slowdown only reported) |
+| **Full regression** | Every push that changes code (CI), a job a book; a release's tag reuses main's result | Every book with a public scan (*Buried Alive* 1963, *The Blind Owl* 1936, *Stray Dog* 1963, *Three Drops of Blood* 1962) from its PDF, line finding included | More errors in a scored book (a slowdown only reported) |
 
 The full regression reads the books from their scans, so it sees what the saved pages can't: line finding, cutting
 and reading. Each release's numbers are kept in `bench/releases/vX.Y.Z.json` and on its GitHub Release, and `make
@@ -45,7 +45,8 @@ bench-page` graphs them release by release, a line per book (`output/releases.ht
 readers compared on the same books (`bench/readers/`). Reading them:
 - **Per book, not in total:** the list of books grows, and a total moves when one joins.
 - **Speed and memory only between runs on the same processor:** GitHub's runners vary, and the same book has read
-  at 1.7 and 2.9 seconds a page on two of them. The record names its processor, and a slowdown is reported, never failed.
+  at 1.7 and 2.9 seconds a page on two of them. Each book's record names its processor (CI reads each book on its
+  own runner), and a slowdown is reported, never failed.
 - **Scores only against the same checked text:** when a checked text is corrected, the errors counted against it
   change too; the record keeps the text's SHA-256, and the graph marks where it changed.
 - **Two books are scored so far** (*Buried Alive* 1963, and *Tomorrow*, an exported PDF, by `make regress` only: it has
@@ -53,8 +54,8 @@ readers compared on the same books (`bench/readers/`). Reading them:
   they are. More checked texts are on the [roadmap](../docs/ROADMAP.md).
 
 CI is one pipeline ([Actions → CI](https://github.com/ardeshirj/rtlbook/actions/workflows/ci.yml) draws it): build,
-then the tests beside the full regression, and on a pushed version tag the release, each stage only if the ones
-before it passed. On a tag, a failed check publishes nothing: fix it and release the next version.
+then the tests beside the full regression (a job a book, then merged; a book already passed on the same code, docs
+aside, isn't read again), and on a pushed version tag the release, each stage only if the ones before it passed. On a tag, a failed check publishes nothing: fix it and release the next version.
 
 ## Readers on the same book
 

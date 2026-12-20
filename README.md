@@ -136,8 +136,9 @@ exported story, 0.5%.
 
 - **On every push:** the tests, and six public-domain books rebuilt from their saved OCR, where any changed
   paragraph fails.
-- **On every push and every release:** the full regression reads four scans from their PDFs and compares the result
-  with the last release; more errors stop a release.
+- **On every push and every release:** the full regression reads four scans from their PDFs, each in its own job,
+  and compares the result with the last release; more errors stop a release. Code it already passed on (a docs-only
+  push, a tag on a commit main passed) isn't read again.
 - **Kept:** each release's numbers in `bench/releases/`, and the Farsi readers compared on the same book in
   `bench/readers/`.
 
@@ -161,11 +162,11 @@ git show v0.6.0                        # check it
 git push origin v0.6.0                 # CI releases it if every check passes
 ```
 
-`make tag` checks it's on main, the same as GitHub's and passed by CI there, then tags it; it pushes nothing and
-makes no version commit. The pushed tag runs CI again on the tagged commit, and only if every check passes publishes
-the image `ghcr.io/ardeshirj/rtlbook:v0.6.0` and the GitHub Release, then keeps the regression's numbers on main as
-`bench/releases/v0.6.0.json`. If a check fails nothing is published: fix the cause and release the next version
-(`make github-release V=0.6.0` if only the Release's step failed).
+`make tag` checks it's on main, the same as GitHub's and passed by CI there, then tags it; it pushes nothing and makes
+no version commit. The pushed tag runs CI again on the tagged commit (the full regression reused from main's run on it),
+and only if every check passes publishes the image `ghcr.io/ardeshirj/rtlbook:v0.6.0` and the GitHub Release, then keeps
+the regression's numbers on main as `bench/releases/v0.6.0.json`. If a check fails nothing is published: fix the cause
+and release the next version (`make github-release V=0.6.0` if only the Release's step failed).
 
 ## Credits
 

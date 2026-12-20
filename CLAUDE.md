@@ -26,8 +26,9 @@ Where things are: `README.md` (the short version, how to release), `docs/USAGE.m
   `tests/data/*/README.md`. Run `make regress` before and after: every changed paragraph is looked at
   (`output/regress/report.html`) before `make regress SAVE=1`. The snapshot tests (`make test`, CI) run it from the
   saved pages in `bench/regress/<book>/`: after an OCR change, `make regress-pages` too, in the same commit. The
-  full regression (the books with public scans, from their PDFs) runs in CI on every push, more letters or words wrong
-  failing it (a slowdown only reported, as GitHub's processors vary); a release runs it again on its tag (below).
+  full regression (the books with public scans, from their PDFs, a job each) runs in CI on every push, more letters
+  or words wrong failing it (a slowdown only reported, as GitHub's processors vary); code it already passed on (a
+  docs-only push, a release's tag) reuses that result (below).
 - **A regression book** is one folder, `bench/regress/<book>/` (`bench/regress/README.md` says what is kept where): nothing of
   a book goes anywhere else in git.
 - **Saved pages** (`bench/regress/<book>/pages/`) and a book's checked text (`reference.txt` there) are book text in
@@ -53,6 +54,7 @@ Where things are: `README.md` (the short version, how to release), `docs/USAGE.m
 - **Versions:** each version goes in `CHANGELOG.md`; docs and experiments need none. The version is
   only the tag, written into the image when it's built (no bump, no version commit). To release: date the version's
   section, commit and push; once main's CI passed on that commit (the full regression is the green light), `make tag
-  V=x.y.z`, then `git push origin vX.Y.Z`. The tag's CI checks again and publishes only if every check passes (the
-  image, the Release, then `bench/releases/vX.Y.Z.json` committed to main); a failed tag stays unreleased, so fix it
-  and release the next version. The full regression is rtlbook's own: other projects don't need it yet.
+  V=x.y.z`, then `git push origin vX.Y.Z`. The tag's CI checks again (the full regression reused from main's on that
+  commit) and publishes only if every check passes (the image, the Release, then `bench/releases/vX.Y.Z.json`
+  committed to main); a failed tag stays unreleased, so fix it and release the next version. The full regression is
+  rtlbook's own: other projects don't need it yet.

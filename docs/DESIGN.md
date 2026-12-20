@@ -644,6 +644,13 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   reported (`--speed-reported`: runners differ, and a push isn't a release), so a change to line finding or reading
   shows on the push that makes it, not at the next release. Until 0.18.0 (2026-12-14) the laptop drove it (`make tag`), the numbers came from the last Release's file, and
   a slowdown only warned.
+- **One job a book, and run once a code** (2026-12-20): CI reads each book in its own job, side by side, then merges
+  their records into one `ocr-bench.json` (`regress --merge`, `tools/release merge`): the wait drops from the books' sum
+  (16–28 minutes) to the slowest book's. Each book keeps the processor it was read on, which decides whether its speed
+  is compared (the run's names each when they differ). A book that passed on the same code (every file but `docs/` and
+  the `.md` files, `bench/releases/` included) isn't read again: its record is kept in GitHub's cache, which a branch
+  and a tag find from main, so a docs-only push, and a tag on a commit main passed, wait only for the build and the
+  tests; a cache emptied (7 days unused) only reads it again.
 - **Readers on the same books** (2026-12-16, 0.22.0): `rtlbook regress --readers R1,R2` (`make compare-readers
   READERS=…`) compares scan readers on the regression's own books, those with a checked text and a scan to fetch
   (*Buried Alive* 1963), where the scorecard compared them on lines kept outside the repository. Each reader

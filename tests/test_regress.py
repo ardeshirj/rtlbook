@@ -190,6 +190,30 @@ def test_the_full_regression_stops_on_more_errors_and_on_a_slowdown_on_the_same_
     assert rg.check(run({**rec(395, 1995), "reference": "tests/data/a/reference.txt"}), [old_text])[0] == []
 
 
+def test_the_full_regressions_parts_merge_into_one_record_each_book_on_its_own_processor():
+    score = lambda c, w: {"char_errors": c, "ref_chars": 1000, "word_errors": w, "ref_words": 200}
+    part = lambda name, cpu, passed=True, **b: {
+        "version": "0.24.0-3-gabc", "commit": "old", "date": "2026-12-20", "cpu": cpu, "cpus": 2,
+        "books": {name: {"page_count": 10, "score": score(10, 5), "cpu": cpu, "cpus": 2, **b}},
+        "passed": passed, "failures": [] if passed else [f"{name}: more letters wrong, 9 -> 10"],
+        "slower": [], "notes": [f"{name}: a note", "shared"], "compared_with": "0.24.0"}
+    now = rg.merge([part("a", "X"), part("b", "Y")], "0.25.0", "abc")
+    assert set(now["books"]) == {"a", "b"} and now["passed"] and now["failures"] == []
+    assert (now["version"], now["commit"], now["compared_with"]) == ("0.25.0", "abc", "0.24.0")
+    assert now["cpu"] == "X / Y" and now["books"]["a"]["cpu"] == "X" and now["notes"] == ["a: a note", "shared", "b: a note"]
+    assert now["total"]["char_errors"] == 20 and now["total"]["pages"] == 20
+    failed = rg.merge([part("a", "X"), part("b", "X", passed=False)], "0.25.0", "abc")
+    assert not failed["passed"] and failed["failures"] == ["b: more letters wrong, 9 -> 10"] and failed["cpu"] == "X"
+    assert not rg.merge([], "0.25.0", None)["passed"]
+    # a book's own processor decides whether its speed is compared, not the run's (which names both)
+    rec = lambda cpu, s: {"pdf": "input/public-domain/a.pdf", "seconds_a_page": s, "peak_mb": 600, "cpu": cpu, "cpus": 2,
+                          "score": {"char_errors": 1, "word_errors": 1}}
+    last = {"version": "0.24.0", "cpu": "X", "cpus": 2, "books": {"a": rec("X", 2.0)}}
+    assert len(rg.check({"cpu": "X / Y", "cpus": 2, "books": {"a": rec("X", 3.0)}}, [last])[1]) == 1
+    _, slower, notes = rg.check({"cpu": "X", "cpus": 2, "books": {"a": rec("Y", 3.0)}}, [last])
+    assert slower == [] and "now Y, 2 CPUs" in notes[0]
+
+
 def test_a_changed_checked_text_is_known_by_its_content_when_both_records_have_it(tmp_path, monkeypatch):
     monkeypatch.setattr(rg, "SAVED", tmp_path / "saved")
     (tmp_path / "saved" / "a").mkdir(parents=True)

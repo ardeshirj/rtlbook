@@ -11,13 +11,13 @@
 #                                    version's CHANGELOG.md section, the full regression's numbers (RTLBOOK_BENCH: its
 #                                    ocr-bench.json, else bench/releases/vX.Y.Z.json) and the image (RTLBOOK_IMAGE_REF,
 #                                    name:tag@digest); CI runs it, and by hand if that step failed
-# CI's own steps: check X.Y.Z (a tag can be released), regression [ci] (the full regression; ci: a slowdown reported
-# only), keep X.Y.Z FILE (the numbers committed to main as bench/releases/vX.Y.Z.json), numbers FILE
+# CI's own steps: check X.Y.Z (a tag can be released), regression [ci] [BOOK] (the full regression, or one book of it;
+# ci: a slowdown reported only), merge FILE... (the books' parts as one output/ocr-bench.json), keep X.Y.Z FILE (the numbers committed to main as bench/releases/vX.Y.Z.json), numbers FILE
 # [md|table|mdtable|annotate] (an ocr-bench.json in words, a table, or annotations).
 # When to raise which number, and the version history: CHANGELOG.md.
 set -e
 cd "$(dirname "$0")/.."
-usage() { echo "usage: tools/release tag X.Y.Z [note] | github X.Y.Z | check X.Y.Z | regression [ci] | keep X.Y.Z FILE | numbers FILE [md|table|mdtable|annotate]" >&2; exit 2; }
+usage() { echo "usage: tools/release tag X.Y.Z [note] | github X.Y.Z | check X.Y.Z | regression [ci] [BOOK] | merge FILE... | keep X.Y.Z FILE | numbers FILE [md|table|mdtable|annotate]" >&2; exit 2; }
 
 # The version's CHANGELOG.md section, dated (written and dated by hand, in the commit that's tagged or before it)
 dated() { grep -Eq "^## $1 \([0-9]{4}-[0-9]{2}-[0-9]{2}\)\$" CHANGELOG.md; }
@@ -100,6 +100,17 @@ else:
 PY
 }
 
+# The full regression's numbers in the log, and on GitHub as annotations and the run's summary
+summary() {
+  [ -f output/ocr-bench.json ] || return 0
+  echo
+  numbers output/ocr-bench.json table
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then
+    numbers output/ocr-bench.json annotate
+    numbers output/ocr-bench.json mdtable >>"$GITHUB_STEP_SUMMARY"
+  fi
+}
+
 case "$1" in
 tag)
   [ $# -ge 2 ] && [ $# -le 3 ] || usage
@@ -177,25 +188,31 @@ keep)
   ;;
 regression)
   # The full regression, as CI and a release run it, on the image rtlbook:dev already built: every book with a public
-  # scan, on 2 CPUs, against bench/releases/. "ci": a slowdown reported only. ACCEPT (env): a slowdown accepted, why.
-  # BASE (env): the commit recorded (a release's base; default HEAD). Writes output/ocr-bench.json, and its numbers
-  # to the run's summary on GitHub.
-  [ $# -le 2 ] || usage
+  # scan (or only BOOK: CI reads each in its own job, then merges them), on 2 CPUs, against bench/releases/. "ci": a
+  # slowdown reported only. ACCEPT (env): a slowdown accepted, why. BASE (env): the commit recorded (a release's
+  # base; default HEAD). Writes output/ocr-bench.json, and its numbers to the run's summary on GitHub.
+  [ $# -le 3 ] || usage
   speed=""
   [ "${2:-}" != ci ] || speed=--speed-reported
   mkdir -p input output
   rc=0
   docker run --rm --cpus 2 -v "$PWD":/app -w /app -e GITHUB_SHA="${BASE:-$(git rev-parse HEAD)}" \
     --entrypoint rtlbook rtlbook:dev regress --bench output/ocr-bench.json -j 0 --previous bench/releases $speed \
-    ${ACCEPT:+--accept-slower "$ACCEPT"} || rc=$?
-  if [ -f output/ocr-bench.json ]; then
-    echo
-    numbers output/ocr-bench.json table
-    if [ -n "${GITHUB_ACTIONS:-}" ]; then
-      numbers output/ocr-bench.json annotate
-      numbers output/ocr-bench.json mdtable >>"$GITHUB_STEP_SUMMARY"
-    fi
-  fi
+    ${3:+--book "$3"} ${ACCEPT:+--accept-slower "$ACCEPT"} || rc=$?
+  summary
+  exit $rc
+  ;;
+merge)
+  # The full regression's parts (an ocr-bench.json a book, CI's jobs) as one output/ocr-bench.json, its verdict
+  # theirs: passed only if every part passed
+  [ $# -ge 2 ] || usage
+  shift
+  mkdir -p output
+  set -- $(for f in "$@"; do printf -- '--merge %s ' "$f"; done)
+  rc=0
+  docker run --rm -v "$PWD":/app -w /app -e GITHUB_SHA="${BASE:-$(git rev-parse HEAD)}" \
+    --entrypoint rtlbook rtlbook:dev regress --bench output/ocr-bench.json "$@" || rc=$?
+  summary
   exit $rc
   ;;
 github)
