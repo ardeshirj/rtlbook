@@ -72,7 +72,7 @@ jobs:
           retention-days: 7
 
   merge:
-    name: all books, merged
+    name: regression aggregation
     needs: book
     runs-on: ubuntu-24.04
     steps:
