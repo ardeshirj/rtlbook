@@ -435,6 +435,24 @@ Section:   title, paragraphs[]  → one XHTML file in the EPUB
   pages sit apart; every line looked short). Three Drops 1962: 32 paragraphs keep 52 breaks, 28 of them verse;
   27 verse passages, the rest short lines the print also sets apart (a call, a story's title); typed novels 0 of
   about 37,000 paragraphs but one with a poem-filled diary (17, about 11 verse); the ground-truth books 0.
+- **A book of verse, when told it is one** (2026-12-20, `convert --verse`, `build_paragraphs(verse=True)`): a
+  collection of poems set flush right like prose, one half-line a line, no indent or centring (Forough Farrokhzad's
+  *Asir*, 1970: mostly chaharpareh, four-line stanzas). Found without an option it can't be: a page rule (6+ lines,
+  narrow, flush right, ragged left) took 418 of 557 pages of one typed novel, and hundreds in others, for verse, their
+  unjustified lines looking the same. With it, a page is verse unless most of its lines start at one left edge and are
+  wide (justified prose: the preface stays prose); there each line ending flush right (within 5% of the page's width)
+  is a line of verse, however long. A gap taller than a line, or a new page, starts a new stanza (in *Asir* no stanza
+  runs across a page); a line flush right, set apart above and below, with verse next on its page, is a poem's title,
+  a heading; a line under 60% of a line's height with two letters at most (the square under each title) is dropped;
+  a line set apart to the left (a place and date, a refrain) is a paragraph of its own; a printed line found in two
+  pieces on its row, almost touching, is joined right piece first; a line of verse or a title read with low confidence
+  at a page's edge is kept (a title's large type is often misread), unless it repeats as a running head. Couplets in
+  two columns stay couplets. Measured on *Asir*'s 154 proofread Wikisource pages (lines and stanzas by its `<poem>`,
+  titles by its title template), without → with `--verse`: line breaks found 290 → 1,384 (3 missed, 3 extra), stanza
+  breaks 215 → 391 (1 missed, 9 extra: a damaged page, a poem's refrains set to the left), titles 8 → 42 of 44 (3
+  extra); letters wrong on the verse pages 329 → 285 (1.11% → 0.96%), the lines kept at the page's edge. Tried first:
+  a line narrower than 48% of the page as verse (a long-line poem, up to two thirds of the page, came out as prose),
+  and a title narrower than the verse (*Asir*'s titles are large, as wide).
 - **Couplets** (2026-12-11, `couplet_roles`, OCR and checked text): a couplet set in two columns, its right half, a
   gutter, its left half, comes out of reading order as two lines side by side in one row. Such a row is a couplet
   when each line is between 15% and 50% of the page's text column wide, the wider at most twice the other, the gap
