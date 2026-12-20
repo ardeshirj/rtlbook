@@ -42,11 +42,12 @@ class Book:
 
 
 def build(pages: list[Page], *, drop: str | None = None, min_line_conf: float = 0.0, ocr_fixes: bool = True,
-          digit_style: str = "keep", chunk_pages: int = 20) -> Book:
+          digit_style: str = "keep", chunk_pages: int = 20, verse: bool = False) -> Book:
     """The book's paragraphs, sections and notes. Checked lines (Line.checked: corrected ones) have no OCR
     misreads to fix; ocr_fixes off takes every line so; digit_style: "fa" or "keep" (text.apply_digits)."""
     book_notes = notes.mark_refs(pages)  # note marks in the text, after the words are fixed (they need digits)
-    paras = text.build_paragraphs(pages, re.compile(drop) if drop else None, min_line_conf, ocr_fixes=ocr_fixes)
+    paras = text.build_paragraphs(pages, re.compile(drop) if drop else None, min_line_conf, ocr_fixes=ocr_fixes,
+                                  verse=verse)
     kept = {ord(c) - notes.NOTEREF for p in paras for c in p.text if notes.is_ref(c)}
     for k, n in enumerate(book_notes):  # a mark on a line left out (a lone number read as a line of its own)
         n.referenced = n.referenced and k in kept

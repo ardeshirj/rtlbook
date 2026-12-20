@@ -11,7 +11,7 @@ import statistics
 from dataclasses import replace
 
 from rtlbook.chars import ARABIC_LETTERS, LETTERS, PRIVATE_USE, TO_PERSIAN_DIGITS
-from rtlbook.furniture import (BIG_TYPE, _outermost, is_furniture, running_headers, section_heads,
+from rtlbook.furniture import (BIG_TYPE, _margin_key, _outermost, is_furniture, running_headers, section_heads,
                                usual_edges)
 from rtlbook.headings import match_heading, numbered_title
 from rtlbook.model import Line, Page, Paragraph, usual_line_height
@@ -141,8 +141,74 @@ def _ends_sentence(text: str) -> bool:
     return re.sub(f"[{PRIVATE_USE}\\s]+$", "", text).endswith(TERMINAL)
 
 
+VERSE_WIDTH = 0.48  # with --verse, a line narrower than this share of its page's width, ...
+VERSE_EDGE = 0.05  # ...ending within this share of it of the page's verse lines' right edge, is a line of verse
+ORNAMENT_H = 0.6  # with --verse, a line lower than this share of the usual line, two letters at most: an ornament
+
+
+PROSE_ALIGNED = 0.6  # with --verse, a page whose lines mostly start at one left edge (justified) and are wide is prose
+ROW_GAP = 0.015  # ...and two pieces of one printed line side by side, at most this share of the page apart, are joined
+
+
+def _verse_lines(page: Page) -> tuple[set[int], float | None]:
+    """With --verse: a page's lines of verse (their id()s) and their right edge; none on a page of prose. Verse is
+    set flush right with ragged starts; prose is justified, most of its lines starting at one left edge, and wide. On
+    a page of verse, a line ending well left of the others (a place and date under a poem) is not one of them."""
+    W = page.width
+    lines = [ln for ln in page.lines if len(LETTERS.findall(ln.text)) >= 3]
+    if not W or len(lines) < 2:
+        return set(), None
+    starts = sorted(ln.bbox[0] for ln in lines)
+    left = starts[1] if len(starts) >= 5 else starts[0]  # past one line reaching out further
+    aligned = sum(1 for x in starts if x - left <= 0.02 * W)
+    narrow = statistics.median(ln.bbox[2] - ln.bbox[0] for ln in lines) < VERSE_WIDTH * W
+    if aligned >= PROSE_ALIGNED * len(lines) and not narrow:
+        return set(), None
+    edge = statistics.median(ln.bbox[2] for ln in lines)
+    return {id(ln) for ln in lines if abs(ln.bbox[2] - edge) <= VERSE_EDGE * W}, edge
+
+
+def _join_rows(page: Page) -> Page:
+    """With --verse: pieces of one printed line found apart, side by side on its row with (almost) no gap between them,
+    joined into one line, the right-hand piece first; a couplet's two halves, a gutter apart, are left alone."""
+    out: list[Line] = []
+    for ln in page.lines:
+        prev = out[-1] if out else None
+        if prev and page.width and _same_row(prev.bbox, ln.bbox):
+            right, left = (prev, ln) if prev.bbox[2] >= ln.bbox[2] else (ln, prev)
+            if left.bbox[2] >= right.bbox[0] - ROW_GAP * page.width:
+                box = (min(prev.bbox[0], ln.bbox[0]), min(prev.bbox[1], ln.bbox[1]),
+                       max(prev.bbox[2], ln.bbox[2]), max(prev.bbox[3], ln.bbox[3]))
+                confs = [c for c in (prev.conf, ln.conf) if c is not None]
+                out[-1] = replace(prev, text=f"{right.text} {left.text}", bbox=box,
+                                  conf=min(confs) if confs else None, heading=prev.heading or ln.heading,
+                                  checked=prev.checked and ln.checked)
+                continue
+        out.append(ln)
+    return replace(page, lines=out) if len(out) < len(page.lines) else page
+
+
+def _ornament(ln: Line, line_h: float) -> bool:
+    """With --verse: a small mark under a poem's title (a square, read as a letter or two), not a line of text."""
+    return bool(line_h) and ln.bbox[3] - ln.bbox[1] < ORNAMENT_H * line_h and len(LETTERS.findall(ln.text)) <= 2
+
+
+def _verse_title(ln: Line, page: Page, verse: set[int], edge: float | None, gap: float | None, line_h: float) -> bool:
+    """With --verse: a poem's title, a short line flush right with the verse, set apart above (or first on its page)
+    and below, a line of verse next on its page (past an ornament). A line under a poem (a place, a refrain) has no
+    verse after it; a stanza's first line has the next close below it."""
+    if not line_h or edge is None or not page.width or len(ln.text.split()) > 6 or not LETTERS.search(ln.text):
+        return False
+    if abs(ln.bbox[2] - edge) > VERSE_EDGE * page.width or (gap is not None and gap <= line_h):
+        return False
+    after = [n for n in page.lines[page.lines.index(ln) + 1:]
+             if not _ornament(n, line_h) and len(LETTERS.findall(n.text)) >= 3]
+    return bool(after) and id(after[0]) in verse and after[0].bbox[1] - ln.bbox[3] > line_h
+
+
 def build_paragraphs(
-    pages: list[Page], drop: re.Pattern | None = None, min_conf: float = 0.0, ocr_fixes: bool = True
+    pages: list[Page], drop: re.Pattern | None = None, min_conf: float = 0.0, ocr_fixes: bool = True,
+    verse: bool = False,
 ) -> list[Paragraph]:
     """Join visual lines into paragraphs, across page breaks.
 
@@ -166,6 +232,10 @@ def build_paragraphs(
 
     A line ending in می- or نمی- (the print breaking a verb after its prefix) joins the next without the dash, with a
     half-space: the word made whole, as the prefix is written inside a line.
+
+    verse (convert --verse, a book of verse set flush right): each line of verse (_verse_lines) stays a line, a stanza
+    a paragraph, ended by a gap taller than a line or a page's end (stanzas aren't split across pages); a short line
+    set apart above a poem is its title, a heading (_verse_title). Wider lines (a preface) are prose as always.
     """
     margins = _margins(pages)
     sparse = sparse_pages(pages)
@@ -185,12 +255,16 @@ def build_paragraphs(
     prev_apart = False  # the line before was set apart (on its own page)
     prev_box = None  # ...and its box, while on this page
     prev_role = None  # the line before was a couplet's "m1" or "m2"
+    stanza = False  # with --verse: the paragraph being built is a stanza
 
     for page in pages:
+        if verse:
+            page = _join_rows(page)
         pending_pages.append(page.number)
         prev_top = prev_bottom = None
         edges = _page_edges(page)
         roles = couplet_roles(page, edges)
+        verse_ids, verse_edge = _verse_lines(page) if verse else (set(), None)
         outer = _outermost(page, page_edges, line_h)
         prev_box = None
         page_sparse = page.number in sparse
@@ -200,21 +274,34 @@ def build_paragraphs(
             text = close_marks(fix_misread_commas(normalize_text(ln.text), CommaFix() if checked else comma_fix))
             if is_debris(ln, text) or (drop and drop.search(text)) or (ln.conf is not None and ln.conf < min_conf):
                 continue
-            if is_furniture(ln, page, outer, headers, heads, line_h):
+            gap = ln.bbox[1] - prev_bottom if prev_bottom is not None else None
+            verse_title = bool(verse_ids) and _verse_title(ln, page, verse_ids, verse_edge, gap, line_h)
+            if verse and _ornament(ln, line_h):
+                continue
+            if is_furniture(ln, page, outer, headers, heads, line_h) and not (  # verse or a title, misread in the margin
+                    (verse_title or id(ln) in verse_ids) and _margin_key(ln.text) not in headers | heads):
                 continue
             role = roles.get(id(ln))
             in_poem = role in ("m1", "m2")
-            gap = ln.bbox[1] - prev_bottom if prev_bottom is not None else None
             after_break = cur is None or cur.heading or prev_sparse and first_on_page or _ends_sentence(prev_text)
             heading = (text if ln.heading or role == "title" else None) or match_heading(text) or (
-                None if page_sparse else _layout_heading(ln, text, gap, line_h, page, margins, after_break))
+                None if page_sparse else _layout_heading(ln, text, gap, line_h, page, margins, after_break)) or (
+                text if verse_title and not in_poem else None)
             is_heading = heading is not None
+            is_verse = id(ln) in verse_ids and not in_poem and not is_heading
             if heading:
                 text = heading
             continues_heading = (
                 is_heading and cur is not None and cur.heading and gap is not None and gap < 1.5 * line_h
             )
-            starts_new = not continues_heading and not (in_poem and cur is not None and cur.poem and not is_heading) and (
+            if is_verse:  # a line of verse: a stanza goes on, unless a gap taller than a line or a new page ends it
+                starts_new = (cur is None or not stanza or first_on_page or gap is None or gap > line_h)
+            elif stanza and not continues_heading:
+                starts_new = True
+            else:
+                starts_new = None
+            starts_new = starts_new if starts_new is not None else not continues_heading and not (
+                in_poem and cur is not None and cur.poem and not is_heading) and (
                 cur is None
                 or cur.poem != in_poem  # a poem starts or ends
                 or page_sparse
@@ -229,6 +316,9 @@ def build_paragraphs(
                 cur = Paragraph(heading=is_heading, sparse=page_sparse, poem=in_poem and not is_heading,
                                 id=ln.id or f"p{page.number:03d}-{number:02d}")
                 paras.append(cur)
+                stanza = is_verse
+            elif stanza:
+                cur.segments.append("\n")
                 if cur.poem and role == "m2":  # a couplet's first half lost
                     cur.segments.append("\t")
             elif cur.poem:

@@ -4,6 +4,14 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
+## Unreleased
+- **`convert --verse`: a book of verse set flush right comes out as verse.** A collection of poems printed one
+  half-line a line, flush right like prose (no indent, no centring), came out as run-together paragraphs. With the
+  option each line stays a line, a gap taller than a line or a new page starts a stanza, a short line set apart above
+  a poem becomes its title (a section), and the ornament under a title is dropped; a justified preface stays prose.
+  Off without the option (no rule can tell such verse from ragged typed prose). On *Asir* (1970) against Wikisource:
+  line breaks 290 → 1,384 found of about 1,390, stanzas 215 → 391, titles 8 → 42 of 44; letters wrong 1.11% → 0.96%.
+
 ## 0.24.0 (2026-12-18)
 Word gaps on scans can be decided with a word list where the reader is unsure: a new option, off without a list. Every
 book converted without one comes out as in 0.23.1.
