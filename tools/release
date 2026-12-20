@@ -202,6 +202,11 @@ regression)
   summary
   exit $rc
   ;;
+numbers)
+  # An ocr-bench.json in words, a table or annotations (CI shows a reused result with it)
+  [ $# -ge 2 ] && [ $# -le 3 ] || usage
+  numbers "$2" ${3:+"$3"}
+  ;;
 merge)
   # The full regression's parts (an ocr-bench.json a book, CI's jobs) as one output/ocr-bench.json, its verdict
   # theirs: passed only if every part passed
