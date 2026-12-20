@@ -17,6 +17,8 @@ class Line:
     checked: bool = False  # its text is a person's (a corrected line): the steps that repair what OCR
                            # misreads leave it alone (joined words, punctuation). Never saved with a page: a cached
                            # or saved page is the engine's reading
+    as_is: bool = False  # its spaces are the person's as given ("spacing": "as-is" in a correction): no half-spaces
+                         # made in it (halfspace.py). Never saved with a page, as `checked`
 
 
 @dataclass
@@ -42,7 +44,7 @@ class Page:
     def to_dict(self) -> dict:
         d = asdict(self)
         for ln in d["lines"] + d["notes"]:
-            del ln["checked"]
+            del ln["checked"], ln["as_is"]
         return d
 
     @classmethod

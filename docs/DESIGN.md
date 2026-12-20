@@ -709,7 +709,12 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   touch a found line's, nor another added line's, at all, and the line it touches is named: the person draws the box
   in the blank it fills, so any overlap means the line is there already, to be corrected, and the half-overlap that
   matches an entry to its line would let a found line be set twice. An entry without `add` still fails where there
-  is no line. They are applied after the page cache and before anything is made of the
+  is no line.
+  `"spacing": "as-is"` (2026-12-20; not with empty text) keeps the line's spaces as the person gave them
+  (`Line.as_is`): no half-spaces are made in it (§4.7). A corrected line already keeps its words unsplit; half-spaces
+  were still made in it, as in every line, and the endings rule joins every تر to the word before, so a reader's
+  "wet" (its own word, after a name) was joined to the name with no way back. One book's exception stays in that
+  book's corrections, not a rule of the engine's. They are applied after the page cache and before anything is made of the
   lines (layout, running heads, notes, paragraphs), so `work/pages` stays the engine's reading and a run with another
   file needs no OCR. A corrected line has no confidence (it is sure: no rule that drops junk read with little
   confidence takes it) and is checked text: `Line.checked`, which is what turns the

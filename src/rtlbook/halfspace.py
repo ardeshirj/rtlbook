@@ -52,6 +52,8 @@ def join_pages(pages: list[Page]) -> int:
     count = 0
     for p in pages:
         for ln in p.lines:
+            if ln.as_is:  # a correction's spaces, as the person gave them ("spacing": "as-is")
+                continue
             ln.text, n = join(ln.text)
             count += n
     return count

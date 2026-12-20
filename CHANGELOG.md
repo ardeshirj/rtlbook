@@ -5,6 +5,9 @@ publishes the engine's image and puts it on GitHub's Releases page. A version's 
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
 ## Unreleased
+- **A correction can keep its line's spacing as given (`"spacing": "as-is"`).** Half-spaces were made in corrected
+  lines too, so a word that only looks like an ending (تر, "wet", after a name) was joined to the word before, and no
+  correction could keep the space. With the key, the line's spaces stay as written; other lines are unchanged.
 - **`convert --verse`: a book of verse set flush right comes out as verse.** A collection of poems printed one
   half-line a line, flush right like prose (no indent, no centring), came out as run-together paragraphs. With the
   option each line stays a line, a gap taller than a line or a new page starts a stanza, a short line set apart above
