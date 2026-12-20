@@ -45,7 +45,11 @@ Where things are: `README.md` (the short version, how to release), `docs/USAGE.m
 - `DESIGN.md` holds only the built (or dropped) engine; plans go in `ROADMAP.md` and move to `DESIGN.md` when shipped.
   Both are public: no private service or library plans, no admin or visitor details; naming and linking FarsiEPUB
   (RTLBook is its product) is fine.
-- Simple, general rules over per-PDF special cases; every page is OCR'd (the PDF's text layer isn't used).
+- **General rules, not one book's.** The engine follows what print has in common (a standard typesetting
+  convention, or a layout seen in more than one book), never one PDF's habit: a single book's quirks (its sign-off
+  lines, an odd font, digits it misreads) are fixed for that book with `convert --corrections` on FarsiEPUB's side,
+  not with a new rule. A rule found on one book is tried on the others (the regression, the local books) before it's
+  kept, and asked about first when only one book needs it. Every page is OCR'd (the PDF's text layer isn't used).
 - **Versions:** each version goes in `CHANGELOG.md`; docs and experiments need none. The version is
   only the tag, written into the image when it's built (no bump, no version commit). To release: date the version's
   section, commit and push; once main's CI passed on that commit (the full regression is the green light), `make tag
