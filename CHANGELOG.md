@@ -19,8 +19,8 @@ Buried Alive, 15 in Stray Dog, 24 in Three Drops, 1 in Tomorrow), no other chang
   (`.،`): it closes a quotation whose « was lost. Its paragraph break was already decided on the » (the sentence
   ended); now the text says so too.
 - **The repository moved to github.com/farsiepub/rtlbook**, and the image with it: from this version on,
-  `ghcr.io/farsiepub/rtlbook:vX.Y.Z`. Earlier versions stay at `ghcr.io/ardeshirj/rtlbook`; the old repository
-  address redirects.
+  `ghcr.io/farsiepub/rtlbook:vX.Y.Z`. Earlier versions are there too, with the same digests
+  (`ghcr.io/ardeshirj/rtlbook` was retired on 2026-12-21); the old repository address redirects.
 - Not changed, measured: counting a page's letters instead of its words for title and contents pages (spacing can't
   move it) joined a list of works and split a story's opening on the regression's books, as many pages wrong as
   right; and the stricter dialogue rule of corrected lines for every line joined 56 of Blind Owl's 111 paragraphs.
