@@ -4,7 +4,7 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## 0.26.3
+## 0.26.3 (2026-12-21)
 A short line set against the end side of the page, after a text's end, is a paragraph of its own set there: a poem's
 place and date, a story's, a letter's closing.
 
