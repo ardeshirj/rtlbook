@@ -424,7 +424,7 @@ Section:   title, paragraphs[]  → one XHTML file in the EPUB
   nothing compares them) nor in تر و تازه / تر و خشک, which keeps 9 of those 16 apart (by its count). A noun before "wet" looks like
   any comparative (a rule can't tell "wet wood" from "harder wood"), so every -tar join still made is listed in
   `report.json` (`half_spaces_unsure`: page, the line's box, three words each side) and `convert` says how many, for a
-  person to skim once a book and keep apart with a correction's `"spacing": "as-is"` (§4.11); the plural, the other
+  person to skim once a book and keep apart with a correction of the line (§4.11); the plural, the other
   endings and the prefixes aren't listed. The regression's books: *Buried Alive* 2 fewer joins, both apart in its
   checked text; *Stray Dog* 3 (one "fresh and wet", two OCR splits of a longer word, wrong either way); *Three
   Drops* 2, both "fresh and wet"; nothing else changed. *Buried Alive*'s half-spaces where its checked text has a
@@ -731,17 +731,20 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   in the blank it fills, so any overlap means the line is there already, to be corrected, and the half-overlap that
   matches an entry to its line would let a found line be set twice. An entry without `add` still fails where there
   is no line.
-  `"spacing": "as-is"` (2026-12-20; not with empty text) keeps the line's spaces as the person gave them
-  (`Line.as_is`): no half-spaces are made in it (§4.7). A corrected line already keeps its words unsplit; half-spaces
-  were still made in it, as in every line, and the endings rule joins every تر to the word before, so a reader's
-  "wet" (its own word, after a name) was joined to the name with no way back. One book's exception stays in that
-  book's corrections, not a rule of the engine's. They are applied after the page cache and before anything is made of the
+  **A correction is final** (0.26.0, 2026-12-20): no half-spaces are made in a corrected line, as no words were
+  split in it already. Half-spaces were made in it like any line, and the endings rule joins تر to the word before,
+  so a reader's "wet" (its own word, after a name) was joined to the name with no way back; 0.25.1 added a key for
+  that (`"spacing": "as-is"`, `Line.as_is`), which made two rules and a key where one does: the person's text is
+  the text, spaces too. The key is refused now with what to do, so a file isn't read as meaning something it no
+  longer does. A correction typed from the engine's reading (plain spaces) would lose the half-spaces the rules make,
+  so each one skipped is listed in `report.json` (`half_spaces_skipped`). Corrections are applied after the page cache and before anything is made of the
   lines (layout, running heads, notes, paragraphs), so `work/pages` stays the engine's reading and a run with another
   file needs no OCR. A corrected line has no confidence (it is sure: no rule that drops junk read with little
   confidence takes it) and is checked text: `Line.checked`, which is what turns the
-  joined-word split and the OCR punctuation fixes off, line by line, so
+  joined-word split, the half-spaces and the OCR punctuation fixes off, line by line, so
   the uncorrected lines beside it are repaired as ever; within a paragraph a checked line's « » and parentheses are
-  counted and never changed. The steps every line gets still run (letters, half-spaces, marks closed up, digits).
+  counted and never changed. The steps every line gets still run (letters' forms, marks closed up, the joins between
+  lines such as a می- broken at the line's end, digits).
   `report.json` has the file's SHA-256, the entries applied, those whose line read differently
   from `was`, the lines dropped, the headings made and the lines added (`corrections`). The regression, the snapshot tests and the readers' comparison never take
   a corrections file: baselines and release records are the engine's own output, and a test holds it.

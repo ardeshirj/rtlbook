@@ -130,7 +130,7 @@ def convert(
     scan_reader: Annotated[str, typer.Option(help="With --reader auto, the line reader for a scan's lines: parisaocr (fewer letters wrong) or tesseract (five times faster)")] = "parisaocr",
     finder: Annotated[str, typer.Option(help="What finds the lines a line reader reads: tesseract (its layout analysis); not used when Tesseract reads whole pages")] = "tesseract",
     split_joined: Annotated[bool, typer.Option(help="Split words run together after a letter that never joins the next (Farsi scans; the image's word lists)")] = True,
-    corrections: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="A person's corrections of lines the engine read: a JSON list of {page, bbox, text, was}, the PDF's page and the line's box as in the work folder's pages/NNNN.json; each replaces its line's text (empty text drops the line; heading: true makes it a heading that starts a section; add: true puts a line where none was found; spacing: 'as-is' keeps its spaces, no half-spaces made) and the line is then taken as checked, like a set's; an entry matching no line stops the run")] = None,
+    corrections: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="A person's corrections of lines the engine read: a JSON list of {page, bbox, text, was}, the PDF's page and the line's box as in the work folder's pages/NNNN.json; each replaces its line's text (empty text drops the line; heading: true makes it a heading that starts a section; add: true puts a line where none was found); a corrected line is final (no words split, no half-spaces made, no misreads fixed); an entry matching no line stops the run")] = None,
     verse: Annotated[bool, typer.Option(help="A book of verse set flush right, one half-line a line: each narrow line kept as a line, a stanza at each gap taller than a line or at a page's end, a short line set apart above a poem its title (a section); wider lines (a preface) stay prose")] = False,
     words: Annotated[Optional[Path], typer.Option(exists=True, dir_okay=False, help="A word list (COUNT<TAB>WORD or COUNT<TAB>WORD WORD a line): where ParisaOCR is unsure of a gap after a letter that never joins the next, the list decides between one word and two; none given, nothing changes (the engine ships none)")] = None,
     half_spaces: Annotated[bool, typer.Option(help="Make the space before an ending (the plural -ha, -tar) or after a prefix (mi-, bi-) a half-space, as Farsi is spelled today")] = True,
@@ -218,7 +218,10 @@ def convert(
     if unsure := stats.get("half_spaces_unsure"):
         console.print(f"[yellow]{len(unsure)} half-space{'s' * (len(unsure) > 1)} before -tar/-tari/-tarin made, "
                       f"each perhaps the word tar (\"wet\"): listed in report.json (half_spaces_unsure); keep one "
-                      f"apart with a correction's \"spacing\": \"as-is\"[/]")
+                      f"apart with a correction of its line[/]")
+    if skipped := stats.get("half_spaces_skipped"):
+        console.print(f"[yellow]{len(skipped)} half-space{'s' * (len(skipped) > 1)} not made in corrected lines, "
+                      f"which keep their spaces as given: listed in report.json (half_spaces_skipped)[/]")
     if warning := confidence_message(stats["mean_confidence"]):
         console.print(f"[yellow]{warning}[/]")
     console.print(("[green]epubcheck: valid[/]" if ok else "[red]epubcheck: FAILED[/]") + f" (see {work / 'epubcheck.txt'})")

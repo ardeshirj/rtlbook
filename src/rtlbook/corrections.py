@@ -3,10 +3,10 @@
 engine's reading that was corrected (optional), "heading": true for a line that is a chapter's or a story's title
 (optional)}. Each entry replaces the text of the one line whose box it matches
 (MATCH); empty text leaves the line out. A corrected line is checked text (model.Line.checked) and has no
-confidence: it is sure. A heading entry makes its line a heading (model.Line.heading; its text may be the engine's
-own, `text` the same as `was`): a paragraph of its own that starts a section, never taken for a running head.
-"spacing": "as-is" keeps the line's spaces as given (model.Line.as_is): no half-spaces are made in it, so a word
-that only looks like an ending (تر, "wet", after a name) keeps its space.
+confidence: it is sure. Its text is final: no words are split in it and no half-spaces made (its spaces are the
+person's), only what joins lines into paragraphs (text.build_paragraphs) and the book's digits touch it. A heading
+entry makes its line a heading (model.Line.heading; its text may be the engine's own, `text` the same as `was`): a
+paragraph of its own that starts a section, never taken for a running head.
 
 "add": true puts a line where the engine found none (a title on a page its layout found nothing on; a heading the
 print doesn't have): a new checked line at the entry's box, taking its place on the page by reading order like any
@@ -28,8 +28,9 @@ from pathlib import Path
 from rtlbook.model import Line, Page
 
 MATCH = 0.5  # an entry is a line's when their boxes overlap this much (intersection over union; lines.carry_over's)
-KEYS = {"page", "bbox", "text", "was", "heading", "add", "spacing"}
-SPACING = ("as-is",)  # "spacing": "as-is" keeps the line's spaces as given: no half-spaces made in it
+KEYS = {"page", "bbox", "text", "was", "heading", "add"}
+GONE = {"spacing": "\"spacing\" was removed in 0.26.0: every corrected line keeps its spaces as given now; "
+                   "leave the key out"}  # a key a file may still carry, refused with what to do
 
 
 class CorrectionError(ValueError):
@@ -47,19 +48,20 @@ def load(path: Path) -> tuple[list[dict], str]:
         raise CorrectionError(f"{path}: a JSON list of {{page, bbox, text, was}} entries")
     number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
     for n, e in enumerate(entries, 1):
+        for key in set(e) & set(GONE) if isinstance(e, dict) else ():
+            raise CorrectionError(f"{path}: entry {n}: {GONE[key]}: {json.dumps(e, ensure_ascii=False)[:200]}")
         ok = (isinstance(e, dict) and set(e) <= KEYS and isinstance(e.get("page"), int)
               and not isinstance(e.get("page"), bool) and isinstance(e.get("text"), str)
               and isinstance(e.get("bbox"), list) and len(e["bbox"]) == 4 and all(map(number, e["bbox"]))
               and isinstance(e.get("was", ""), str) and isinstance(e.get("heading", False), bool)
-              and isinstance(e.get("add", False), bool) and e.get("spacing", "as-is") in SPACING)
+              and isinstance(e.get("add", False), bool))
         if not ok:
             raise CorrectionError(f"{path}: entry {n} isn't {{page: number, bbox: [x0, y0, x1, y1], text: string, "
-                                  f"was: string (optional), heading, add: true or false (optional), spacing: 'as-is' (optional)}}: "
+                                  f"was: string (optional), heading, add: true or false (optional)}}: "
                                   f"{json.dumps(e, ensure_ascii=False)[:200]}")
         for wrong, why in ((e.get("heading") and not e["text"].strip(), "is a heading without text (empty text drops a line)"),
                            (e.get("add") and not e["text"].strip(), "adds a line without text"),
-                           (e.get("add") and "was" in e, "adds a line and has a `was` (there was no reading)"),
-                           ("spacing" in e and not e["text"].strip(), "keeps the spacing of a line it drops")):
+                           (e.get("add") and "was" in e, "adds a line and has a `was` (there was no reading)")):
             if wrong:
                 raise CorrectionError(f"{path}: entry {n} {why}: {json.dumps(e, ensure_ascii=False)[:200]}")
     return entries, hashlib.sha256(data).hexdigest()
@@ -118,7 +120,7 @@ def apply(pages: list[Page], entries: list[dict]) -> dict[str, int]:
     for page, ln, e in matched:
         differ += "was" in e and ln.text.strip() != e["was"].strip()
         if e["text"].strip():
-            ln.text, ln.conf, ln.checked, ln.as_is = e["text"].strip(), None, True, "spacing" in e
+            ln.text, ln.conf, ln.checked = e["text"].strip(), None, True
             if e.get("heading"):
                 ln.heading = True
                 headings += 1
@@ -127,7 +129,7 @@ def apply(pages: list[Page], entries: list[dict]) -> dict[str, int]:
             dropped += 1
     for page, e in added:  # its place among the page's lines is made later, from the boxes (book.lay_out)
         page.lines.append(Line(e["text"].strip(), tuple(round(v) for v in e["bbox"]), None, bool(e.get("heading")),
-                               checked=True, as_is="spacing" in e))
+                               checked=True))
         headings += bool(e.get("heading"))
     return {"applied": len(matched) + len(added), "differ_from_was": differ, "dropped": dropped, "headings": headings,
             "added": len(added)}

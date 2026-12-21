@@ -7,8 +7,12 @@ left alone: which of them take a half-space is word knowledge, and spellings dif
 
 تر is also a word of its own ("wet"), so the comparative endings are never joined to a short word (و را با از به در
 که ...: nothing compares them) nor in "تر و تازه" / "تر و خشک"; every other join of them, which a noun before "wet"
-still gets, is listed for a person to skim (`unsure`, report.json's half_spaces_unsure) and kept apart in that line by
-a correction's "spacing": "as-is".
+still gets, is listed for a person to skim (`unsure`, report.json's half_spaces_unsure) and kept apart with a
+correction of its line.
+
+A corrected line (Line.checked) is final: no half-spaces are made in it. Where the rules would have made one, it is
+listed (`skipped`, report.json's half_spaces_skipped), so a correction typed from the engine's reading, which has
+plain spaces, doesn't lose its half-spaces unseen.
 """
 
 from __future__ import annotations
@@ -44,10 +48,10 @@ def _wet(word: str, after: str, rest: list[str]) -> bool:
     return word in SHORT or (after == "تر" and len(rest) >= 2 and bare(rest[0]) == "و" and bare(rest[1]) in WET_WITH)
 
 
-def join(text: str, unsure: list[str] | None = None) -> tuple[str, int]:
+def join(text: str, unsure: list[str] | None = None, every: list[str] | None = None) -> tuple[str, int]:
     """The text with those spaces made half-spaces, and how many. A comparative ending joined is put in `unsure`
-    (when given) with CONTEXT words each side: it may be "wet"."""
-    out, n, joins = [], 0, []
+    (when given) with CONTEXT words each side: it may be "wet"; `every` (when given) gets each join so."""
+    out, n, joins, joined = [], 0, [], []
     toks = text.split(" ")
     for i, tok in enumerate(toks):
         if out:
@@ -59,12 +63,16 @@ def join(text: str, unsure: list[str] | None = None) -> tuple[str, int]:
                 if _belongs(word_n, after_n) and not (comparative and _wet(word_n, after_n, toks[i + 1:])):
                     out[-1] += ZWNJ + tok
                     n += 1
+                    joined.append(len(out) - 1)
                     if comparative:
                         joins.append(len(out) - 1)
                     continue
         out.append(tok)
+    around = lambda k: " ".join(out[max(0, k - CONTEXT):k + CONTEXT + 1])
     if unsure is not None:
-        unsure += [" ".join(out[max(0, k - CONTEXT):k + CONTEXT + 1]) for k in joins]
+        unsure += [around(k) for k in joins]
+    if every is not None:
+        every += [around(k) for k in joined]
     return " ".join(out), n
 
 
@@ -73,13 +81,18 @@ def _belongs_otherwise(word: str, after: str) -> bool:
     return word in PREFIXES
 
 
-def join_pages(pages: list[Page], unsure: list[dict] | None = None) -> int:
+def join_pages(pages: list[Page], unsure: list[dict] | None = None, skipped: list[dict] | None = None) -> int:
     """Half-spaces put in the pages' lines: how many. Each comparative ending joined goes in `unsure` (when given):
-    the page, the line's box, the words around it."""
+    the page, the line's box, the words around it. A corrected line (Line.checked) is left as it is; each half-space
+    it would have had goes in `skipped` (when given) so."""
     count = 0
     for p in pages:
         for ln in p.lines:
-            if ln.as_is:  # a correction's spaces, as the person gave them ("spacing": "as-is")
+            if ln.checked:  # a correction is final: its spaces are the person's
+                if skipped is not None:
+                    would: list[str] = []
+                    join(ln.text, every=would)
+                    skipped += [{"page": p.number, "bbox": list(ln.bbox), "words": w} for w in would]
                 continue
             found: list[str] = []
             ln.text, n = join(ln.text, found)

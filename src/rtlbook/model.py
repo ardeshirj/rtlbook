@@ -14,11 +14,9 @@ class Line:
     heading: bool = False  # a chapter heading, said so by a correction ("heading": true); else found by layout
     id: str | None = None  # a set's line id until 0.22.0 (convert --lines, removed): always None now, kept so the
                            # saved and cached pages keep their shape (every line has "id": null)
-    checked: bool = False  # its text is a person's (a corrected line): the steps that repair what OCR
-                           # misreads leave it alone (joined words, punctuation). Never saved with a page: a cached
-                           # or saved page is the engine's reading
-    as_is: bool = False  # its spaces are the person's as given ("spacing": "as-is" in a correction): no half-spaces
-                         # made in it (halfspace.py). Never saved with a page, as `checked`
+    checked: bool = False  # its text is a person's (a corrected line), final: the steps that repair what OCR
+                           # misreads (joined words, punctuation) and the half-spaces leave it alone. Never saved
+                           # with a page: a cached or saved page is the engine's reading
 
 
 @dataclass
@@ -44,7 +42,7 @@ class Page:
     def to_dict(self) -> dict:
         d = asdict(self)
         for ln in d["lines"] + d["notes"]:
-            del ln["checked"], ln["as_is"]
+            del ln["checked"]
         return d
 
     @classmethod

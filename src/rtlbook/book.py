@@ -3,7 +3,8 @@ footnotes' test (bench.py) run the same ones.
 
 1. lay_out: slivers and specks out (layout.drop_slivers), lines in reading order, each page's footnote block out of
    its text (notes.find_notes);
-2. fix_words: words run together split (joined.py, scans only, never in a checked line), half-spaces (halfspace.py);
+2. fix_words: words run together split (joined.py, scans only), half-spaces (halfspace.py), neither in a checked
+   (corrected) line;
 3. build: note marks found in the text (notes.mark_refs, after the words are fixed: they need digits), paragraphs and
    headings (text.build_paragraphs), digits, sections.
 """
@@ -26,13 +27,13 @@ def lay_out(pages: list[Page], find_notes: bool = True) -> tuple[int, int | None
     return slivers, notes.find_notes(pages) if find_notes else None  # each page's footnote block, out of its text
 
 
-def fix_words(pages: list[Page], split_joined: bool, half_spaces: bool,
-              unsure: list[dict] | None = None) -> tuple[int | None, int | None]:
+def fix_words(pages: list[Page], split_joined: bool, half_spaces: bool, unsure: list[dict] | None = None,
+              skipped: list[dict] | None = None) -> tuple[int | None, int | None]:
     """Joined words split and half-spaces made, each when asked: (words split, half-spaces made), None when not asked
-    (or, for joined words, without the image's word lists). `unsure` gets the comparative endings joined
-    (halfspace.join_pages)."""
+    (or, for joined words, without the image's word lists). `unsure` gets the comparative endings joined, `skipped`
+    the half-spaces a corrected line would have had (halfspace.join_pages)."""
     split = joined.split_pages(pages) if split_joined else None
-    halves = halfspace.join_pages(pages, unsure) if half_spaces else None
+    halves = halfspace.join_pages(pages, unsure, skipped) if half_spaces else None
     return split, halves
 
 

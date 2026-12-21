@@ -123,8 +123,7 @@ def test_a_file_of_another_shape_is_refused_before_the_ocr(tmp_path):
                 [{"page": 1, "bbox": [1, 2, 3, 4], "text": "x", "add": 1}],
                 [{"page": 1, "bbox": [1, 2, 3, 4], "text": "", "add": True}],  # a line added needs text
                 [{"page": 1, "bbox": [1, 2, 3, 4], "text": "x", "was": "y", "add": True}],  # and had no reading
-                [{"page": 1, "bbox": [1, 2, 3, 4], "text": "x", "spacing": "keep"}],  # "as-is" only
-                [{"page": 1, "bbox": [1, 2, 3, 4], "text": "", "spacing": "as-is"}]):  # a line dropped has none
+                [{"page": 1, "bbox": [1, 2, 3, 4], "text": "x", "spacing": "as-is"}]):  # gone in 0.26.0
         with pytest.raises(conversion.ConvertError, match="--corrections"):
             conversion.run(conversion.Settings(scan, tmp_path / "b.epub", tmp_path / "w", corrections=_file(tmp_path, bad)))
     (tmp_path / "corrections.json").write_text("not json", "utf-8")
@@ -227,30 +226,33 @@ def test_a_line_is_added_where_none_was_found(tmp_path):
 
 
 def test_a_page_is_cached_and_saved_without_the_mark():
-    line = Line("خط", (0, 0, 10, 10), None, checked=True, as_is=True)
+    line = Line("خط", (0, 0, 10, 10), None, checked=True)
     saved = json.dumps(Page(1, "ocr", lines=[line], notes=[line]).to_dict())
-    assert "checked" not in saved and "as_is" not in saved
+    assert "checked" not in saved
 
 
-def test_a_correction_keeps_its_spacing_as_given():
-    """تر after a name is a word of its own ("wet"), not the comparative ending: half-spaces join it to the name in
-    a corrected line like any other, unless the entry keeps its spacing as given. The other lines still get theirs."""
+def test_the_spacing_key_is_refused_with_what_to_do(tmp_path):
+    path = _file(tmp_path, [{"page": 1, "bbox": [1, 2, 3, 4], "text": "x", "spacing": "as-is"}])
+    with pytest.raises(corrections.CorrectionError, match="removed in 0.26.0.*leave the key out"):
+        corrections.load(path)
+
+
+def test_a_corrected_line_keeps_its_spaces_and_the_half_spaces_skipped_are_listed():
+    """A correction is final: تر after a name is a word of its own ("wet"), and a corrected line keeps it apart, as
+    every space the person gave (a line found or added). Each half-space the rules would have made in it is listed;
+    the other lines still get theirs."""
     from rtlbook import halfspace
 
     wet = "چشمهای مینا تر بود و"
-    pages = lambda: [Page(1, "ocr", 2000, 3000, [Line(wet, (300, 600, 1700, 660), 95.0),
-                                                 Line("خانه ها بزرگ تر بود", (300, 680, 1700, 740), 95.0)])]
-    entry = {"page": 1, "bbox": [300, 600, 1700, 660], "text": wet}
-    for spacing, first in (({}, "چشمهای مینا\u200cتر بود و"), ({"spacing": "as-is"}, wet)):
-        got = pages()
-        corrections.apply(got, [{**entry, **spacing}])
-        assert halfspace.join_pages(got) == 2 + (not spacing)
-        assert [ln.text for ln in got[0].lines] == [first, "خانه\u200cها بزرگ\u200cتر بود"]
-    added = pages()[:1]
-    added[0].lines = added[0].lines[1:]
-    corrections.apply(added, [{**entry, "add": True, "spacing": "as-is"}])
-    halfspace.join_pages(added)
-    assert added[0].lines[-1].text == wet and added[0].lines[-1].as_is
+    pages = [Page(1, "ocr", 2000, 3000, [Line(wet, (300, 600, 1700, 660), 95.0),
+                                         Line("خانه ها بزرگ تر بود", (300, 680, 1700, 740), 95.0)])]
+    corrections.apply(pages, [{"page": 1, "bbox": [300, 600, 1700, 660], "text": wet},
+                              {"page": 1, "bbox": [300, 800, 1700, 860], "text": "می رود", "add": True}])
+    skipped: list[dict] = []
+    assert halfspace.join_pages(pages, skipped=skipped) == 2
+    assert [ln.text for ln in pages[0].lines] == [wet, "خانه\u200cها بزرگ\u200cتر بود", "می رود"]
+    assert skipped == [{"page": 1, "bbox": [300, 600, 1700, 660], "words": "چشمهای مینا\u200cتر بود و"},
+                       {"page": 1, "bbox": [300, 800, 1700, 860], "words": "می\u200cرود"}]
 
 
 def test_the_regression_and_bench_never_take_a_corrections_file(tmp_path, monkeypatch):

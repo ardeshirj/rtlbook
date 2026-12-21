@@ -4,6 +4,18 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
+## Unreleased
+A person's correction is final: its line's spaces are kept as given, with no half-spaces made in it, and the
+`"spacing"` key that asked for this line by line is gone. **A corrections file changes how it's read:** a corrected
+line copied from the engine's reading (plain spaces) no longer gets the half-spaces the rules make, so write them in;
+`report.json` lists each one skipped. A file with `"spacing"` is refused: leave the key out. A book converted without
+corrections comes out as in 0.25.1.
+
+- **A correction is final (no half-spaces made in it).** No words were split in a corrected line already; half-spaces
+  still were, unless the entry had `"spacing": "as-is"`. Now one rule: the person's text is the text, spaces too.
+  Where the rules would have made a half-space in a corrected line, `report.json` lists it (`half_spaces_skipped`:
+  the page, the line's box, the words around it) and `convert` says how many, so none is lost unseen.
+
 ## 0.25.1 (2026-12-20)
 A book of verse set flush right can be kept as verse, and a person's correction can keep its line's spacing as
 given: both are asked for (an option, a key in a corrections file). The word تر, "wet", is no longer joined to a short
