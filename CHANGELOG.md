@@ -18,6 +18,9 @@ place and date, a story's, a letter's closing.
   Buried Alive's 6 stories' places and dates, and in Three Drops a letter's closing, a quoted couplet with its poet
   (which had run on into the next paragraph) and a label on a front page, all set so in print; nothing in the others.
   Letters and words wrong as in 0.26.2.
+- **With `--verse`, a corrected line is never joined to a piece beside it.** Two pieces of one printed line, found
+  apart on a row, are joined; a corrected line was too, so a piece the OCR had read was appended to the person's text
+  (14 lines of Asir's corrections). Now, as with the drop rules since 0.26.1, a corrected line is left as given.
 
 ## 0.26.2 (2026-12-21)
 A corrections file can settle a line's paragraph break, and a closing » after a sentence's end is no longer turned
