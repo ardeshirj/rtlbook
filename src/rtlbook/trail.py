@@ -90,7 +90,7 @@ def write(path: Path, pages: list[Page], every: list[dict], mark, digits) -> Non
                 row["contents"] = True
             else:
                 text = para.segments[k]
-            row.update(text="".join(map(mark, text)), paragraph=para.id, **({"heading": True} if para.heading else {}))
+            row.update(text="".join(map(mark, text)), paragraph=para.id, **({"heading": True} if para.heading else {}), **({"end": True} if para.end else {}))
         elif "text" in t:
             row["text"] = "".join(map(mark, t["text"]))
         row.update({k: t[k] for k in ("note", "dropped") if k in t})

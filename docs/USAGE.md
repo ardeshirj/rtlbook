@@ -60,7 +60,9 @@ What `convert` does:
   (`half_spaces_unsure`: page, line box, words around it) to skim once a book and fix with a correction.
 - **Rebuilds paragraphs** (dialogue lines too) across page breaks, **finds chapters** even when OCR misreads the
   heading (`نصل دو از دهم` → `فصل دوازدهم`; a book without them gets ~20-page sections), links **footnotes**, lays
-  out **couplets**. `--verse` keeps a book of verse set flush right as verse: lines, stanzas, poem titles.
+  out **couplets**. `--verse` keeps a book of verse set flush right as verse: lines, stanzas, poem titles. A short
+  line set against the end side, after a text's end (a poem's place and date, a letter's signature or closing), is a
+  paragraph of its own set there (`class="end"`, `text-align: end`; `end_lines` in `report.json`).
 - **Builds a valid EPUB 3** (epubcheck): right-to-left, the Parastoo font, cover, page list, and in its metadata and
   `report.json` (`engine`) RTLBook's version and the readers used.
 
@@ -97,7 +99,7 @@ The work folder's `lines.json` has every line of the book, one a line of the fil
 | `read` | The engine's reading (`null` for a line a correction added) |
 | `corrected`, `split`, `half_spaces` | The text after that step, only where it changed it |
 | `text` | Its final text, its share of the paragraph (punctuation repaired, a broken `می-` joined, digits, a note's mark as `[^N]`) |
-| `paragraph`, `heading` | The paragraph's id in the EPUB (`p057-03`), and whether it is a heading |
+| `paragraph`, `heading`, `end` | The paragraph's id in the EPUB (`p057-03`), whether it is a heading, and whether it is a line set against the end side |
 | `note` | A footnote's line |
 | `dropped` | Why it was left out (a correction, a sliver, debris, a running head, `--drop-lines`, `--min-line-conf`); `text` is then `null` |
 

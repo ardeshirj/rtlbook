@@ -47,7 +47,7 @@ BASELINE = "baseline.json"
 LOCAL_BOOKS = Path("input/regress-books.json")  # the rest, a list (git-ignored)
 WORK = Path("output/regress")  # work folders, local baselines, every baseline's text, the report page
 NOTES = "===== notes ====="  # after the paragraphs, the book's notes, one to a paragraph, compared the same way
-COUNTS = ("pages", "paragraphs", "headings", "sections", "poems", "couplets", "notes", "notes_with_a_mark",
+COUNTS = ("pages", "paragraphs", "headings", "sections", "poems", "couplets", "end_lines", "notes", "notes_with_a_mark",
           "half_spaces_made", "joined_words_split", "slivers_dropped", "epubcheck_ok")
 
 

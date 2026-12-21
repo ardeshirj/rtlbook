@@ -590,3 +590,23 @@ def test_a_short_running_head_misread_by_one_letter_is_removed_only_beside_its_p
     text = " ".join(p.text for p in build_paragraphs(pages))
     assert "تجلی" not in text
     assert text.count("نجلی") == 2  # pages 7 and 8 keep theirs; page 5's head is gone
+
+
+def test_a_short_line_set_against_the_end_side_is_a_paragraph_of_its_own():
+    """A poem's place and date, a letter's signature: a short line at the left of a right-to-left page, alone on its
+    row, is a paragraph of its own, set at the end side (Paragraph.end), and the text after it starts a new one. A
+    paragraph's short last line starts at the right edge, so it is no such line; nor is a centred one."""
+    from rtlbook.model import Line, Page
+
+    full = lambda y: Line("این سطر کامل از متن است و تا لبهٔ چپ صفحه ادامه دارد و", (300, y, 1700, y + 50), 95.0)
+    lines = [full(100 + 80 * i) for i in range(10)]
+    lines.append(Line("و تمام شد.", (1200, 900, 1700, 950), 95.0))  # a paragraph's last line: at the right edge
+    lines.append(Line("تهران - مهر ۱۳۳۳", (310, 1000, 750, 1050), 95.0))  # set against the end side
+    lines += [full(1100 + 80 * i) for i in range(10)]
+    lines.append(Line("پایان", (900, 1950, 1100, 2000), 95.0))  # centred
+    paras = build_paragraphs([Page(1, "ocr", 2000, 3000, lines)])
+    ends = [p for p in paras if p.end]
+    assert [p.text for p in ends] == ["تهران - مهر ۱۳۳۳"]
+    after = paras[paras.index(ends[0]) + 1]
+    assert after.text.startswith("این سطر کامل") and not after.end  # the text after it: a new paragraph
+    assert not any(p.end for p in paras if "پایان" in p.text or "تمام شد" in p.text)

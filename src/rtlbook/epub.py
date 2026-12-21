@@ -40,6 +40,7 @@ body {{
 }}
 p {{ margin: 0 0 0.5em 0; text-indent: 0; }}
 p.verse {{ text-align: start; margin-inline-start: 2em; hyphens: none; }}
+p.end {{ text-align: end; hyphens: none; }}  /* a line set against the end side: a poem's place and date, a signature */
 /* couplets: one to a line, two columns as wide as the poem's longest half-line, each half filling its column as
    printed; on a narrow screen stacked, the halves together and a gap between couplets */
 div.poem {{ display: grid; grid-template-columns: fit-content(48%) fit-content(48%); column-gap: 3em;
@@ -146,7 +147,7 @@ def _para_html(p: Paragraph, notes: list[BookNote] = ()) -> str:
             out.append("<br/>" if seg == "\n" else _text_html(seg, notes))  # "\n": a verse line's end
     tag = "h2" if p.heading else "p"
     ident = f' id="{p.id}"' if p.id else ""  # what a link, a correction or a narration's timings point at
-    cls = ' class="verse"' if p.verse and not p.heading else ""
+    cls = "" if p.heading else ' class="verse"' if p.verse else ' class="end"' if p.end else ""
     return f"<{tag}{ident}{cls}>{''.join(out)}</{tag}>"
 
 

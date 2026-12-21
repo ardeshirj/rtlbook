@@ -45,6 +45,16 @@ def test_verse_keeps_its_lines(tmp_path):
     assert "p.verse" in css
 
 
+def test_a_line_set_against_the_end_side_is_set_there(tmp_path):
+    sections = [Section("فصل یک", [Paragraph(["باد آمد."], id="p012-07"),
+                                   Paragraph(["تهران - مهر ۱۳۳۳"], end=True, id="p012-08")])]
+    write_epub(tmp_path / "a.epub", BookMeta("کتاب", "نویسنده"), sections)
+    with zipfile.ZipFile(tmp_path / "a.epub") as z:
+        text = next(z.read(n).decode() for n in z.namelist() if "p012-08" in z.read(n).decode())
+        css = z.read("OEBPS/css/book.css").decode()
+    assert '<p id="p012-08" class="end">' in text and "p.end { text-align: end;" in css
+
+
 def test_a_poem_is_couplets(tmp_path):
     poem = Paragraph(["باد آمد", "\t", "باران زد", "\n", "شب شد", "\t", 13, "ما رفتیم", "\n", "\t", "گل رویید"],
                      poem=True, id="p012-03")

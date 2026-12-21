@@ -342,6 +342,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
         "poems": sum(p.poem for p in paras),
         "verse_book": s.verse,  # --verse
         "stanzas": sum(p.verse for p in paras),  # paragraphs of verse kept line by line
+        "end_lines": sum(p.end for p in paras),  # lines set against the end side (a place and date, a signature)
         "couplets": sum(len(p.couplets()) for p in paras if p.poem),
         "sections": len(sections),
         "epub": str(output),

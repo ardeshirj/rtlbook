@@ -19,7 +19,7 @@ from rtlbook.model import Line, Page, Paragraph, usual_line_height
 from rtlbook.punctuation import (CommaFix, close_marks, close_marks_across_lines, detect_comma_misreads,  # noqa: F401
                                  drop_repeated_quotes, fix_misread_commas, fix_mirrored_parens,
                                  fix_unopened_guillemets)
-from rtlbook.verse import _page_edges, _same_row, _set_apart, couplet_roles
+from rtlbook.verse import VERSE_INSET, _page_edges, _same_row, _set_apart, couplet_roles
 
 _LETTER_MAP = str.maketrans({
     "ي": "ی",  # Arabic yeh -> Persian yeh
@@ -146,6 +146,9 @@ VERSE_EDGE = 0.05  # ...ending within this share of it of the page's verse lines
 ORNAMENT_H = 0.6  # with --verse, a line lower than this share of the usual line, two letters at most: an ornament
 
 
+END_EDGE = 0.08  # a line starting within this share of its text column's width of the column's end side (the left, in
+END_REACH = 0.5  # a right-to-left book) and reaching no further than this share across it, alone on its row: a line set
+                 # against the end side, as a poem's place and date, a letter's signature or a preface's date are set
 PROSE_ALIGNED = 0.6  # with --verse, a page whose lines mostly start at one left edge (justified) and are wide is prose
 ROW_GAP = 0.015  # ...and two pieces of one printed line side by side, at most this share of the page apart, are joined
 
@@ -187,6 +190,30 @@ def _join_rows(page: Page) -> Page:
                 continue
         out.append(ln)
     return replace(page, lines=out) if len(out) < len(page.lines) else page
+
+
+def _at_end(ln: Line, page: Page, edges: tuple[float, float] | None, margins: tuple[float, float] | None) -> bool:
+    """A short line set against the end side of its text column (END_EDGE, END_REACH): the left, the book being
+    right to left. Measured from the column's right edge on its page (where every line starts: edges, else the book's
+    margins) across the book's usual column width (_margins): a page's left edge is ragged in verse, and moves with
+    few lines. A paragraph's lines start at the right edge, so a prose line never sits so; a couplet's left half
+    does, and is the caller's to leave out, as is a line sharing its row (a line read in two pieces). Not a line
+    starting outside the column (a speck or a picture's edge read as text), nor one of fewer than two letters."""
+    if not margins or not page.width:
+        return False
+    width = margins[1] * page.width
+    right = edges[1] if edges else (margins[0] + margins[1]) * page.width
+    return (width > 0 and (1 - END_EDGE) * width < right - ln.bbox[0] < (1 + END_EDGE) * width  # not outside it
+            and right - ln.bbox[2] > (1 - END_REACH) * width and len(LETTERS.findall(ln.text)) >= 2)
+
+
+def _inset(box, page: Page, edges: tuple[float, float] | None, margins: tuple[float, float] | None) -> bool:
+    """A line (its box) that starts short of the column's right edge, as _at_end measures it: a poem's last line
+    set in the middle, an indented one; not a prose line, which starts at the edge."""
+    if box is None or not margins or not page.width:
+        return False
+    right = edges[1] if edges else (margins[0] + margins[1]) * page.width
+    return right - box[2] > VERSE_INSET * margins[1] * page.width
 
 
 def _ornament(ln: Line, line_h: float) -> bool:
@@ -301,6 +328,11 @@ def build_paragraphs(
                 text if verse_title and not in_poem else None)
             is_heading = heading is not None
             is_verse = id(ln) in verse_ids and not in_poem and not is_heading
+            at_end = (not is_heading and not is_verse and role is None
+                      and not (prev_box and _same_row(prev_box, ln.bbox))
+                      and not (gap is not None and gap < -line_h / 2)  # beside the line before: a half-line
+                      and (after_break or stanza or cur.poem or cur.end or _inset(prev_box, page, edges, margins))
+                      and _at_end(ln, page, edges, margins))
             if heading:
                 text = heading
             continues_heading = (
@@ -320,6 +352,7 @@ def build_paragraphs(
                 or (first_on_page and prev_sparse)
                 or cur.heading
                 or is_heading
+                or at_end or cur.end  # a line set against the end side: a paragraph of its own
                 or (DIALOGUE.match(re.sub(f"^[{PRIVATE_USE}]+", "", text)) and (not checked or _ends_sentence(prev_text)))
                 or (not prev_full and _ends_sentence(prev_text))
                 or (pitch and prev_top is not None and ln.bbox[1] - prev_top > 2.2 * pitch)
@@ -327,7 +360,7 @@ def build_paragraphs(
             if ln.paragraph:  # a correction settled it: final (corrections.py)
                 starts_new = ln.paragraph == "start" or cur is None
             if starts_new:
-                cur = Paragraph(heading=is_heading, sparse=page_sparse, poem=in_poem and not is_heading,
+                cur = Paragraph(heading=is_heading, sparse=page_sparse, poem=in_poem and not is_heading, end=at_end,
                                 id=ln.id or f"p{page.number:03d}-{number:02d}")
                 paras.append(cur)
                 stanza = is_verse

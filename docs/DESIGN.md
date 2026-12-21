@@ -67,7 +67,7 @@ are compared in their own image, never shipped.
 ```
 Page:      number, width, height, settings (cache key), lines[], rules[], notes[] (footnote lines)
 Line:      text, bbox (pixels), confidence; heading, checked (a person's) and trail (lines.json), never cached
-Paragraph: segments (text, page starts), heading, verse, poem ("\t" between half-lines, "\n" between couplets)
+Paragraph: segments (text, page starts), heading, verse, end, poem ("\t" between half-lines, "\n" between couplets)
 Section:   title, paragraphs[] → one XHTML file
 ```
 
@@ -82,6 +82,9 @@ Section:   title, paragraphs[] → one XHTML file
 - Paragraphs from line position, sentence ends, dialogue dashes and gaps, across page breaks; a line ending in a
   broken می- joins the next with a half-space.
 - Verse keeps its lines; couplets set in two columns become poems; `--verse` reads a book set flush right as verse.
+- A short line set against the end side of its column (starting within 8% of it, reaching under half across, alone on
+  its row, with two letters or more), after a text's end (a sentence's, a stanza's, a poem's, a line set in from the
+  right): a paragraph of its own, set at the end side. A poem's place and date, a story's, a letter's closing.
 
 ### 4.8 Structure
 Headings: فصل with an ordinal, a short line in large type, a short numbered title. Books without headings are cut

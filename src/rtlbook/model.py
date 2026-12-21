@@ -70,6 +70,8 @@ class Paragraph:
     confs: list[float] = field(default_factory=list)  # OCR confidence of its lines
     sparse: bool = False  # from a title/credits/contents page
     verse: bool = False  # every line kept on its own (verse): the EPUB sets it apart
+    end: bool = False  # a short line set against the end side, apart (a poem's place and date, a signature):
+                       # a paragraph of its own, set at the end side (text.END_*)
     poem: bool = False  # couplets: "\n" between couplets, "\t" between a couplet's two half-lines
     id: str = ""  # its first line's page and place on it (p057-03): the EPUB's id for it
     from_contents: bool = False  # a heading whose text was taken from the contents page (text.apply_contents)
