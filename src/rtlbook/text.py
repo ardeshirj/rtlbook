@@ -279,13 +279,14 @@ def build_paragraphs(
         for number, ln in enumerate(page.lines, 1):
             checked = ln.checked or not ocr_fixes
             text = close_marks(fix_misread_commas(normalize_text(ln.text), CommaFix() if checked else comma_fix))
-            if is_debris(ln, text) or (drop and drop.search(text)) or (ln.conf is not None and ln.conf < min_conf):
-                _trail(ln, dropped="debris" if is_debris(ln, text) else "--drop-lines" if drop and drop.search(text)
+            debris = is_debris(ln, text) and not ln.checked  # a corrected line is text, letters or not (a numeral)
+            if debris or (drop and drop.search(text)) or (ln.conf is not None and ln.conf < min_conf):
+                _trail(ln, dropped="debris" if debris else "--drop-lines" if drop and drop.search(text)
                        else "--min-line-conf")
                 continue
             gap = ln.bbox[1] - prev_bottom if prev_bottom is not None else None
             verse_title = bool(verse_ids) and _verse_title(ln, page, verse_ids, verse_edge, gap, line_h)
-            if verse and _ornament(ln, line_h):
+            if verse and _ornament(ln, line_h) and not ln.checked:
                 _trail(ln, dropped="an ornament (--verse)")
                 continue
             if is_furniture(ln, page, outer, headers, heads, line_h) and not (  # verse or a title, misread in the margin

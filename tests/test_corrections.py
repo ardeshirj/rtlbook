@@ -286,3 +286,20 @@ def test_the_regression_and_bench_never_take_a_corrections_file(tmp_path, monkey
     assert all("convert" in cmd and not any("corrections" in str(a) for a in cmd) for cmd in seen)
     for module in (rg, bench):
         assert "corrections" not in Path(module.__file__).read_text("utf-8")
+
+
+def test_a_corrected_line_is_never_dropped_as_furniture_or_debris():
+    """A line a correction gives text to is text: never taken for a running head or page number, nor dropped as
+    debris (a numeral alone); only empty text drops it, or the user's own --drop-lines."""
+    import re
+
+    head, body = "سرگذشت یک شهر", "روز بعد همه به باغ رفتند و تا عصر آنجا ماندند."
+    pages = [Page(n, "ocr", 2000, 3000, [Line(head, (700, 150, 1300, 210), 95.0)]
+                  + [Line(body, (300, 600 + 80 * i, 1700, 660 + 80 * i), 95.0) for i in range(8)]) for n in range(1, 7)]
+    pages[2].lines.append(Line("۲", (980, 1400, 1020, 1460), 95.0))  # a chapter's numeral alone
+    text = lambda: "\n".join(p.text for p in build_paragraphs(pages))
+    assert head not in text() and "۲" not in text()  # a running head on every page; a line with no letters
+    corrections.apply(pages, [{"page": 3, "bbox": [700, 150, 1300, 210], "text": head},
+                              {"page": 3, "bbox": [980, 1400, 1020, 1460], "text": "۲"}])
+    assert text().count(head) == 1 and "۲" in text()  # kept, on page 3 only
+    assert head not in "\n".join(p.text for p in build_paragraphs(pages, re.compile("سرگذشت")))  # --drop-lines still

@@ -156,8 +156,9 @@ def section_heads(pages: list[Page], line_h: float) -> set[str]:
 def is_furniture(ln: Line, page: Page, outer: list[Line], headers: set[str], heads: set[str], line_h: float) -> bool:
     """A line to leave out of the text: in the top or bottom zone, a running header (running_headers) or read as junk;
     or there or at the page's very top or bottom (`outer`, _outermost), a section's running head (section_heads), unless
-    in big type (a chapter's title, the same words as its head). A heading (said so by a correction) never is."""
-    if ln.heading:
+    in big type (a chapter's title, the same words as its head). A corrected line (Line.checked: a person gave its
+    text, so it is text) never is, nor a heading said so by a correction."""
+    if ln.heading or ln.checked:
         return False
     key = _margin_key(ln.text)
     margin = _in_margin(ln, page)
