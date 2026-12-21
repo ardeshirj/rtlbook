@@ -4,6 +4,27 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
+## 0.26.2
+A corrections file can settle a line's paragraph break, and a closing » after a sentence's end is no longer turned
+into a comma. Books converted without corrections change only there: in the regression's books, 43 such » kept (3 in
+Buried Alive, 15 in Stray Dog, 24 in Three Drops, 1 in Tomorrow), no other change, letters and words wrong as in 0.26.1.
+
+- **`"paragraph": "start"` or `"continue"` in a corrections file.** The line starts a paragraph, or continues the one
+  before, whatever its text says; final like the rest of a correction. Until now a wrong break couldn't be fixed, and
+  a correction could move one: a paragraph break follows the text (how the line before ends, a dialogue dash), so a
+  correction that changed a mark changed it. Refused on an entry that leaves its line out, and `"continue"` on a
+  heading. `report.json` counts them (`corrections.paragraph_breaks`).
+- **A » right after `.` `!` `؟` `…` stays a closing quotation mark.** A » with no « before it in its paragraph is taken
+  for a misread comma (Tesseract reads "،" so in some fonts), but after a sentence's end a comma is never right
+  (`.،`): it closes a quotation whose « was lost. Its paragraph break was already decided on the » (the sentence
+  ended); now the text says so too.
+- **The repository moved to github.com/farsiepub/rtlbook**, and the image with it: from this version on,
+  `ghcr.io/farsiepub/rtlbook:vX.Y.Z`. Earlier versions stay at `ghcr.io/ardeshirj/rtlbook`; the old repository
+  address redirects.
+- Not changed, measured: counting a page's letters instead of its words for title and contents pages (spacing can't
+  move it) joined a list of works and split a story's opening on the regression's books, as many pages wrong as
+  right; and the stricter dialogue rule of corrected lines for every line joined 56 of Blind Owl's 111 paragraphs.
+
 ## 0.26.1 (2026-12-20)
 A fix for corrections files: a corrected line is always kept in the book. Books converted without corrections come
 out as in 0.26.0.
