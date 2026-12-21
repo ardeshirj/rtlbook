@@ -51,6 +51,9 @@ Where things are: `README.md` (the short version, how to release), `docs/USAGE.m
   lines, an odd font, digits it misreads) are fixed for that book with `convert --corrections` on FarsiEPUB's side,
   not with a new rule. A rule found on one book is tried on the others (the regression, the local books) before it's
   kept, and asked about first when only one book needs it. Every page is OCR'd (the PDF's text layer isn't used).
+  The same holds for what FarsiEPUB asks for: a feature goes in only when any user of the engine would use it (an
+  option, an output, a documented behaviour), judged on RTLBook's own terms; what only FarsiEPUB's way of working
+  needs stays on its side.
 - **Versions:** each version goes in `CHANGELOG.md`; docs and experiments need none. The version is
   only the tag, written into the image when it's built (no bump, no version commit). To release: date the version's
   section, commit and push; once main's CI passed on that commit (the full regression is the green light), `make tag
