@@ -4,10 +4,11 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## Unreleased
+## 0.26.0 (2026-12-20)
 Each line's way into the book is written to `work/lines.json`, and a person's correction is final: its line's spaces
-are kept as given, with no half-spaces made in it, and the `"spacing"` key that asked for this line by line is gone. **A corrections file changes how it's read:** a corrected
-line copied from the engine's reading (plain spaces) no longer gets the half-spaces the rules make, so write them in;
+are kept as given, with no half-spaces made in it, and the `"spacing"` key that asked for this line by line is gone.
+**A corrections file changes how it's read:** a corrected line copied from the engine's reading (plain spaces) no
+longer gets the half-spaces the rules make, so write them in (or copy the line's text from `lines.json`);
 `report.json` lists each one skipped. A file with `"spacing"` is refused: leave the key out. A book converted without
 corrections comes out as in 0.25.1.
 
