@@ -103,7 +103,7 @@ def books(only: list[str] | None = None) -> list[Book]:
     return [b for b in found if not only or b.name in only]
 
 
-AGENT = {"User-Agent": "rtlbook-regress (https://github.com/ardeshirj/rtlbook)"}
+AGENT = {"User-Agent": "rtlbook-regress (https://github.com/farsiepub/rtlbook)"}
 
 
 def _get(url: str, timeout: int = 300) -> bytes:

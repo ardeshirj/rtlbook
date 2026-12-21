@@ -53,7 +53,7 @@ readers compared on the same books (`bench/readers/`). Reading them:
   no scan to fetch); the others show that nothing changed, not how right
   they are. More checked texts are on the [roadmap](../docs/ROADMAP.md).
 
-CI is one pipeline ([Actions → CI](https://github.com/ardeshirj/rtlbook/actions/workflows/ci.yml) draws it): build,
+CI is one pipeline ([Actions → CI](https://github.com/farsiepub/rtlbook/actions/workflows/ci.yml) draws it): build,
 then the tests beside the full regression (a job a book, then merged; a book already passed on the same code, docs
 aside, isn't read again), and on a pushed version tag the release, each stage only if the ones before it passed. On a tag, a failed check publishes nothing: fix it and release the next version.
 

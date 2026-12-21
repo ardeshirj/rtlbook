@@ -25,7 +25,9 @@ class BookMeta:
     engine: dict[str, str] | None = None  # how the book was made (report.json's "engine"), kept in the package
 
 
-ENGINE_VOCAB = "https://github.com/ardeshirj/rtlbook#"  # the rtlbook: prefix of the engine's metadata
+ENGINE_VOCAB = "https://github.com/ardeshirj/rtlbook#"  # the rtlbook: prefix of the engine's metadata; a name, not
+# a link: it keeps the owner the repository had when books first carried it (moved to farsiepub 2026-12-20), so every book
+# reads the same.
 
 CSS = """\
 @namespace epub "http://www.idpf.org/2007/ops";

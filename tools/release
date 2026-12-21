@@ -161,8 +161,8 @@ check)
   valid "$v"
   dated "$v" || { echo "CHANGELOG.md has no dated section for $v." >&2; exit 1; }
   [ ! -e "bench/releases/v$v.json" ] || { echo "bench/releases/v$v.json exists already." >&2; exit 1; }
-  ! docker buildx imagetools inspect "ghcr.io/ardeshirj/rtlbook:v$v" >/dev/null 2>&1 ||
-    { echo "ghcr.io/ardeshirj/rtlbook:v$v exists already: a version's image is never replaced." >&2; exit 1; }
+  ! docker buildx imagetools inspect "ghcr.io/farsiepub/rtlbook:v$v" >/dev/null 2>&1 ||
+    { echo "ghcr.io/farsiepub/rtlbook:v$v exists already: a version's image is never replaced." >&2; exit 1; }
   echo "v$v can be released."
   ;;
 keep)

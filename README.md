@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ardeshirj/rtlbook/actions/workflows/ci.yml"><img src="https://github.com/ardeshirj/rtlbook/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/ardeshirj/rtlbook/releases/latest"><img src="https://img.shields.io/github/v/release/ardeshirj/rtlbook" alt="Release"></a>
+  <a href="https://github.com/farsiepub/rtlbook/actions/workflows/ci.yml"><img src="https://github.com/farsiepub/rtlbook/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/farsiepub/rtlbook/releases/latest"><img src="https://img.shields.io/github/v/release/farsiepub/rtlbook" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
 </p>
 
@@ -42,7 +42,7 @@ No Farsi PDF at hand? Save any Farsi document as a PDF from a word processor: th
 
 ```bash
 # Get the code; every command below runs from this folder
-git clone https://github.com/ardeshirj/rtlbook.git
+git clone https://github.com/farsiepub/rtlbook.git
 cd rtlbook
 
 # Build the Docker image (make build; `make` lists the other commands)
@@ -82,20 +82,20 @@ and `eval`: [docs/USAGE.md](docs/USAGE.md).
 ## The published image
 
 Since 0.13.0, each release `vX.Y.Z` is also a ready-built image (Linux, amd64; arm64 too after 0.22.0), so you can
-pull it instead of building: `ghcr.io/ardeshirj/rtlbook:vX.Y.Z`, the `core` image above. A version's image never
+pull it instead of building: `ghcr.io/farsiepub/rtlbook:vX.Y.Z`, the `core` image above. A version's image never
 changes; its digest, for pinning, is in the release's notes on GitHub, or ask the registry for it. One platform's
 alone is `vX.Y.Z-amd64` or `vX.Y.Z-arm64`.
 
 ```bash
-docker pull ghcr.io/ardeshirj/rtlbook:vX.Y.Z
-docker buildx imagetools inspect ghcr.io/ardeshirj/rtlbook:vX.Y.Z   # its digest (sha256:…)
+docker pull ghcr.io/farsiepub/rtlbook:vX.Y.Z
+docker buildx imagetools inspect ghcr.io/farsiepub/rtlbook:vX.Y.Z   # its digest (sha256:…)
 
 # Convert book.pdf in this folder → output/book.epub
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work ghcr.io/ardeshirj/rtlbook:vX.Y.Z \
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work ghcr.io/farsiepub/rtlbook:vX.Y.Z \
   convert book.pdf --title "…" --author "…"
 
 # Or with ./rtlbook in a clone checked out at that tag
-RTLBOOK_IMAGE=ghcr.io/ardeshirj/rtlbook:vX.Y.Z ./rtlbook convert input/book.pdf
+RTLBOOK_IMAGE=ghcr.io/farsiepub/rtlbook:vX.Y.Z ./rtlbook convert input/book.pdf
 ```
 
 What the image carries, each with its license: [docs/USAGE.md](docs/USAGE.md#the-published-image).
@@ -163,7 +163,7 @@ git push origin v0.6.0                 # CI releases it if every check passes
 
 `make tag` checks it's on main, the same as GitHub's and passed by CI there, then tags it; it pushes nothing and makes
 no version commit. The pushed tag runs CI again on the tagged commit (the full regression reused from main's run on it),
-and only if every check passes publishes the image `ghcr.io/ardeshirj/rtlbook:v0.6.0` and the GitHub Release, then keeps
+and only if every check passes publishes the image `ghcr.io/farsiepub/rtlbook:v0.6.0` and the GitHub Release, then keeps
 the regression's numbers on main as `bench/releases/v0.6.0.json`. If a check fails nothing is published: fix the cause
 and release the next version (`make github-release V=0.6.0` if only the Release's step failed).
 
