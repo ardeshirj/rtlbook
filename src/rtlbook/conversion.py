@@ -135,12 +135,17 @@ def write_pages_txt(work: Path, page_results) -> None:
                 f.write("----- notes -----\n" + "\n".join(ln.text for ln in p.notes) + "\n")
 
 
-def write_text(work: Path, paras, book_notes) -> None:
-    """The text as plain paragraphs, a note's mark as [^N] (evaluate.read_text leaves it out), and the notes: what
-    `rtlbook eval` scores and `rtlbook regress` compares."""
+def note_mark(book_notes):
+    """A character of the text as written out: a note's mark as [^N] (evaluate.read_text leaves it out)."""
     from rtlbook import notes
 
-    mark = lambda c: f"[^{book_notes[ord(c) - notes.NOTEREF].number}]" if notes.is_ref(c) else c
+    return lambda c: f"[^{book_notes[ord(c) - notes.NOTEREF].number}]" if notes.is_ref(c) else c
+
+
+def write_text(work: Path, paras, book_notes) -> None:
+    """The text as plain paragraphs, a note's mark as [^N], and the notes: what `rtlbook eval` scores and
+    `rtlbook regress` compares."""
+    mark = note_mark(book_notes)
     with open(work / "paragraphs.txt", "w", encoding="utf-8") as f:
         for p in paras:
             f.write(("## " if p.heading else "") + "".join(map(mark, p.text)) + "\n\n")
@@ -163,10 +168,10 @@ def stage_seconds(timed: list[dict], after_ocr: float, pages: int) -> dict:
     return out
 
 def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
-    """Convert s.pdf into s.output, its work files (pages, text, notes, epubcheck's report, report.json) in s.work:
+    """Convert s.pdf into s.output, its work files (pages, text, notes, lines.json, epubcheck's report, report.json) in s.work:
     returns the report (report.json's content). ConvertError when the input is refused (before the OCR, or saved pages
     read with other settings)."""
-    from rtlbook import backmatter, book, corrections, epub, frontmatter
+    from rtlbook import backmatter, book, corrections, epub, frontmatter, text, trail
     from rtlbook.pipeline import (OcrSettings, claim_cache, cpus, describe, extract_pages, reader_for, saved_pages,
                                   saved_source, words_key)
     from rtlbook.validate import epubcheck
@@ -230,16 +235,19 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
     on_event("ocr_done")
     timings["extract"] = time.perf_counter() - t0
     after_ocr = time.perf_counter()
+    every = trail.start(page_results)  # each line's way through convert, for lines.json
     corrected = None
     if fixes:  # after the page cache (work/pages stays the engine's reading), before anything is made of the lines
         try:
             corrected = {"sha256": fixes[1], **corrections.apply(page_results, fixes[0])}
         except corrections.CorrectionError as e:
             raise ConvertError(f"--corrections {s.corrections}: {e}")
+        trail.corrected(page_results, every)
         on_event("message", text=f"Corrections from {s.corrections.name}: {corrected['applied']} applied "
                  f"({corrected['dropped']} dropping its line, {corrected['headings']} making it a heading, {corrected['added']} adding a line, "
                  f"{corrected['differ_from_was']} on a line read differently from its 'was')", style=None)
     slivers, note_pages = book.lay_out(page_results)
+    trail.left_out(page_results, every, "a sliver or speck (layout)")
     write_pages_txt(work, page_results)
 
     t0 = time.perf_counter()
@@ -264,6 +272,8 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
                        digit_style=digit_style, chunk_pages=s.chunk_pages, verse=s.verse)
     paras, sections, book_notes = built.paragraphs, built.sections, built.notes
     write_text(work, paras, book_notes)
+    trail.write(work / "lines.json", page_results, every, note_mark(book_notes),
+                text.persian_digits if digit_style == "fa" else str)
 
     cover_img = None
     if s.cover:

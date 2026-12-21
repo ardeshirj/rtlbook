@@ -737,7 +737,8 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   that (`"spacing": "as-is"`, `Line.as_is`), which made two rules and a key where one does: the person's text is
   the text, spaces too. The key is refused now with what to do, so a file isn't read as meaning something it no
   longer does. A correction typed from the engine's reading (plain spaces) would lose the half-spaces the rules make,
-  so each one skipped is listed in `report.json` (`half_spaces_skipped`). Corrections are applied after the page cache and before anything is made of the
+  so each one skipped is listed in `report.json` (`half_spaces_skipped`), and `work/lines.json` (below) gives each
+  line's final text, half-spaces in, to copy from. Corrections are applied after the page cache and before anything is made of the
   lines (layout, running heads, notes, paragraphs), so `work/pages` stays the engine's reading and a run with another
   file needs no OCR. A corrected line has no confidence (it is sure: no rule that drops junk read with little
   confidence takes it) and is checked text: `Line.checked`, which is what turns the
@@ -745,6 +746,15 @@ without printed pages has no page-list nav (an empty one fails epubcheck).
   the uncorrected lines beside it are repaired as ever; within a paragraph a checked line's « » and parentheses are
   counted and never changed. The steps every line gets still run (letters' forms, marks closed up, the joins between
   lines such as a می- broken at the line's end, digits).
+  **Each line's way into the book** (0.26.0, 2026-12-20, `trail.py`): `work/lines.json` lists every line read or
+  added, by page and reading order, with its box, the engine's reading, the text each step that changes words made
+  (a correction, the split, the half-spaces: only where it changed), and its final text, read from its paragraph
+  once the book is built (so the paragraph-wide repairs, a broken می- joined to the next line and the digits are in
+  it), with the paragraph's id (the EPUB's) or why it was left out. Each line carries a record (`Line.trail`, never
+  saved with a page) that the steps pass on when they replace a line; build_paragraphs notes the paragraph and the
+  place in its segments the line went to. A corrections file's mistakes are found from the EPUB this way, and a
+  correction copied from `text` keeps the half-spaces the rules made. Why not the paragraphs alone: they hide which
+  step changed a word, and a correction is made by the line, not the paragraph.
   `report.json` has the file's SHA-256, the entries applied, those whose line read differently
   from `was`, the lines dropped, the headings made and the lines added (`corrections`). The regression, the snapshot tests and the readers' comparison never take
   a corrections file: baselines and release records are the engine's own output, and a test holds it.

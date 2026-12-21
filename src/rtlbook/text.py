@@ -180,6 +180,7 @@ def _join_rows(page: Page) -> Page:
                 box = (min(prev.bbox[0], ln.bbox[0]), min(prev.bbox[1], ln.bbox[1]),
                        max(prev.bbox[2], ln.bbox[2]), max(prev.bbox[3], ln.bbox[3]))
                 confs = [c for c in (prev.conf, ln.conf) if c is not None]
+                _trail(ln, dropped="joined to the line beside it (--verse)")
                 out[-1] = replace(prev, text=f"{right.text} {left.text}", bbox=box,
                                   conf=min(confs) if confs else None, heading=prev.heading or ln.heading,
                                   checked=prev.checked and ln.checked)
@@ -204,6 +205,12 @@ def _verse_title(ln: Line, page: Page, verse: set[int], edge: float | None, gap:
     after = [n for n in page.lines[page.lines.index(ln) + 1:]
              if not _ornament(n, line_h) and len(LETTERS.findall(n.text)) >= 3]
     return bool(after) and id(after[0]) in verse and after[0].bbox[1] - ln.bbox[3] > line_h
+
+
+def _trail(ln: Line, **marks) -> None:
+    """Put what became of a line in its record, when it has one (work/lines.json, trail.py)."""
+    if ln.trail is not None:
+        ln.trail.update(marks)
 
 
 def build_paragraphs(
@@ -273,13 +280,17 @@ def build_paragraphs(
             checked = ln.checked or not ocr_fixes
             text = close_marks(fix_misread_commas(normalize_text(ln.text), CommaFix() if checked else comma_fix))
             if is_debris(ln, text) or (drop and drop.search(text)) or (ln.conf is not None and ln.conf < min_conf):
+                _trail(ln, dropped="debris" if is_debris(ln, text) else "--drop-lines" if drop and drop.search(text)
+                       else "--min-line-conf")
                 continue
             gap = ln.bbox[1] - prev_bottom if prev_bottom is not None else None
             verse_title = bool(verse_ids) and _verse_title(ln, page, verse_ids, verse_edge, gap, line_h)
             if verse and _ornament(ln, line_h):
+                _trail(ln, dropped="an ornament (--verse)")
                 continue
             if is_furniture(ln, page, outer, headers, heads, line_h) and not (  # verse or a title, misread in the margin
                     (verse_title or id(ln) in verse_ids) and _margin_key(ln.text) not in headers | heads):
+                _trail(ln, dropped="a running head or page number")
                 continue
             role = roles.get(id(ln))
             in_poem = role in ("m1", "m2")
@@ -336,6 +347,7 @@ def build_paragraphs(
             cur.segments.extend(pending_pages)
             pending_pages = []
             cur.segments.append(text)
+            _trail(ln, at=(cur, len(cur.segments) - 1))  # its paragraph and segment: their final text (trail.write)
             if checked:
                 trusted.setdefault(id(cur), set()).add(len(cur.segments) - 1)
             if ln.conf is not None:
@@ -408,5 +420,6 @@ def apply_contents(paras: list[Paragraph], fix_ratio: float = 0.6, promote_ratio
             ratio, entry, conf = best(p.text)
             if ratio >= fix_ratio and conf > (p.conf or 0):
                 p.segments = [s for s in p.segments if isinstance(s, int)] + [entry]
+                p.from_contents = True
         elif len(p.text.split()) <= 10 and best(p.text)[0] >= promote_ratio:
             p.heading = True

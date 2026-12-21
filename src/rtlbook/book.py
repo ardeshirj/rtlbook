@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from rtlbook import halfspace, joined, layout, notes, text
+from rtlbook import halfspace, joined, layout, notes, text, trail
 from rtlbook.model import Page, Paragraph, Section
 from rtlbook.pipeline import split_sections
 
@@ -33,7 +33,9 @@ def fix_words(pages: list[Page], split_joined: bool, half_spaces: bool, unsure: 
     (or, for joined words, without the image's word lists). `unsure` gets the comparative endings joined, `skipped`
     the half-spaces a corrected line would have had (halfspace.join_pages)."""
     split = joined.split_pages(pages) if split_joined else None
+    trail.step(pages, "split")
     halves = halfspace.join_pages(pages, unsure, skipped) if half_spaces else None
+    trail.step(pages, "half_spaces")
     return split, halves
 
 

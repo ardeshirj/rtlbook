@@ -17,6 +17,7 @@ class Line:
     checked: bool = False  # its text is a person's (a corrected line), final: the steps that repair what OCR
                            # misreads (joined words, punctuation) and the half-spaces leave it alone. Never saved
                            # with a page: a cached or saved page is the engine's reading
+    trail: dict | None = None  # its way through convert, for work/lines.json (trail.py); never saved with a page
 
 
 @dataclass
@@ -42,7 +43,7 @@ class Page:
     def to_dict(self) -> dict:
         d = asdict(self)
         for ln in d["lines"] + d["notes"]:
-            del ln["checked"]
+            del ln["checked"], ln["trail"]
         return d
 
     @classmethod
@@ -69,6 +70,7 @@ class Paragraph:
     verse: bool = False  # every line kept on its own (verse): the EPUB sets it apart
     poem: bool = False  # couplets: "\n" between couplets, "\t" between a couplet's two half-lines
     id: str = ""  # its first line's page and place on it (p057-03): the EPUB's id for it
+    from_contents: bool = False  # a heading whose text was taken from the contents page (text.apply_contents)
 
     @property
     def conf(self) -> float | None:

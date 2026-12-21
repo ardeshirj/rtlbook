@@ -208,6 +208,13 @@ holding up (DESIGN.md §3).
   next: the print sets some word gaps solid and leaves word-wide gaps inside words, so no reader sees them. Only word
   knowledge can put them back: `convert --words FILE` (DESIGN.md §4.7, "Word gaps decided with a word list").
 
+### The regression by line (open, 2026-12-20)
+- **Now:** `make regress` compares each book's paragraphs with its last output and counts the paragraphs changed;
+  `work/lines.json` (0.26.0) has each line's text at each step that changes words (the split, the half-spaces) and
+  its final text.
+- **Next:** compare `lines.json` instead, and report the lines that changed and at which step, so a change to one
+  rule shows as that rule's lines, not as paragraphs to read through.
+
 ### Verse layout (phase 3)
 - Couplets set in two columns are laid out as couplets since 0.15.0 (DESIGN.md §4.7, §4.9), tried on Saadi's Bustan.
   Still to do, the clearest first:
