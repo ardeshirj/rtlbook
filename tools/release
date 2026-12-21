@@ -135,10 +135,16 @@ tag)
     exit 1
   fi
   dated "$v" || { echo "CHANGELOG.md has no dated section for $v: add \"## $v ($(date +%Y-%m-%d))\", commit and push it, then tag." >&2; exit 1; }
-  # Only a commit CI has passed on main is tagged (as in ShamsaInk): pushed first, its run green, then tagged
-  head=$(git rev-parse HEAD)
-  runs=$(gh run list --workflow ci.yml --branch main --commit "$head" --json status,conclusion \
-    --jq '.[] | "\(.status) \(.conclusion)"' 2>/dev/null) || { echo "Could not ask GitHub for CI's runs (gh)." >&2; exit 1; }
+  # Only a commit CI has passed on main is tagged (as in ShamsaInk): pushed first, its run green, then tagged. A push
+  # of docs only runs no CI (ci.yml), so the run that counts is on the last commit that changed code, or on a later
+  # one pushed with it (GitHub runs on a push's last commit): the newest of them with a run
+  code=$(git log -1 --format=%H HEAD -- . ':(exclude)docs' ':(exclude)*.md')
+  runs=""
+  for c in $(git rev-list "$code^..HEAD"); do
+    runs=$(gh run list --workflow ci.yml --branch main --commit "$c" --json status,conclusion \
+      --jq '.[] | "\(.status) \(.conclusion)"' 2>/dev/null) || { echo "Could not ask GitHub for CI's runs (gh)." >&2; exit 1; }
+    [ -n "$runs" ] && break
+  done
   case "$runs" in
   *"completed success"*) ;;
   "") echo "CI has not run on $(git rev-parse --short HEAD) yet: wait for it, then tag." >&2; exit 1 ;;

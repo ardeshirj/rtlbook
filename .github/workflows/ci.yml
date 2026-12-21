@@ -11,8 +11,9 @@
 #               merged into one ocr-bench.json: both in .github/workflows/regression.yml, one box on the run's page.
 #               A book that already passed on the same code (build's `code`: every file but docs/ and the .md files,
 #               bench/releases/ included) is not read again: its result is kept in GitHub's cache, which a branch, and
-#               a tag, finds from main. So a docs-only push, and a tag on a commit main has passed, wait only for the
-#               build and the tests.
+#               a tag, finds from main. So a tag on a commit main has passed waits only for the build and the tests.
+#               A push of docs only (docs/, the .md files) runs nothing: CI is the code's, and the tag's run checks
+#               it all again (paths filters don't apply to tags).
 #   publish     on a pushed vX.Y.Z tag (make tag V=x.y.z, then git push origin vX.Y.Z), after test and
 #               regression passed on it: the image for each platform, as vX.Y.Z-amd64 and vX.Y.Z-arm64. amd64's is
 #               build's image.tar itself, the image tested; arm64's is built then, natively on GitHub's arm64 runner
@@ -28,6 +29,7 @@ on:
   push:
     branches: ["**"]
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+    paths-ignore: ["docs/**", "**.md"]  # a docs-only push: no run (tags run always)
   pull_request:
 
 permissions:

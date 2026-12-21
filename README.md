@@ -136,8 +136,8 @@ exported story, 0.5%.
 - **On every push:** the tests, and six public-domain books rebuilt from their saved OCR, where any changed
   paragraph fails.
 - **On every push and every release:** the full regression reads four scans from their PDFs, each in its own job,
-  and compares the result with the last release; more errors stop a release. Code it already passed on (a docs-only
-  push, a tag on a commit main passed) isn't read again.
+  and compares the result with the last release; more errors stop a release. Code it already passed on (a tag on a
+  commit main passed) isn't read again; a push of docs only runs no CI.
 - **Kept:** each release's numbers in `bench/releases/`, and the Farsi readers compared on the same book in
   `bench/readers/`.
 

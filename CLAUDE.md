@@ -29,7 +29,7 @@ when to raise which number), `make` (targets: build, test, core, …).
   saved pages in `bench/regress/<book>/`: after an OCR change, `make regress-pages` too, in the same commit. The
   full regression (the books with public scans, from their PDFs, a job each) runs in CI on every push, more letters
   or words wrong failing it (a slowdown only reported, as GitHub's processors vary); code it already passed on (a
-  docs-only push, a release's tag) reuses that result (below).
+  release's tag) reuses that result (below); a push of docs only (docs/, .md files) runs no CI.
 - **A regression book** is one folder, `bench/regress/<book>/` (`bench/regress/README.md` says what is kept where): nothing of
   a book goes anywhere else in git.
 - **Saved pages** (`bench/regress/<book>/pages/`) and a book's checked text (`reference.txt` there) are book text in
@@ -59,7 +59,8 @@ when to raise which number), `make` (targets: build, test, core, …).
   needs stays on its side.
 - **Versions:** each version goes in `CHANGELOG.md`; docs and experiments need none. The version is
   only the tag, written into the image when it's built (no bump, no version commit). To release: date the version's
-  section, commit and push; once main's CI passed on that commit (the full regression is the green light), `make tag
+  section, commit and push; once main's CI passed on its code (the full regression is the green light; the dated section is docs, so the run
+  is its last code commit's), `make tag
   V=x.y.z`, then `git push origin vX.Y.Z`. The tag's CI checks again (the full regression reused from main's on that
   commit) and publishes only if every check passes (the image, the Release, then `bench/releases/vX.Y.Z.json`
   committed to main); a failed tag stays unreleased, so fix it and release the next version. The full regression is
