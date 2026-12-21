@@ -60,3 +60,50 @@ def test_a_page_is_cached_without_its_lines_trail():
     line = Line("خط", (0, 0, 10, 10), None)
     trail.start([Page(1, "ocr", lines=[line])])
     assert line.trail and "trail" not in json.dumps(Page(1, "ocr", lines=[line]).to_dict())
+
+
+# Lines each of the engine's drop rules leaves out of the text, on page 3 of _book(): (box, text, confidence)
+LEFT_OUT = {
+    "a running head": ((700, 150, 1300, 210), "سرگذشت یک شهر", 95.0),
+    "a margin line read badly": ((300, 2700, 1700, 2760), "پایان داستان کوتاه", 20.0),
+    "a page number": ((980, 2850, 1020, 2910), "۱۲", 95.0),
+    "debris": ((900, 1500, 1100, 1560), "...", 95.0),
+    "a sliver": ((1000, 742, 1040, 756), "ن", 10.0),
+    "an ornament (--verse)": ((990, 1420, 1010, 1440), "ب", 95.0),
+}
+
+
+def _book(tmp_path, fixes=()):
+    """Six pages of a book, in convert's steps (book.py's, with the trail and the corrections), page 3 holding a line
+    for each drop rule; with --verse, so the ornament rule runs too: lines.json's rows."""
+    from rtlbook import book, corrections
+
+    body = "روز بعد همه به باغ رفتند و تا عصر آنجا ماندند."
+    pages = [Page(n, "ocr", 2000, 3000, [Line(LEFT_OUT["a running head"][1], LEFT_OUT["a running head"][0], 95.0)]
+                  + [Line(body, (300, 600 + 80 * i, 1700, 660 + 80 * i), 95.0) for i in range(8)]) for n in range(1, 7)]
+    pages[2].lines += [Line(t, box, c) for k, (box, t, c) in LEFT_OUT.items() if k != "a running head"]
+    every = trail.start(pages)
+    corrections.apply(pages, [{"page": 3, "bbox": list(box), "text": t} for box, t, _ in fixes])
+    trail.corrected(pages, every)
+    book.lay_out(pages)
+    trail.left_out(pages, every, "a sliver or speck (layout)")
+    book.fix_words(pages, split_joined=False, half_spaces=True)
+    book.build(pages, verse=True)
+    trail.write(tmp_path / "lines.json", pages, every, lambda c: c, str)
+    return json.loads((tmp_path / "lines.json").read_text("utf-8"))
+
+
+def test_a_corrected_line_is_never_left_out_by_a_drop_rule(tmp_path):
+    """Every rule that leaves a line out (running heads, junk in the margin, page numbers, debris, slivers, --verse's
+    ornaments) leaves a corrected line alone: a person gave its text, so it is text. Checked on the outcome (lines.json),
+    not rule by rule, so a drop rule added later that forgets corrected lines fails here too. Each line is first shown
+    to be left out uncorrected, so every rule is reached."""
+    on_page_3 = lambda rows: {tuple(r["bbox"]): r for r in rows if r["page"] == 3}
+    rows = _book(tmp_path)
+    for why, (box, _, _) in LEFT_OUT.items():
+        assert on_page_3(rows)[box].get("dropped"), f"{why}: not left out uncorrected, so the test misses its rule"
+    rows = _book(tmp_path, LEFT_OUT.values())
+    kept = on_page_3(rows)
+    for why, (box, text, _) in LEFT_OUT.items():
+        assert "dropped" not in kept[box] and kept[box]["text"], f"{why}: a corrected line left out ({kept[box]})"
+    assert not [r for r in rows if "corrected" in r and r.get("dropped")]
