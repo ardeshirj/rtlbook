@@ -4,7 +4,7 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## 0.26.2
+## 0.26.2 (2026-12-21)
 A corrections file can settle a line's paragraph break, and a closing » after a sentence's end is no longer turned
 into a comma. Books converted without corrections change only there: in the regression's books, 43 such » kept (3 in
 Buried Alive, 15 in Stray Dog, 24 in Three Drops, 1 in Tomorrow), no other change, letters and words wrong as in 0.26.1.
