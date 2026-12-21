@@ -95,7 +95,7 @@ def pipeline():
     steps = [("person", "Corrections", ["optional: a person's", "lines, by their boxes"]),
              ("engine", "Layout", ["reading order,", "footnotes set apart"]),
              ("engine", "Words", ["joined words split,", "half-spaces made"]),
-             ("engine", "Paragraphs", ["headings, notes,", "punctuation, digits"]),
+             ("engine", "Paragraphs", ["headings, verse,", "end lines, notes,", "punctuation, digits"]),
              ("engine", "EPUB 3", ["TOC, page list,", "checked by epubcheck"])]
     for i, s in enumerate(steps):
         b += box(col(i), y2, *s)
