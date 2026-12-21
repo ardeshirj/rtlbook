@@ -69,3 +69,15 @@ def test_a_line_found_in_two_pieces_is_joined_right_first():
     lines[1:2] = [left, right]
     paras = build_paragraphs([Page(1, "ocr", width=W, height=H, lines=lines)], verse=True)
     assert paras[0].text.split("\n")[1] == "باران زد به روی کوه"
+
+
+def test_a_corrected_line_is_not_joined_to_a_piece_beside_it():
+    """A corrected line is final: a piece found beside it on its row isn't joined into it, nor it into the piece
+    (the person's text already has, or leaves out, what the piece read)."""
+    lines = stanza(300, POEM)
+    x0, y0, x1, y1 = lines[1].bbox
+    left = Line("کوه", (x0, y0, x0 + 150, y1), 95.0)
+    right = Line("باران زد به روی کوه", (x0 + 160, y0, x1, y1), None, checked=True)
+    lines[1:2] = [left, right]
+    text = "\n".join(p.text for p in build_paragraphs([Page(1, "ocr", width=W, height=H, lines=lines)], verse=True))
+    assert "باران زد به روی کوه" in text and "باران زد به روی کوه کوه" not in text

@@ -173,11 +173,12 @@ def _verse_lines(page: Page) -> tuple[set[int], float | None]:
 
 def _join_rows(page: Page) -> Page:
     """With --verse: pieces of one printed line found apart, side by side on its row with (almost) no gap between them,
-    joined into one line, the right-hand piece first; a couplet's two halves, a gutter apart, are left alone."""
+    joined into one line, the right-hand piece first; a couplet's two halves, a gutter apart, are left alone. A
+    corrected line (Line.checked) is final: nothing is joined into it, nor it into another."""
     out: list[Line] = []
     for ln in page.lines:
         prev = out[-1] if out else None
-        if prev and page.width and _same_row(prev.bbox, ln.bbox):
+        if prev and page.width and not (prev.checked or ln.checked) and _same_row(prev.bbox, ln.bbox):
             right, left = (prev, ln) if prev.bbox[2] >= ln.bbox[2] else (ln, prev)
             if left.bbox[2] >= right.bbox[0] - ROW_GAP * page.width:
                 box = (min(prev.bbox[0], ln.bbox[0]), min(prev.bbox[1], ln.bbox[1]),
@@ -185,8 +186,7 @@ def _join_rows(page: Page) -> Page:
                 confs = [c for c in (prev.conf, ln.conf) if c is not None]
                 _trail(ln, dropped="joined to the line beside it (--verse)")
                 out[-1] = replace(prev, text=f"{right.text} {left.text}", bbox=box,
-                                  conf=min(confs) if confs else None, heading=prev.heading or ln.heading,
-                                  checked=prev.checked and ln.checked)
+                                  conf=min(confs) if confs else None, heading=prev.heading or ln.heading)
                 continue
         out.append(ln)
     return replace(page, lines=out) if len(out) < len(page.lines) else page
