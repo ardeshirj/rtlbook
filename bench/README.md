@@ -71,7 +71,7 @@ figures as the release record of 0.21.0. Fewer is better in all four.
 - **Seconds a page** come from one machine, two pages at a time: they compare the readers with each other, not with
   other machines or with the releases' figures.
 - Bina's weights are non-commercial (CC BY-NC 4.0): it is measured, never shipped. Readers measured before and not
-  used, with their figures: docs/DESIGN.md §4.5.
+  used, with their figures: docs/HISTORY.md §4.5.
 
 ![Letters wrong, Farsi](readers/charts/fa-letters-wrong.svg)
 
@@ -84,7 +84,7 @@ figures as the release record of 0.21.0. Fewer is better in all four.
 **Why the default is not the shortest letters bar.** Ketab OCR gets a few letters fewer wrong, but it joins words
 (more words and word gaps wrong), it reads footnote numbers and marks poorly (Golestan's five marked pages: 18 of 29
 notes and 11 of 30 marks, where ParisaOCR finds 28 and 25), and it is behind on 1932 type (0.80% letters wrong on the
-scorecard's lines, ParisaOCR 0.60%; DESIGN.md §4.5). It is about four times faster.
+scorecard's lines, ParisaOCR 0.60%; HISTORY.md §4.5). It is about four times faster.
 
 Until 0.22.0 this folder also held the scorecard: readers on 109 checked lines of a 1932 printing
-(`results.jsonl`, `charts/`), retired when this comparison replaced it (docs/DESIGN.md §4.10). Git keeps them.
+(`results.jsonl`, `charts/`), retired when this comparison replaced it (docs/HISTORY.md §4.10). Git keeps them.

@@ -1,7 +1,7 @@
 # Common commands. `make` alone lists them. Everything runs in Docker (nothing to install).
 
 .DEFAULT_GOAL := help
-.PHONY: help build core core-amd64 test regress regress-pages readers bench bench-page tag github-release
+.PHONY: help build core core-amd64 test regress regress-pages readers bench bench-page diagrams tag github-release
 
 # The version the image prints: git describe's (the last tag, the commits since it), as CI's builds other than a tag
 VERSION := $(shell git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null | sed 's/^v//')
@@ -45,6 +45,9 @@ compare-readers: ## Scan readers on the regression's books with a checked text, 
 
 bench-page: ## The releases' numbers (bench/releases/) as graphs, a line per book, then the readers on the same books (bench/readers/): output/releases.html
 	docker run --rm -v "$$PWD":/app -w /app --user "$$(id -u):$$(id -g)" --entrypoint rtlbook rtlbook:dev releases
+
+diagrams: ## Draw docs/diagrams/pipeline.svg again from diagrams.py (DESIGN.md §3); edit the script, never the SVG
+	docker run --rm -v "$(CURDIR)/docs/diagrams:/d" --user "$$(id -u):$$(id -g)" python:3.12-slim python -I /d/diagrams.py /d
 
 tag: ## Tag a release: make tag V=0.6.0 NOTE="…" (its dated CHANGELOG section pushed, CI passed), then git push origin v0.6.0
 	tools/release tag "$(V)" "$(NOTE)"

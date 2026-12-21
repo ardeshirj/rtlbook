@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 604" role="img"
+     aria-label="How RTLBook makes a book: each page is inspected, rendered, its lines found and read, and cached; then a person&#x27;s corrections, layout, words, paragraphs and the EPUB, with lines.json, paragraphs.txt and report.json in the work folder; corrected lines skip the word steps.">
+  <!-- How RTLBook makes a book (DESIGN.md §3). Drawn by diagrams.py (make diagrams), FarsiEPUB's style; only a viewBox, so it fits the window. -->
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8f887d"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#a5741a"/></marker>
+    <marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0b7a75"/></marker>
+  </defs>
+  <rect x="0" y="0" width="1180" height="604" fill="#ffffff"/>
+  <text x="24" y="34" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="20" font-weight="600" fill="#1f1d1a">How RTLBook makes a book</text>
+  <text x="24" y="56" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="13" font-weight="400" fill="#6b665e">What convert does, in its order. Grey: the engine; dashed: a slot, where parts can be swapped; amber: a person&#x27;s; teal: files in the work folder.</text>
+  <text x="40" y="96" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#6b665e" letter-spacing="1">EACH PAGE · IN PARALLEL · CACHED</text>
+  <rect x="40" y="110" width="150" height="84" rx="10" fill="#ffffff" stroke="#8f887d" stroke-width="1.6"/>
+  <text x="115.0" y="140.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">PDF</text>
+  <text x="115.0" y="159.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">a scan, or exported</text>
+  <text x="115.0" y="175.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">from a word processor</text>
+  <rect x="230" y="110" width="150" height="84" rx="10" fill="#f1efea" stroke="#8f887d" stroke-width="1.6"/>
+  <text x="305.0" y="140.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">Inspect</text>
+  <text x="305.0" y="159.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">scan or exported,</text>
+  <text x="305.0" y="175.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">the script checked</text>
+  <rect x="420" y="110" width="150" height="84" rx="10" fill="#f1efea" stroke="#8f887d" stroke-width="1.6"/>
+  <text x="495.0" y="140.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">Render</text>
+  <text x="495.0" y="159.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">300 DPI, a scan</text>
+  <text x="495.0" y="175.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">cleaned up</text>
+  <rect x="610" y="110" width="150" height="84" rx="10" fill="#f1efea" stroke="#8f887d" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="685.0" y="140.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">Find lines</text>
+  <text x="685.0" y="159.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">the finder slot:</text>
+  <text x="685.0" y="175.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">each line&#x27;s box</text>
+  <rect x="800" y="110" width="150" height="84" rx="10" fill="#f1efea" stroke="#8f887d" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="875.0" y="140.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">Read lines</text>
+  <text x="875.0" y="159.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">the reader slot:</text>
+  <text x="875.0" y="175.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">ParisaOCR, Tesseract</text>
+  <rect x="990" y="110" width="150" height="84" rx="10" fill="#e3f2f0" stroke="#0b7a75" stroke-width="1.6"/>
+  <text x="1065.0" y="140.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">pages/</text>
+  <text x="1065.0" y="159.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">each line: box, text,</text>
+  <text x="1065.0" y="175.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">confidence (cache)</text>
+  <path d="M190 152.0 H228" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M380 152.0 H418" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M570 152.0 H608" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M760 152.0 H798" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M950 152.0 H988" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="40" y="252" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#6b665e" letter-spacing="1">THE BOOK</text>
+  <rect x="40" y="300" width="150" height="84" rx="10" fill="#fdf3dc" stroke="#a5741a" stroke-width="1.6"/>
+  <text x="115.0" y="330.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">Corrections</text>
+  <text x="115.0" y="349.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">optional: a person&#x27;s</text>
+  <text x="115.0" y="365.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">lines, by their boxes</text>
+  <rect x="230" y="300" width="150" height="84" rx="10" fill="#f1efea" stroke="#8f887d" stroke-width="1.6"/>
+  <text x="305.0" y="330.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">Layout</text>
+  <text x="305.0" y="349.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">reading order,</text>
+  <text x="305.0" y="365.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">footnotes set apart</text>
+  <rect x="420" y="300" width="150" height="84" rx="10" fill="#f1efea" stroke="#8f887d" stroke-width="1.6"/>
+  <text x="495.0" y="330.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">Words</text>
+  <text x="495.0" y="349.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">joined words split,</text>
+  <text x="495.0" y="365.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">half-spaces made</text>
+  <rect x="610" y="300" width="150" height="84" rx="10" fill="#f1efea" stroke="#8f887d" stroke-width="1.6"/>
+  <text x="685.0" y="330.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">Paragraphs</text>
+  <text x="685.0" y="349.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">headings, notes,</text>
+  <text x="685.0" y="365.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">punctuation, digits</text>
+  <rect x="800" y="300" width="150" height="84" rx="10" fill="#f1efea" stroke="#8f887d" stroke-width="1.6"/>
+  <text x="875.0" y="330.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">EPUB 3</text>
+  <text x="875.0" y="349.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">TOC, page list,</text>
+  <text x="875.0" y="365.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">checked by epubcheck</text>
+  <path d="M190 342.0 H228" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M380 342.0 H418" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M570 342.0 H608" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M760 342.0 H798" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M1065.0 194 V218 H160 V298" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M305.0 300 V278 H685.0 V298" fill="none" stroke="#a5741a" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#o)"/>
+  <text x="495.0" y="270" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="12" font-weight="600" fill="#a5741a">corrected lines: final, no split or half-spaces</text>
+  <rect x="420" y="450" width="150" height="84" rx="10" fill="#e3f2f0" stroke="#0b7a75" stroke-width="1.6"/>
+  <text x="495.0" y="480.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">lines.json</text>
+  <text x="495.0" y="499.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">each line, step</text>
+  <text x="495.0" y="515.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">by step, to its text</text>
+  <rect x="610" y="450" width="150" height="84" rx="10" fill="#e3f2f0" stroke="#0b7a75" stroke-width="1.6"/>
+  <text x="685.0" y="480.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">paragraphs.txt</text>
+  <text x="685.0" y="499.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">the text, for</text>
+  <text x="685.0" y="515.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">eval and regress</text>
+  <rect x="800" y="450" width="150" height="84" rx="10" fill="#e3f2f0" stroke="#0b7a75" stroke-width="1.6"/>
+  <text x="875.0" y="488.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">book.epub</text>
+  <text x="875.0" y="507.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">the book</text>
+  <rect x="990" y="450" width="150" height="84" rx="10" fill="#e3f2f0" stroke="#0b7a75" stroke-width="1.6"/>
+  <text x="1065.0" y="480.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f1d1a">report.json</text>
+  <text x="1065.0" y="499.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">counts, warnings,</text>
+  <text x="1065.0" y="515.0" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6b665e">what to check</text>
+  <path d="M665.0 384 V406 H495.0 V448" fill="none" stroke="#0b7a75" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#t)"/>
+  <path d="M685.0 384 V448" fill="none" stroke="#0b7a75" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#t)"/>
+  <path d="M875.0 384 V448" fill="none" stroke="#0b7a75" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#t)"/>
+  <path d="M895.0 384 V406 H1065.0 V448" fill="none" stroke="#0b7a75" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#t)"/>
+  <text x="24" y="578" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, Arial, sans-serif" font-size="13" font-weight="400" fill="#6b665e">A corrections file is applied to the cached reading, so a run with another one needs no OCR. Each stage in a few lines: DESIGN.md §4.</text>
+</svg>

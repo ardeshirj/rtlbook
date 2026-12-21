@@ -1,8 +1,9 @@
 # rtlbook roadmap
 
-What's next for the engine. [DESIGN.md](DESIGN.md) describes what is built and why; this file holds what isn't
-built yet. When an item ships, its design goes into DESIGN.md, its line into [CHANGELOG.md](../CHANGELOG.md), and the
-item is removed from here, so the two never overlap. Like DESIGN.md, this is about the engine only.
+What's next for the engine. [DESIGN.md](DESIGN.md) describes what is built, [HISTORY.md](HISTORY.md) why; this
+file holds what isn't built yet. When an item ships, it goes into DESIGN.md in a few lines and HISTORY.md in full,
+its line into [CHANGELOG.md](../CHANGELOG.md), and the item is removed from here, so they never overlap. Like them,
+this is about the engine only.
 
 The sections follow the pattern FarsiEPUB's projects share: Vision · Where it stands · Now · Next · Later · Open
 decisions. The order of work across FarsiEPUB's projects is set by [FarsiEPUB](https://farsiepub.org), which builds
@@ -24,11 +25,11 @@ layout loses found again (0.20.0), and read by ParisaOCR (the reader and finder 
 (0.21.0). A person's corrections of read lines go in as a file (`convert --corrections`, 0.21.0: a line's text,
 a heading, a line added or left out). Every change
 to reading is checked by `make regress` and the snapshot tests, each push and release by the full regression on
-GitHub, four scans read from their PDFs (DESIGN.md §4.10; a folder a book in `bench/regress/`).
+GitHub, four scans read from their PDFs (HISTORY.md §4.10; a folder a book in `bench/regress/`).
 
 ### Phases
 
-Support grows one document type at a time (DESIGN.md §1); each phase is finished, with measured accuracy, before
+Support grows one document type at a time (HISTORY.md §1); each phase is finished, with measured accuracy, before
 the next.
 
 | Phase | Scope | Done when |
@@ -47,7 +48,7 @@ lost, first until then, are built). Nothing here is a regression: each has been 
 2. **Chapter headings in long books** (below): the text is right, the contents empty.
 3. **Line finding's remaining gaps:** half-height copies and pieces of lines, page frames cut into "lines", close
    verse lines merged, a page's only line or a lone numeral lost (below).
-4. **Spacing:** compound words' half-spaces (DESIGN.md §4.7: joined words split, five half-space patterns).
+4. **Spacing:** compound words' half-spaces (HISTORY.md §4.7: joined words split, five half-space patterns).
 5. **Layout:** couplets stacked in prose, notes that run on to the next page, a boxed title's edge taken for the
    footnote rule (below).
 6. **Readers' marks in scans** (below).
@@ -86,7 +87,7 @@ Yellow: a change planned, numbered as the list above; dashed: a slot, where part
 holding up (DESIGN.md §3).
 
 ### Reader and line-finding slots, and measuring readers (since 2026-10-14)
-- **Built** (DESIGN.md §4.5, §4.10): a scan's lines are cut and each read by ParisaOCR's model through ONNX Runtime,
+- **Built** (HISTORY.md §4.5, §4.10): a scan's lines are cut and each read by ParisaOCR's model through ONNX Runtime,
   Tesseract still reading exported PDFs; the reader and the line finder are slots (`--reader`, `--finder`), with
   one finder so far, Tesseract's layout analysis. Readers are compared on the regression's own books (`make
   compare-readers`, [bench/README.md](../bench/README.md)): on Buried Alive 1963 (2026-12-17) ParisaOCR has the
@@ -154,7 +155,7 @@ holding up (DESIGN.md §3).
 ### Chapter titles no text rule reaches (open, 2026-12-16)
 - **Numerals lost by line finding:** in one scan people converted with FarsiEPUB, Tesseract's layout found no line
   for about a dozen of its lone chapter numbers (a single glyph in a wide gap), so no rule on the text can see them.
-  Lost lines are found again from rows of uncovered ink (DESIGN.md §4.4), but not this one; see also "A page whose
+  Lost lines are found again from rows of uncovered ink (HISTORY.md §4.4), but not this one; see also "A page whose
   only line the layout lost" above. A watermark at every page's top also hid the sunk opening pages there
   (`furniture.usual_edges` takes it for the top row).
 - **Calligraphic title pages:** each chapter on a page of its own, a name in large calligraphy over a pale
@@ -162,7 +163,7 @@ holding up (DESIGN.md §3).
   `apply_contents` skip. Only the contents page could name them, matched to these pages by its page numbers.
 
 ### A page whose only line the layout lost (open, 2026-12-16)
-- **Problem:** lines Tesseract's layout loses are found again from the rows of ink no found line covers (DESIGN.md
+- **Problem:** lines Tesseract's layout loses are found again from the rows of ink no found line covers (HISTORY.md
   §4.4), but not on a page where it found no line at all. Three Drops of Blood (1962), PDF page 146: a half-title
   page with one word, a story's title, has no line, so the story runs on inside the one before; nine pages of the
   same layout are read. Until it is fixed a person adds the line (`convert --corrections`, `"add": true`).
@@ -176,7 +177,7 @@ holding up (DESIGN.md §3).
 - **Problem:** the print marks a break between scenes in two ways, and the book shows neither; the next scene starts
   as an ordinary paragraph. Seen in three FarsiEPUB library books rebuilt on 0.21.0.
   1. *A row of evenly spaced dots* across the column (Buried Alive, scan page 17; Stray Dog 1963, scan page 61):
-     Tesseract's layout finds no line there, and the recovery of lost rows (DESIGN.md §4.4) takes only a row of ink at
+     Tesseract's layout finds no line there, and the recovery of lost rows (HISTORY.md §4.4) takes only a row of ink at
      least half a usual line height high (`finders.missed_rows`, `MISSED_MIN_H`), which dots are not; only a gap of
      two to three line spacings is left, and the gap alone makes no break.
   2. *A small centred ornament*, three flowers (Buried Alive, scan pages 100, 105, 110): found as a short line, read
@@ -198,7 +199,7 @@ holding up (DESIGN.md §3).
 
 ### Word gaps: watched, not yet failed (open, 2026-12-17)
 - **Now:** the full regression records word gaps wrong (spaces, half-spaces) per book and charts them; a rise is a
-  note, not a failure (DESIGN.md §4.10). Run-together and split words already fail it as words wrong.
+  note, not a failure (HISTORY.md §4.10). Run-together and split words already fail it as words wrong.
 - **Decide after a release or two:** if gaps wrong rise only when spacing truly got worse, fail on a rise, with a
   reason to accept one (as `--accept-slower`); if they move with the checked texts' own spelling (half-spaces typed by
   today's rules or leaning toward the reader a text was corrected from), keep watching, or count spaces and
@@ -206,7 +207,7 @@ holding up (DESIGN.md §3).
 - **Seen:** a 1977 children's book from the FarsiEPUB library (Crows, read by ParisaOCR) gets 9.3% of gaps wrong
   against Wikisource, twice *Buried Alive*'s 4.5%. Nearly every error is right after a letter that doesn't join the
   next: the print sets some word gaps solid and leaves word-wide gaps inside words, so no reader sees them. Only word
-  knowledge can put them back: `convert --words FILE` (DESIGN.md §4.7, "Word gaps decided with a word list").
+  knowledge can put them back: `convert --words FILE` (HISTORY.md §4.7, "Word gaps decided with a word list").
 
 ### The regression by line (open, 2026-12-20)
 - **Now:** `make regress` compares each book's paragraphs with its last output and counts the paragraphs changed;
@@ -216,7 +217,7 @@ holding up (DESIGN.md §3).
   rule shows as that rule's lines, not as paragraphs to read through.
 
 ### Verse layout (phase 3)
-- Couplets set in two columns are laid out as couplets since 0.15.0 (DESIGN.md §4.7, §4.9), tried on Saadi's Bustan.
+- Couplets set in two columns are laid out as couplets since 0.15.0 (HISTORY.md §4.7, §4.9), tried on Saadi's Bustan.
   Still to do, the clearest first:
 - **Couplets stacked and stepped in prose** (Golestan: the first half from the right, the second shifted left, on
   lines of their own): kept as verse lines today, not paired. A prototype paired them on the 2004 Kolliyat's Golestan
@@ -243,7 +244,7 @@ holding up (DESIGN.md §3).
   regression (which must not change).
 - **Also seen there: missing commas.** The PDF's own text has 182 Persian commas; the EPUB has 85. Whether OCR
   misses them or a later step drops them is to find out. (Its Latin commas, OCR reading `،` as `,`, are fixed:
-  DESIGN.md.)
+  HISTORY.md.)
 
 ### A boxed title's edge taken for the footnote rule (open, 2026-12-16)
 - **Problem:** `notes.foot` takes the lowest printed rule in a page's lower three quarters as the rule over its
@@ -280,7 +281,7 @@ holding up (DESIGN.md §3).
 - **Goal:** text of old print that a person has checked, to measure the engine with. A scan and its line images never go into git; a checked text of a public-domain book can (CLAUDE.md).
 - **Where it stands (2026-12-17):** a book is converted, its lines compared with a proofread text of the same
   printing where one exists, and a person settles only the lines that differ, written as a corrections file
-  (`convert --corrections`, DESIGN.md §4.11). Buried Alive 1963's checked text, in the regression, came from the
+  (`convert --corrections`, HISTORY.md §4.11). Buried Alive 1963's checked text, in the regression, came from the
   line-by-line route this replaced (dropped in 0.22.0, §4.11).
 - **Next:** a corrected book's text as its checked text in the regression (`bench/regress/<book>/reference.txt`,
   with what it was checked against), so more than one book is scored; a checked text made from one reader's output
@@ -288,7 +289,7 @@ holding up (DESIGN.md §3).
 
 ### Planned, by stage
 - **Input:** a folder of page images instead of a PDF, for scans: old books are often only available as page
-  images (dropped 2026-10-06, DESIGN.md §4.2).
+  images (dropped 2026-10-06, HISTORY.md §4.2).
 - **Preprocessing (scans):** deskew, two-page spread splitting (right-hand page first), denoise, adaptive
   binarization, low-resolution warnings.
 - **Layout:** a note that runs on to the next page's notes (today kept apart, without a number); note marks OCR
