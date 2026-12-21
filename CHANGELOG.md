@@ -4,6 +4,21 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
+## 0.26.3
+A short line set against the end side of the page, after a text's end, is a paragraph of its own set there: a poem's
+place and date, a story's, a letter's closing.
+
+- **Lines set against the end side.** A line starting at the column's end side (the left, in a right-to-left book)
+  and reaching less than half across it, alone on its row, after a sentence's, a stanza's or a poem's end, becomes a
+  paragraph of its own, `class="end"` in the EPUB (`text-align: end`: at the left in Farsi, as printed);
+  `lines.json` marks its line `"end": true` and `report.json` counts them (`end_lines`). Until now such a line was an
+  ordinary paragraph, set at the start side like prose, or ran on into the text before or after it. Measured: in
+  Asir (1971, `--verse`), 43 of its 44 place-and-date lines and nothing else (the 44th, at a page's foot, repeats
+  others' words and is dropped as a running foot: a correction of its line keeps it); in the regression's prose books,
+  Buried Alive's 6 stories' places and dates, and in Three Drops a letter's closing, a quoted couplet with its poet
+  (which had run on into the next paragraph) and a label on a front page, all set so in print; nothing in the others.
+  Letters and words wrong as in 0.26.2.
+
 ## 0.26.2 (2026-12-21)
 A corrections file can settle a line's paragraph break, and a closing » after a sentence's end is no longer turned
 into a comma. Books converted without corrections change only there: in the regression's books, 43 such » kept (3 in
