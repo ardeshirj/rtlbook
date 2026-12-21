@@ -4,12 +4,15 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## Unreleased
+## 0.26.1 (2026-12-20)
+A fix for corrections files: a corrected line is always kept in the book. Books converted without corrections come
+out as in 0.26.0.
 
 - **A corrected line is never dropped as a running head, page number or debris.** A correction mended a line's text,
   but the line could still be left out afterwards: a story's short last line at a page's foot taken for a running
   head, a chapter's numeral alone taken for debris (no letters). A line a correction gives text to is now always
-  text; only empty text drops a line, or `--drop-lines`. Books converted without corrections are unchanged.
+  text; only empty text drops a line, or `--drop-lines`. A test now runs a line through every drop rule, corrected
+  and not, so a rule added later can't forget it.
 
 ## 0.26.0 (2026-12-20)
 Each line's way into the book is written to `work/lines.json`, and a person's correction is final: its line's spaces
