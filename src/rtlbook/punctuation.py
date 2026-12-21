@@ -145,11 +145,15 @@ def drop_repeated_quotes(p: Paragraph) -> None:
     settle(closed=True)  # the paragraph's end ends the run
 
 
+SENTENCE_END = tuple(".!?؟…")  # a » right after one of these closes a quotation: never a misread comma
+
+
 def fix_unopened_guillemets(p: Paragraph, keep: frozenset[int] | set[int] = frozenset()) -> None:
     """Tesseract often reads the Persian comma "،" as "»". A "»" with no open "«" before it in the
     paragraph can't be a closing quotation mark, so it's a comma. Works per paragraph, because a
-    quotation can open on one line and close on the next. `keep`: the segments that are checked lines (their marks
-    are real: counted, never changed)."""
+    quotation can open on one line and close on the next. One right after a sentence's end (". »", "؟»") stays: a
+    comma never follows one, so it closes a quotation whose « was lost (misread, or before a paragraph break the
+    engine made). `keep`: the segments that are checked lines (their marks are real: counted, never changed)."""
     open_ = 0
     for i, seg in enumerate(p.segments):
         if not isinstance(seg, str) or not ("»" in seg or "«" in seg):
@@ -165,7 +169,7 @@ def fix_unopened_guillemets(p: Paragraph, keep: frozenset[int] | set[int] = froz
             elif ch == "»":
                 if open_:
                     open_ -= 1
-                else:
+                elif not "".join(out).rstrip(" \t\u200c").endswith(SENTENCE_END):
                     ch = "،"
             out.append(ch)
         seg = re.sub(r"[ \t]+،", "،", "".join(out))  # no space before a comma...

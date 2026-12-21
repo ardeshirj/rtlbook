@@ -1,7 +1,7 @@
 {
  "pdf": "input/public-domain/tomorrow-2006.pdf",
  "pages": null,
- "version": "0.21.0-reader-compare",
+ "version": "0.26.1-1-g2c4b5de",
  "counts": {
   "pages": 11,
   "paragraphs": 29,
@@ -50,7 +50,7 @@
   "31cf38dc0301",
   "8b225d6801e0",
   "cdee85d1a790",
-  "c145206dd759",
+  "536ffef15566",
   "71bee62b970e",
   "0453d81caab5",
   "537e69d57821"

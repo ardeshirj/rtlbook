@@ -373,6 +373,9 @@ def test_unopened_closing_guillemet_is_a_comma():
     assert fixed("«سلام» گفت و رفت» بعد برگشت") == "«سلام» گفت و رفت، بعد برگشت"
     # a quotation that opens on one line and closes on the next stays a quotation
     assert fixed("گفت: «فردا", " ", 12, "می آیم» و رفت") == "گفت: «فردا می آیم» و رفت"
+    # after a sentence's end a » closes a quotation (its « lost), never a comma: ".،" is never right
+    assert fixed("فردا می آیم. »") == "فردا می آیم. »"
+    assert fixed("کجا رفتی؟» و رفت» بعد") == "کجا رفتی؟» و رفت، بعد"
 
 
 def _page_of(n, texts, *, conf=90.0, top=200, extra=()):

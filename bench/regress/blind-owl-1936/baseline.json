@@ -1,7 +1,7 @@
 {
  "pdf": "input/public-domain/blind-owl-1936.pdf",
  "pages": "1-40",
- "version": "0.22.0-frequent-joins",
+ "version": "0.26.1-1-g2c4b5de",
  "counts": {
   "pages": 40,
   "paragraphs": 111,
