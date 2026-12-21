@@ -4,10 +4,10 @@ rtlbook converts PDF books in right-to-left languages (Persian first) into EPUB 
 readers (such as Thorium); device formats (Kindle, Kobo) are out of scope. This repo is public.
 
 Where things are: `README.md` (the short version, how to release), `docs/USAGE.md` (every option and command),
-`bench/README.md` (how the engine is measured), `docs/DESIGN.md` (the engine today, short, with its diagrams),
-`docs/HISTORY.md` (every decision, dated, with its numbers), `docs/ROADMAP.md` (plans, in FarsiEPUB's shared
-sections), `docs/LESSONS.md` (troubleshooting), `CHANGELOG.md` (versions, when to raise which number), `make`
-(targets: build, test, core, …).
+`bench/README.md` (how the engine is measured), `docs/DESIGN.md` (the engine today, short, with its diagram;
+earlier decisions in full: `git show 9fb3150:docs/HISTORY.md`, troubleshooting notes: `git show
+22c957e:docs/LESSONS.md`), `docs/ROADMAP.md` (plans, in FarsiEPUB's shared sections), `CHANGELOG.md` (versions,
+when to raise which number), `make` (targets: build, test, core, …).
 
 ## Running things
 - Everything runs in Docker: `make build`, then the `./rtlbook` wrapper, which sees only this folder, so inputs go in
@@ -40,14 +40,14 @@ sections), `docs/LESSONS.md` (troubleshooting), `CHANGELOG.md` (versions, when t
   the reason, in `bench/regress/README.md`. If any of it is unknown, ask. Only what `make regress-pages` wrote: no
   PDFs, images or edits by hand.
 - **A regression book's scan** is fetched from FarsiEPUB's copy of it, named by its SHA-256 (`url` and `sha256` in
-  its `book.json`; `source`, where it came from, is a record and never fetched; HISTORY.md 4.10). A new book gets all
+  its `book.json`; `source`, where it came from, is a record and never fetched; DESIGN.md 4.10). A new book gets all
   three; the copy is put there from FarsiEPUB's repository, before its `book.json` names it.
-- Experiments go in `output/poc/<NN>-<name>/` (git-ignored); keep outcomes, with numbers, in `HISTORY.md` or
-  `LESSONS.md`, never citing those folders.
-- `DESIGN.md` says in a few lines a stage how the engine works now (sections numbered as `HISTORY.md`'s, so a
-  `§4.7` holds in both); a change's dated decision and measurements go in `HISTORY.md`, under the same section;
-  plans go in `ROADMAP.md` and move to both when shipped. Diagrams: `docs/diagrams/diagrams.py`, `make diagrams`.
-  All three are public: no private service or library plans, no admin or visitor details; naming and linking FarsiEPUB
+- Experiments go in `output/poc/<NN>-<name>/` (git-ignored); keep outcomes, with numbers, in the commit that
+  acts on them and a line in `DESIGN.md`, never citing those folders.
+- `DESIGN.md` says in a few lines a stage how the engine works now; a change's reasons and numbers go in its
+  commit message and `CHANGELOG.md`, and a line in `DESIGN.md` when they decide how it works. Plans go in
+  `ROADMAP.md` and move to `DESIGN.md` when shipped. Diagram: `docs/diagrams/diagrams.py`, `make diagrams`.
+  Both are public: no private service or library plans, no admin or visitor details; naming and linking FarsiEPUB
   (RTLBook is its product) is fine.
 - **General rules, not one book's.** The engine follows what print has in common (a standard typesetting
   convention, or a layout seen in more than one book), never one PDF's habit: a single book's quirks (its sign-off

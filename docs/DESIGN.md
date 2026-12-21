@@ -1,8 +1,9 @@
 # rtlbook design
 
-How the engine works today, stage by stage. Each section ends with a link to its full record in
-[HISTORY.md](HISTORY.md): every decision, dated, with the measurements behind it, and what was tried and dropped.
-Plans are in [ROADMAP.md](ROADMAP.md); options and commands in [USAGE.md](USAGE.md).
+How the engine works today, stage by stage. Plans are in [ROADMAP.md](ROADMAP.md), options and commands in
+[USAGE.md](USAGE.md). Every earlier decision in full, dated, with its measurements and what was tried and dropped, is
+in git: `git show 9fb3150:docs/HISTORY.md` (to 0.26.0), and before 9fb3150 this file's own history; practical
+traps (text layers, Tesseract, ONNX export, epubcheck, Docker on macOS): `git show 22c957e:docs/LESSONS.md`.
 
 ## 1. Goal
 
@@ -20,13 +21,12 @@ document at a time, each measured before the next:
 
 Every page is OCR'd, exported PDFs too: their stored text rarely copies out right in Persian (wrong character codes,
 words in visual order), each PDF tool scrambling it differently. Not goals: the PDF's exact look, tables and math,
-multi-column magazines, formats other than EPUB. [History](HISTORY.md#1-goal)
+multi-column magazines, formats other than EPUB.
 
 ## 2. Output
 
 EPUB 3 only: right-to-left page progression, `dir` and `lang` on every document, the Parastoo font embedded, cover,
 chapter TOC, the print's page list, footnotes, couplets. Device formats (Kindle, Kobo) are other tools' job.
-[History](HISTORY.md#2-output-formats)
 
 ## 3. Pipeline
 
@@ -34,20 +34,19 @@ chapter TOC, the print's page list, footnotes, couplets. Device formats (Kindle,
 
 Each page is read once and cached in the work folder (`pages/`), keyed by the OCR settings, `OCR_REVISION` and what
 found and read the lines (names and versions); a re-run with other text or EPUB options takes seconds. The book's
-steps run in `book.py`, in the order drawn; `conversion.run` is `convert` without its CLI. [History](HISTORY.md#3-pipeline)
+steps run in `book.py`, in the order drawn; `conversion.run` is `convert` without its CLI.
 
 ## 4. Stages
 
 ### 4.1 Inspect
 `inspect` and `convert` tell a scan (page images) from an exported PDF, and check the script on up to six pages with
 Tesseract's script detection: a book in another script than the OCR language's is reported (`convert` goes on).
-[History](HISTORY.md#41-inspect-document-type--built)
 
 ### 4.2 Rendering
-Pages render at 300 DPI with `pypdfium2`. [History](HISTORY.md#42-rendering--built)
+Pages render at 300 DPI with `pypdfium2`.
 
 ### 4.3 Preprocessing
-Grayscale and Otsu binarization; optional edge crop. [History](HISTORY.md#43-image-preprocessing--built)
+Grayscale and Otsu binarization; optional edge crop.
 
 ### 4.4 Layout and reading order
 - Lines are found by Tesseract's layout (single column, `--psm 4`); rows of ink it lost are found again alone, and
@@ -58,13 +57,11 @@ Grayscale and Otsu binarization; optional edge crop. [History](HISTORY.md#43-ima
 - Footnotes: a page's foot is its note block when two of three signs agree (a rule, smaller type, a note's number);
   the block is split at its numbers, and the marks in the text are matched to them.
 
-[History](HISTORY.md#44-layout-and-reading-order--built-for-single-column-pages-and-two-column-verse)
-
 ### 4.5 Readers
 Two slots: a **finder** finds a scan's lines (Tesseract's layout) and a **reader** reads each line cut out alone
 (ParisaOCR, run with ONNX Runtime; its confidence put on Tesseract's scale). Exported PDFs are read as whole pages by
 Tesseract 5 (`fas`). Pages are read in parallel, on the CPUs the container may use. Other readers (Ketab OCR, Bina)
-are compared in their own image, never shipped. [History](HISTORY.md#45-ocr-engines-and-accuracy)
+are compared in their own image, never shipped.
 
 ### 4.6 Document model
 ```
@@ -73,7 +70,6 @@ Line:      text, bbox (pixels), confidence; heading, checked (a person's) and tr
 Paragraph: segments (text, page starts), heading, verse, poem ("\t" between half-lines, "\n" between couplets)
 Section:   title, paragraphs[] → one XHTML file
 ```
-[History](HISTORY.md#46-document-model--built)
 
 ### 4.7 Text clean-up
 - Letters: Persian ی and ک, no tatweel, one ezafe form; Persian digits by default.
@@ -87,18 +83,16 @@ Section:   title, paragraphs[] → one XHTML file
   broken می- joins the next with a half-space.
 - Verse keeps its lines; couplets set in two columns become poems; `--verse` reads a book set flush right as verse.
 
-[History](HISTORY.md#47-text-clean-up--built)
-
 ### 4.8 Structure
 Headings: فصل with an ordinal, a short line in large type, a short numbered title. Books without headings are cut
 into ~20-page sections. Title, credits and contents pages keep their lines apart; the contents page repairs headings.
-Title and author come from the title page. [History](HISTORY.md#48-structure--built)
+Title and author come from the title page.
 
 ### 4.9 EPUB 3
 Written directly (no AGPL libraries): an XHTML file a section, nav with TOC and page list, NCX, the font. Every
 paragraph has an id from its first line's page and place (`p057-03`), stable across rebuilds. Footnotes link both
 ways; couplets are a grid on wide screens. The package records the engine and readers (`rtlbook:` metadata); a page
-can be appended after the text (`--back-matter`, `rtlbook append`). [History](HISTORY.md#49-epub-3-builder--built)
+can be appended after the text (`--back-matter`, `rtlbook append`).
 
 ### 4.10 Validation and measuring
 - epubcheck on every build; an error fails `convert`.
@@ -109,8 +103,6 @@ can be appended after the text (`--back-matter`, `rtlbook append`). [History](HI
   more letters or words wrong fails it; word gaps and slowdowns are noted. Release records: `bench/releases/`.
 - `regress --readers` compares readers on the same books (`bench/readers/`).
 
-[History](HISTORY.md#410-validation--built)
-
 ### 4.11 A person's corrections
 `convert --corrections FILE`: a JSON list of `{page, bbox, text, was}`; each entry replaces the one line its box
 matches (empty text drops it; `heading` makes it a heading; `add` puts a line where none was found). A file that
@@ -118,18 +110,16 @@ doesn't fit the pages is refused whole. They are applied to the cached reading, 
 A corrected line is final: no words split, no half-spaces, no misreads fixed; `report.json` lists the half-spaces it
 didn't get. `work/lines.json` follows each line from its reading through each step to its final text and EPUB
 paragraph, so a mistake in the book leads to its line. The regression never takes a corrections file.
-[History](HISTORY.md#411-a-persons-corrections--built)
 
 ## 5. CLI
 `inspect`, `convert`, `append`, `eval`, `regress`, `releases`, run in Docker through `./rtlbook`; options in
-[USAGE.md](USAGE.md). [History](HISTORY.md#5-cli)
+[USAGE.md](USAGE.md).
 
 ## 6. Review page
 A prototype: a crop of each uncertain line, candidate readings as buttons, decisions saved as JSON.
-[History](HISTORY.md#6-review-page--prototype)
 
 ## 7. Repository layout
 `rtlbook` (the wrapper), `Makefile`, `tools/release`, `docker/` (the image), `src/rtlbook/` (a module a stage),
 `tests/` (`tests/data/`: public-domain ground truth), `bench/` (regression books, release and reader records),
 `docs/` (`diagrams/` drawn by `diagrams.py`); `input/` and `output/` are git-ignored.
-[History](HISTORY.md#7-repository-layout)
+

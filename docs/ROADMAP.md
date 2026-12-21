@@ -1,7 +1,7 @@
 # rtlbook roadmap
 
-What isn't built yet. [DESIGN.md](DESIGN.md) says what is built, [HISTORY.md](HISTORY.md) why. When an item ships it
-goes into both (a few lines, then in full) and into [CHANGELOG.md](../CHANGELOG.md), and leaves this file. Engine
+What isn't built yet; [DESIGN.md](DESIGN.md) says what is. When an item ships it goes into DESIGN.md in a few lines
+and into [CHANGELOG.md](../CHANGELOG.md), and leaves this file. Engine
 only. The sections follow FarsiEPUB's shared pattern (Vision · Where it stands · Now · Next · Later · Open decisions);
 [FarsiEPUB](https://farsiepub.org), which builds its library and converter on this engine, sets the order of work.
 Before this layout (2026-11-19): `git show 53c4483:docs/ROADMAP.md`.

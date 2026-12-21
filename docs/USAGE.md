@@ -83,7 +83,7 @@ A file with an entry that fits no line, or two entries for one line, is refused 
 no words split, no half-spaces made, no misreads fixed (only letter forms, spaces before closing marks, the joins
 between lines and digits). So write its half-spaces in: copy `text` from `lines.json`, which has them.
 `report.json` lists the half-spaces a corrected line didn't get (`half_spaces_skipped`) and counts the corrections
-applied (`corrections`). `"spacing"` was removed in 0.26.0 and is refused. In full: [HISTORY.md](HISTORY.md) §4.11.
+applied (`corrections`). `"spacing"` was removed in 0.26.0 and is refused. In short: [DESIGN.md](DESIGN.md) §4.11.
 
 ### Each line's way into the book (`lines.json`)
 

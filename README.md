@@ -124,8 +124,7 @@ Not yet done or known to be weak:
   reports and pass `--title`/`--author` when it's wrong or missing.
 - **No interface but the CLI here.** FarsiEPUB runs the same engine as a free converter online.
 
-Dated decisions and measurements: [HISTORY.md](docs/HISTORY.md). What's next: [ROADMAP.md](docs/ROADMAP.md).
-Troubleshooting (OCR, EPUB, Docker on macOS): [LESSONS.md](docs/LESSONS.md).
+How it works: [DESIGN.md](docs/DESIGN.md). What's next: [ROADMAP.md](docs/ROADMAP.md).
 
 ## How it is measured
 
