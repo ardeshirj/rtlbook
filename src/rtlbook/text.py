@@ -324,6 +324,8 @@ def build_paragraphs(
                 or (not prev_full and _ends_sentence(prev_text))
                 or (pitch and prev_top is not None and ln.bbox[1] - prev_top > 2.2 * pitch)
             )
+            if ln.paragraph:  # a correction settled it: final (corrections.py)
+                starts_new = ln.paragraph == "start" or cur is None
             if starts_new:
                 cur = Paragraph(heading=is_heading, sparse=page_sparse, poem=in_poem and not is_heading,
                                 id=ln.id or f"p{page.number:03d}-{number:02d}")

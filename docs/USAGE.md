@@ -78,12 +78,14 @@ A JSON list of entries, the PDF's page and the line's box as in the work folder 
 | `was` | Optional: the engine's reading, counted when it differs (another engine version) |
 | `heading: true` | The line is a chapter heading |
 | `add: true` | A new line where none was found (its box may not touch a found line's) |
+| `paragraph` | `"start"`: the line starts a paragraph; `"continue"`: it continues the one before. Final: no rule moves the break (not with `heading`'s `"continue"`, nor with `""` text) |
 
 A file with an entry that fits no line, or two entries for one line, is refused whole. A corrected line is final:
 no words split, no half-spaces made, no misreads fixed, never dropped as a running head or debris (only letter forms, spaces before closing marks, the joins
 between lines and digits). So write its half-spaces in: copy `text` from `lines.json`, which has them.
 `report.json` lists the half-spaces a corrected line didn't get (`half_spaces_skipped`) and counts the corrections
-applied (`corrections`). `"spacing"` was removed in 0.26.0 and is refused. In short: [DESIGN.md](DESIGN.md) §4.11.
+applied (`corrections`). Without `paragraph`, a corrected line's break follows its text like any line's (how the
+line before ends, a dialogue dash), so a correction that changes a mark can move it. `"spacing"` was removed in 0.26.0 and is refused. In short: [DESIGN.md](DESIGN.md) §4.11.
 
 ### Each line's way into the book (`lines.json`)
 

@@ -105,7 +105,8 @@ can be appended after the text (`--back-matter`, `rtlbook append`).
 
 ### 4.11 A person's corrections
 `convert --corrections FILE`: a JSON list of `{page, bbox, text, was}`; each entry replaces the one line its box
-matches (empty text drops it; `heading` makes it a heading; `add` puts a line where none was found). A file that
+matches (empty text drops it; `heading` makes it a heading; `add` puts a line where none was found; `paragraph`, `start` or `continue`, settles its line's paragraph
+break). A file that
 doesn't fit the pages is refused whole. They are applied to the cached reading, so `pages/` stays the engine's.
 A corrected line is final: no words split, no half-spaces, no misreads fixed, never dropped as a running head or
 debris; `report.json` lists the half-spaces it didn't get. `work/lines.json` follows each line from its reading through each step to its final text and EPUB

@@ -245,6 +245,7 @@ def run(s: Settings, on_event: OnEvent = lambda kind, **fields: None) -> dict:
         trail.corrected(page_results, every)
         on_event("message", text=f"Corrections from {s.corrections.name}: {corrected['applied']} applied "
                  f"({corrected['dropped']} dropping its line, {corrected['headings']} making it a heading, {corrected['added']} adding a line, "
+                 f"{corrected['paragraph_breaks']} setting a paragraph break, "
                  f"{corrected['differ_from_was']} on a line read differently from its 'was')", style=None)
     slivers, note_pages = book.lay_out(page_results)
     trail.left_out(page_results, every, "a sliver or speck (layout)")

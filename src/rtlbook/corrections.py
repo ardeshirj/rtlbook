@@ -6,7 +6,10 @@ engine's reading that was corrected (optional), "heading": true for a line that 
 confidence: it is sure. Its text is final: no words are split in it and no half-spaces made (its spaces are the
 person's), only what joins lines into paragraphs (text.build_paragraphs) and the book's digits touch it. A heading
 entry makes its line a heading (model.Line.heading; its text may be the engine's own, `text` the same as `was`): a
-paragraph of its own that starts a section, never taken for a running head.
+paragraph of its own that starts a section, never taken for a running head. "paragraph": "start" or "continue" settles its line's paragraph break: it
+starts a paragraph, or continues the one before (the book's first line, with nothing before it, starts one all the
+same); final, as the text is: no rule of text.build_paragraphs moves it. A heading always starts its paragraph, so a
+heading entry can't continue one.
 
 "add": true puts a line where the engine found none (a title on a page its layout found nothing on; a heading the
 print doesn't have): a new checked line at the entry's box, taking its place on the page by reading order like any
@@ -28,7 +31,8 @@ from pathlib import Path
 from rtlbook.model import Line, Page
 
 MATCH = 0.5  # an entry is a line's when their boxes overlap this much (intersection over union; lines.carry_over's)
-KEYS = {"page", "bbox", "text", "was", "heading", "add"}
+KEYS = {"page", "bbox", "text", "was", "heading", "add", "paragraph"}
+BREAKS = ("start", "continue")  # "paragraph": a corrected line starts a paragraph, or continues the one before
 GONE = {"spacing": "\"spacing\" was removed in 0.26.0: every corrected line keeps its spaces as given now; "
                    "leave the key out"}  # a key a file may still carry, refused with what to do
 
@@ -54,14 +58,18 @@ def load(path: Path) -> tuple[list[dict], str]:
               and not isinstance(e.get("page"), bool) and isinstance(e.get("text"), str)
               and isinstance(e.get("bbox"), list) and len(e["bbox"]) == 4 and all(map(number, e["bbox"]))
               and isinstance(e.get("was", ""), str) and isinstance(e.get("heading", False), bool)
-              and isinstance(e.get("add", False), bool))
+              and isinstance(e.get("add", False), bool) and e.get("paragraph", "start") in BREAKS)
         if not ok:
             raise CorrectionError(f"{path}: entry {n} isn't {{page: number, bbox: [x0, y0, x1, y1], text: string, "
-                                  f"was: string (optional), heading, add: true or false (optional)}}: "
+                                  f"was: string (optional), heading, add: true or false (optional), paragraph: \"start\" or "
+                                  f"\"continue\" (optional)}}: "
                                   f"{json.dumps(e, ensure_ascii=False)[:200]}")
         for wrong, why in ((e.get("heading") and not e["text"].strip(), "is a heading without text (empty text drops a line)"),
                            (e.get("add") and not e["text"].strip(), "adds a line without text"),
-                           (e.get("add") and "was" in e, "adds a line and has a `was` (there was no reading)")):
+                           (e.get("add") and "was" in e, "adds a line and has a `was` (there was no reading)"),
+                           ("paragraph" in e and not e["text"].strip(), "sets the paragraph break of a line it leaves out"),
+                           (e.get("heading") and e.get("paragraph") == "continue",
+                            "is a heading that continues a paragraph (a heading starts its own)")):
             if wrong:
                 raise CorrectionError(f"{path}: entry {n} {why}: {json.dumps(e, ensure_ascii=False)[:200]}")
     return entries, hashlib.sha256(data).hexdigest()
@@ -83,7 +91,7 @@ def _touch(a, b) -> bool:
 def apply(pages: list[Page], entries: list[dict]) -> dict[str, int]:
     """Correct the pages' lines in place, before anything is made of them (layout, furniture, notes, paragraphs):
     how many entries were applied, how many of their lines read differently from `was`, how many lines were dropped,
-    how many were made headings, how many lines were added.
+    how many were made headings, how many lines were added, how many paragraph breaks were set.
     CorrectionError, and no line changed, when an entry doesn't match exactly one line of its own, or adds a line
     where there is one."""
     by_number = {p.number: p for p in pages}
@@ -117,10 +125,12 @@ def apply(pages: list[Page], entries: list[dict]) -> dict[str, int]:
     if problems:
         raise CorrectionError(f"{len(problems)} of {len(entries)} corrections don't fit the pages: " + "; ".join(problems))
     differ = dropped = headings = 0
+    breaks = sum("paragraph" in e for e in entries)
     for page, ln, e in matched:
         differ += "was" in e and ln.text.strip() != e["was"].strip()
         if e["text"].strip():
             ln.text, ln.conf, ln.checked = e["text"].strip(), None, True
+            ln.paragraph = e.get("paragraph")
             if e.get("heading"):
                 ln.heading = True
                 headings += 1
@@ -129,7 +139,7 @@ def apply(pages: list[Page], entries: list[dict]) -> dict[str, int]:
             dropped += 1
     for page, e in added:  # its place among the page's lines is made later, from the boxes (book.lay_out)
         page.lines.append(Line(e["text"].strip(), tuple(round(v) for v in e["bbox"]), None, bool(e.get("heading")),
-                               checked=True))
+                               checked=True, paragraph=e.get("paragraph")))
         headings += bool(e.get("heading"))
     return {"applied": len(matched) + len(added), "differ_from_was": differ, "dropped": dropped, "headings": headings,
-            "added": len(added)}
+            "added": len(added), "paragraph_breaks": breaks}

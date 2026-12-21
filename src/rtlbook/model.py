@@ -18,6 +18,8 @@ class Line:
                            # misreads (joined words, punctuation) and the half-spaces leave it alone. Never saved
                            # with a page: a cached or saved page is the engine's reading
     trail: dict | None = None  # its way through convert, for work/lines.json (trail.py); never saved with a page
+    paragraph: str | None = None  # "start" or "continue": its paragraph break, said so by a correction ("paragraph");
+                                  # final. Never saved with a page
 
 
 @dataclass
@@ -43,7 +45,7 @@ class Page:
     def to_dict(self) -> dict:
         d = asdict(self)
         for ln in d["lines"] + d["notes"]:
-            del ln["checked"], ln["trail"]
+            del ln["checked"], ln["trail"], ln["paragraph"]
         return d
 
     @classmethod

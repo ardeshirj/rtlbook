@@ -60,7 +60,8 @@ def test_a_corrected_line_keeps_its_text_beside_lines_still_repaired(tmp_path):
     assert text.count(REPAIRED) == 2 and epub.count(REPAIRED) == 2  # the misread lines beside it, repaired
     assert MISREAD not in text and "رادیدم" not in text
     assert report["corrections"] == {"sha256": hashlib.sha256(fixes.read_bytes()).hexdigest(), "applied": 1,
-                                     "differ_from_was": 0, "dropped": 0, "headings": 0, "added": 0}
+                                     "differ_from_was": 0, "dropped": 0, "headings": 0, "added": 0,
+                                     "paragraph_breaks": 0}
     assert report["joined_words_split"] == 2
 
     read = _scan(tmp_path / "read", second=checked)  # the same text as the engine's own reading: repaired
@@ -143,7 +144,8 @@ def test_a_corrected_line_is_sure_and_checked():
     assert "نشان" not in " ".join(p.text for p in build_paragraphs(page(junk())))
     pages = page(junk())
     done = corrections.apply(pages, [{"page": 1, "bbox": [300, 100, 900, 160], "text": "نشانِ کتابخانه"}])
-    assert done == {"applied": 1, "differ_from_was": 0, "dropped": 0, "headings": 0, "added": 0}
+    assert done == {"applied": 1, "differ_from_was": 0, "dropped": 0, "headings": 0, "added": 0,
+                    "paragraph_breaks": 0}
     assert pages[0].lines[0].conf is None and pages[0].lines[0].checked
     assert "نشانِ کتابخانه" in " ".join(p.text for p in build_paragraphs(pages))
 
@@ -303,3 +305,29 @@ def test_a_corrected_line_is_never_dropped_as_furniture_or_debris():
                               {"page": 3, "bbox": [980, 1400, 1020, 1460], "text": "۲"}])
     assert text().count(head) == 1 and "۲" in text()  # kept, on page 3 only
     assert head not in "\n".join(p.text for p in build_paragraphs(pages, re.compile("سرگذشت")))  # --drop-lines still
+
+
+def test_an_entry_settles_its_lines_paragraph_break(tmp_path):
+    """"paragraph": "start" starts a paragraph where the text gave no break (the line before runs on), "continue"
+    joins one where it did (the line before ends a sentence short of the margin): final, as the text is. A file that
+    sets the break of a line it leaves out, or makes a heading continue a paragraph, is refused."""
+    run_on = lambda i: Line(f"این سطر شمارهٔ {i} از متن است که ادامه دارد و تمام نمی‌شود تا", (300, 600 + 80 * i, 1700, 660 + 80 * i), 95.0)
+    pages = lambda: [Page(1, "ocr", 2000, 3000, [run_on(0), run_on(1), run_on(2),
+                                                 Line("و رفت.", (1300, 840, 1700, 900), 95.0),
+                                                 run_on(4), *[run_on(i) for i in range(5, 20)]])]
+    plain = build_paragraphs(pages())
+    assert len(plain) == 2 and plain[0].text.endswith("و رفت.") and plain[1].text.startswith("این سطر شمارهٔ 4")
+    box = lambda i: [300, 600 + 80 * i, 1700, 660 + 80 * i]
+    fixed = pages()
+    done = corrections.apply(fixed, [{"page": 1, "bbox": box(1), "text": fixed[0].lines[1].text, "paragraph": "start"},
+                                     {"page": 1, "bbox": box(4), "text": fixed[0].lines[4].text, "paragraph": "continue"}])
+    assert done["paragraph_breaks"] == 2
+    paras = build_paragraphs(fixed)
+    assert len(paras) == 2 and "شمارهٔ 1" not in paras[0].text and paras[1].text.startswith("این سطر شمارهٔ 1")
+    assert "و رفت. این سطر شمارهٔ 4" in paras[1].text
+
+    for entry, why in (({"text": "", "paragraph": "start"}, "leaves out"),
+                       ({"text": "فصل یک", "heading": True, "paragraph": "continue"}, "heading that continues"),
+                       ({"text": "سطر", "paragraph": "end"}, "isn't")):
+        with pytest.raises(corrections.CorrectionError, match=why):
+            corrections.load(_file(tmp_path, [{"page": 1, "bbox": box(1), **entry}]))
