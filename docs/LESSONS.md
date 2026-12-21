@@ -1,8 +1,8 @@
 # Lessons learned
 
-Practical findings from building and testing rtlbook, starting with the first prototype on 8 Persian novels
-(3,231 pages, 2026-09-24).
-This complements [DESIGN.md](DESIGN.md), how the engine works, and [HISTORY.md](HISTORY.md), which records the decisions and results. Book text is deliberately not quoted here.
+Practical findings from building and testing rtlbook, from the first prototype on 8 Persian novels (3,231 pages,
+2026-09-24) on: the traps, not the decisions ([HISTORY.md](HISTORY.md) has those, [DESIGN.md](DESIGN.md) the engine
+today). No book text is quoted here.
 
 ## PDFs and text layers
 
@@ -103,16 +103,16 @@ From the first trial (2026-10-07, 349 lines of a 1963 printing, since dropped):
   becomes plain text. Request TSV with `-c tessedit_create_tsv=1` instead.
 - **macOS ships bash 3.2:** `"${arr[@]}"` on an empty array fails under `set -u`. Use `${arr[@]+"${arr[@]}"}`.
 - **pypdfium2 v5** renamed `PdfObject.get_pos()` to `get_bounds()`.
-- **PyTorch ignores `OMP_THREAD_LIMIT`.** rtlbook's image sets it to 1 (pages run side by side, one Tesseract
-  thread each); PyTorch still starts a thread per CPU, and they wait on each other: a model loaded in seconds and
-  then never finished its first line (an hour at 100% of one CPU). `readers.py` sets PyTorch's threads to the limit.
-  Kraken's OpenITI model hanging while it loaded was most likely the same.
+- **PyTorch ignores `OMP_THREAD_LIMIT`.** With pages run side by side at one thread each, PyTorch still started a
+  thread per CPU and they waited on each other: a model never finished its first line (an hour at 100% of one CPU).
+  Set its threads explicitly. (The image now runs ONNX; PyTorch is only in the stage that exports the model.)
 
-## How quality was judged (no ground truth yet)
+## Judging quality without a checked text
 
-- **OCR confidence:** mean confidence, plus the share of lines below 60.
-- **Common-word rate:** readable Persian is about 0.2–0.35, and garbled text about 0.
-- **Word order:** the share of paragraphs *ending* versus *starting* with sentence punctuation.
+Before there was checked text, these proxies stood in; they still help on a book that has none:
+- **OCR confidence:** the mean, and the share of lines below 60.
+- **Common-word rate:** readable Persian about 0.2–0.35, garbled text about 0.
+- **Word order:** paragraphs *ending* versus *starting* with sentence punctuation.
 - **Validity:** epubcheck, and reading the result on a device.
 
-These are proxies. The next step is a small hand-corrected set, to measure the actual character error rate.
+A checked text is the real measure: `rtlbook eval`, and the regression's scored books ([bench/README.md](../bench/README.md)).

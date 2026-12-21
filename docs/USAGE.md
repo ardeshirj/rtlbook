@@ -1,6 +1,7 @@
 # Using rtlbook
 
-Every option of `convert`, what it does on its own, and the other commands. The short version is in the [README](../README.md); `./rtlbook --help` and `./rtlbook convert --help` list everything.
+Every option of `convert`, what it does on its own, and the other commands. The short version is in the
+[README](../README.md); `./rtlbook --help` and `./rtlbook convert --help` list everything.
 
 ## Folders and options
 
@@ -8,7 +9,7 @@ Every option of `convert`, what it does on its own, and the other commands. The 
 |---|---|---|
 | `input/` | PDFs to convert. Copy them here, because the container can only see the repo folder | No, fully ignored |
 | `output/` | Results: `<name>.epub`, plus `<name>.rtlbook/`, the per-book work folder | No, fully ignored |
-| `output/<name>.rtlbook/` | For review: the OCR cache (`pages/*.json`, each line with its box and confidence), `pages.txt`, `paragraphs.txt` (a note's mark as `[^N]`), `notes.txt`, `lines.json` (each line's way to its paragraph, below), `report.json`, `epubcheck.txt` | No |
+| `output/<name>.rtlbook/` | For review: the OCR cache (`pages/*.json`), `pages.txt`, `paragraphs.txt` (a note's mark as `[^N]`), `notes.txt`, `lines.json` (below), `report.json`, `epubcheck.txt` | No |
 
 `./rtlbook init` creates both folders (`convert` also creates `output/` if it's missing). Books can be
 copyrighted or private, so the folders and everything in them are git-ignored and never committed.
@@ -40,22 +41,71 @@ Useful `convert` options:
 | `-o PATH` | Output EPUB (default `output/<pdf name>.epub`) |
 | `--work DIR` | Work/cache folder (default `output/<name>.rtlbook/`). Re-runs reuse per-page OCR results |
 
-What `convert` does automatically:
-- **OCRs every page:** the text stored inside Persian PDFs is rarely usable (wrong character codes, words in reversed order, missing spaces), and on an exported story OCR gets over 99% of letters right.
-- **Cleans up OCR:** Persian letters and digits, commas read as `»`/`ء`, mirrored parentheses, stray marks, and **running headers/watermarks** repeated on many pages.
-- **Reads a scan's lines with ParisaOCR's model** (Tesseract finds the lines); an exported PDF's pages with Tesseract.
-- **Splits words run together** in scans of old type, where the gap after a letter that doesn't join the next is a hair wide (`ورفتم` → `و رفتم`), using word lists; `report.json` counts them (`joined_words_split`).
-- **Puts half-spaces where today's spelling has them**, before the plural `ها`, `تر`/`ترین` and a few endings, and after the prefixes `می`/`نمی` and `بی` (`می رفت` → `می‌رفت`), so the word doesn't break across lines and search finds it; `report.json` counts them (`half_spaces_made`). `تر` is also the word "wet": it's never joined after a short word (`و`, `را`, `با`, `از`, …) nor in `تر و تازه` / `تر و خشک`, and every `تر`/`تری`/`ترین` still joined is listed in `report.json` (`half_spaces_unsure`: the page, the line's box, the words around it), with their number printed at the end, to skim once a book: one that is "wet" is kept apart with a correction of its line. No half-spaces are made in a corrected line (below).
-- **Keeps a book of verse as verse, when told it is one** (`--verse`): for a collection of poems set flush right like prose, one half-line a line, which the automatic rules can't tell from ragged prose. On a page whose lines end flush right with ragged starts, each line stays a line; a gap taller than a line, or a new page, starts a new stanza; a short line set apart above a poem becomes its title (a heading, a section in the table of contents), even when its large type was misread; a small ornament under a title is dropped. A page of justified prose (a preface) stays prose, and a line set apart to the left (a place and date, a refrain) is a paragraph of its own. Couplets set side by side are kept as couplets.
-- **Decides unsure word gaps with a word list, when given one** (`--words FILE`, scans read by ParisaOCR): at a gap after a letter that never joins the next, where ParisaOCR is less than 95% sure whether there is a space, the list decides between one word and two, by how often it has the whole word against the two side by side (the winner at least twice the other); a pair it doesn't know keeps the reader's choice. The file: UTF-8, a line an entry, `COUNT<TAB>WORD` or `COUNT<TAB>WORD WORD`. RTLBook ships no list (FarsiEPUB makes its own from proofread books); `report.json`'s `ocr_settings.words` names the list by its SHA-256. An exported PDF is never changed by it.
-- **Takes a person's corrections** (`--corrections FILE`): a JSON list of entries such as `{"page": 72, "bbox": [362, 2869, 1707, 2941], "text": "…", "was": "…"}`, the PDF's page and the line's box as in the work folder's `pages/NNNN.json`. Each replaces the text of the one line its box matches; empty text leaves the line out, `"heading": true` makes it a chapter heading, and `"add": true` puts a line where none was found. An entry that fits no line stops the run. A corrected line is final, left as written: no joined words split, no half-spaces made, no punctuation repaired; only its letters' forms, the spaces before closing marks, the joins between lines and the book's digits are made as in every line. So write a correction's half-spaces in: copy the line's `text` from `lines.json`, which has them, rather than its reading from `pages/`; where the rules would have made one in a corrected line, `report.json` lists it (`half_spaces_skipped`: the page, the line's box, the words around it), with their number printed at the end. (`"spacing": "as-is"`, which did this for one line until 0.26.0, is refused now: leave it out.) The rules in full: [HISTORY.md](HISTORY.md) §4.11.
-- **Writes each line's way into the book** to the work folder's `lines.json`: a JSON list, a line of the file per line of the book in page and reading order, each with its `page` and `bbox` (as a correction takes them), `read` (the engine's reading; `null` for a line a correction added), then only where that step changed its words `corrected`, `split` (words run together split) and `half_spaces`, and `text`, its final text: its share of the paragraph once every step is done (punctuation repaired, a `می-` broken at the line's end joined to the next line, the book's digits, a note's mark as `[^N]`). `paragraph` is the paragraph's id in the EPUB (`p057-03`, its first line's page and place), `heading` true in a heading; a footnote's line has `note` true, and a line left out has `text` null and `dropped` saying why (a correction, a sliver or speck, debris, a running head or page number, `--drop-lines`, `--min-line-conf`). So a mistake seen in the EPUB leads to its line's box and the step that made it. What lies between lines (the space joining them) is the paragraph's: `paragraphs.txt`. A heading whose text was taken from the contents page gives its first line the whole heading, its other lines `""` (`contents` true).
-- **Records how the book was made** in the EPUB's metadata and `report.json` (`engine`): RTLBook's version, scan or exported, and which readers found and read the lines.
-- **Rebuilds paragraphs**, including dialogue lines (`سارا- …`, `علی : …`), and joins them across page breaks.
-- **Detects chapters** even when OCR misreads the heading (`نصل دو از دهم` → `فصل دوازدهم`). Books without chapters get ~20-page sections.
-- **Builds a valid EPUB 3** (epubcheck) with RTL page direction, the Parastoo font, cover, and print page list.
+Also `--title`/`--author` (otherwise read from the title page), `--back-matter` (below), `--chunk-pages` (section
+size for a book without chapters), `--no-embed-font`, `--no-check-script`, and the OCR's `--dpi`, `--psm`,
+`--binarize`.
 
-Typical real-world run (site credits on the title pages, extra front pages):
+What `convert` does:
+- **OCRs every page**, exported PDFs too: the text stored in Persian PDFs is rarely usable (wrong character codes,
+  words in reversed order). A scan's lines are read by ParisaOCR's model (Tesseract finds them); an exported PDF's
+  pages by Tesseract.
+- **Cleans up the text:** Persian letters and digits, commas misread as `»`/`ء`/`,`, mirrored parentheses, stray
+  marks, running heads and watermarks.
+- **Splits words run together** in scans (`ورفتم` → `و رفتم`), using word lists (`joined_words_split` in
+  `report.json`). With `--words FILE` (UTF-8, `COUNT<TAB>WORD` or `COUNT<TAB>WORD WORD` a line), the gaps
+  ParisaOCR is unsure of (5–95%) after a letter that never joins the next are decided by the list; RTLBook ships none.
+- **Puts in half-spaces** before the plural `ها`, `تر`/`ترین` and a few endings, and after `می`/`نمی`/`بی`
+  (`می رفت` → `می‌رفت`; `half_spaces_made`). `تر` is also the word "wet": never joined after a short word (`و`,
+  `را`, `از`, …) or in `تر و تازه`/`تر و خشک`; every other `تر`/`تری`/`ترین` joined is listed
+  (`half_spaces_unsure`: page, line box, words around it) to skim once a book and fix with a correction.
+- **Rebuilds paragraphs** (dialogue lines too) across page breaks, **finds chapters** even when OCR misreads the
+  heading (`نصل دو از دهم` → `فصل دوازدهم`; a book without them gets ~20-page sections), links **footnotes**, lays
+  out **couplets**. `--verse` keeps a book of verse set flush right as verse: lines, stanzas, poem titles.
+- **Builds a valid EPUB 3** (epubcheck): right-to-left, the Parastoo font, cover, page list, and in its metadata and
+  `report.json` (`engine`) RTLBook's version and the readers used.
+
+### A person's corrections (`--corrections FILE`)
+
+A JSON list of entries, the PDF's page and the line's box as in the work folder (`lines.json` or `pages/NNNN.json`):
+
+```json
+[{"page": 72, "bbox": [362, 2869, 1707, 2941], "text": "the right text", "was": "what the engine read"}]
+```
+
+| Key | Meaning |
+|---|---|
+| `text` | Replaces the text of the one line the box matches; `""` leaves the line out |
+| `was` | Optional: the engine's reading, counted when it differs (another engine version) |
+| `heading: true` | The line is a chapter heading |
+| `add: true` | A new line where none was found (its box may not touch a found line's) |
+
+A file with an entry that fits no line, or two entries for one line, is refused whole. A corrected line is final:
+no words split, no half-spaces made, no misreads fixed (only letter forms, spaces before closing marks, the joins
+between lines and digits). So write its half-spaces in: copy `text` from `lines.json`, which has them.
+`report.json` lists the half-spaces a corrected line didn't get (`half_spaces_skipped`) and counts the corrections
+applied (`corrections`). `"spacing"` was removed in 0.26.0 and is refused. In full: [HISTORY.md](HISTORY.md) §4.11.
+
+### Each line's way into the book (`lines.json`)
+
+The work folder's `lines.json` has every line of the book, one a line of the file, in page and reading order:
+
+| Key | Meaning |
+|---|---|
+| `page`, `bbox` | Where the line is, as a correction takes them |
+| `read` | The engine's reading (`null` for a line a correction added) |
+| `corrected`, `split`, `half_spaces` | The text after that step, only where it changed it |
+| `text` | Its final text, its share of the paragraph (punctuation repaired, a broken `می-` joined, digits, a note's mark as `[^N]`) |
+| `paragraph`, `heading` | The paragraph's id in the EPUB (`p057-03`), and whether it is a heading |
+| `note` | A footnote's line |
+| `dropped` | Why it was left out (a correction, a sliver, debris, a running head, `--drop-lines`, `--min-line-conf`); `text` is then `null` |
+
+So a mistake seen in the EPUB leads to its line's box and the step that made it. The space or break between lines
+is the paragraph's (`paragraphs.txt`); a heading taken from the contents page gives its first line the whole heading
+(`contents`).
+
+### Examples
+
+A run with site credits on the title pages and extra front pages:
 
 ```bash
 ./rtlbook convert input/Gandom.pdf --title "گندم" --author "م. مودب‌پور" \
