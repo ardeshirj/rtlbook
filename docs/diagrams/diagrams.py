@@ -56,10 +56,30 @@ def row(xs, y):  # arrows between neighbouring boxes of a row
     return [l for a, b in zip(xs, xs[1:]) for l in arrow(f"M{a + W} {y + H / 2} H{b - 2}")]
 
 
+def legend(y):
+    """The key under the diagram: what each colour, edge and arrow means, two rows."""
+    b = [f'  <line x1="24" x2="1156" y1="{y}" y2="{y}" stroke="#e3ddd0"/>']
+    swatch = lambda x, yy, kind, label: [
+        f'  <rect x="{x}" y="{yy - 11}" width="26" height="16" rx="4" fill="{KIND[kind][0]}" stroke="{KIND[kind][1]}" '
+        f'stroke-width="1.4"{" stroke-dasharray=\"4 3\"" if kind == "slot" else ""}/>', text(x + 36, yy + 1, label, 12, anchor="start")]
+    line = lambda x, yy, colour, dashed, marker, label: arrow(f"M{x} {yy - 3} H{x + 30}", colour, dashed, marker) + [
+        text(x + 42, yy + 1, label, 12, anchor="start")]
+    r1, r2 = y + 28, y + 54
+    b += swatch(24, r1, "engine", "the engine's step")
+    b += swatch(224, r1, "slot", "a slot: the part can be swapped")
+    b += swatch(494, r1, "person", "a person's (optional)")
+    b += swatch(704, r1, "file", "a file in the work folder")
+    b += swatch(944, r1, "input", "the input")
+    b += line(24, r2, INK, False, "a", "the next step")
+    b += line(224, r2, "#a5741a", True, "o", "corrected lines' way")
+    b += line(494, r2, "#0b7a75", True, "t", "writes a file")
+    return b
+
+
 def pipeline():
     b = [text(24, 34, "How RTLBook makes a book", 20, 600, INK, "start"),
-         text(24, 56, "What convert does, in its order. Grey: the engine; dashed: a slot, where parts can be swapped; "
-                      "amber: a person's; teal: files in the work folder.", 13, anchor="start")]
+         text(24, 56, "What convert does, in its order: each page read once and cached, then the book made from "
+                      "the cached reading.", 13, anchor="start")]
     y1, y2, y3 = 110, 300, 450
     b.append(text(40, y1 - 14, "EACH PAGE · IN PARALLEL · CACHED", 11.5, 600, MUTED, "start", 1))
     steps = [("input", "PDF", ["a scan, or exported", "from a word processor"]),
@@ -96,9 +116,10 @@ def pipeline():
     b += arrow(f"M{gx(3)} {y2 + H} V{y3 - 2}", "#0b7a75", True, "t")
     b += arrow(f"M{gx(4)} {y2 + H} V{y3 - 2}", "#0b7a75", True, "t")
     b += arrow(f"M{gx(4) + 20} {y2 + H} V{y2 + H + 22} H{gx(5)} V{y3 - 2}", "#0b7a75", True, "t")
-    b.append(text(24, y3 + H + 44, "A corrections file is applied to the cached reading, so a run with another one needs "
-                                    "no OCR. Each stage in a few lines: DESIGN.md §4.", 13, anchor="start"))
-    return svg(1180, y3 + H + 70, "How RTLBook makes a book: each page is inspected, rendered, its lines found and read, "
+    b += legend(y3 + H + 40)
+    b.append(text(24, y3 + H + 130, "A corrections file is applied to the cached reading, so a run with another one needs "
+                                     "no OCR. Each stage in a few lines: DESIGN.md §4.", 13, anchor="start"))
+    return svg(1180, y3 + H + 150, "How RTLBook makes a book: each page is inspected, rendered, its lines found and read, "
                "and cached; then a person's corrections, layout, words, paragraphs and the EPUB, with lines.json, "
                "paragraphs.txt and report.json in the work folder; corrected lines skip the word steps.", "How RTLBook makes a book (DESIGN.md §3). Drawn "
                "by diagrams.py (make diagrams), FarsiEPUB's style; only a viewBox, so it fits the window.", b)
