@@ -45,7 +45,6 @@ class Entry:
     page: int  # the contents page it is on (the PDF's)
     lines: list[Line] = field(repr=False)
     span: tuple[int, int] | None = None  # the PDF's pages its title can be on, once known (locate)
-    heading: Line | None = None  # its title's (first) line in the text, once found (locate)
 
     @property
     def conf(self) -> float:
@@ -102,14 +101,6 @@ def _entries(page: Page) -> tuple[list[Entry], int]:
         out.append(Entry(_LEADING.sub("", title).strip(" .…:"), name, number, page.number, [text[0]] + [
             ln for ln in row if ln is not text[0]]))
     return out, with_text
-
-
-def without_number(text: str) -> str:
-    """An entry's line without its page number, and the leaders before it."""
-    if _NUMBER.match(text):
-        return ""
-    m = _TITLE_NUMBER.match(text)
-    return m[1].rstrip(" .…_ـ") if m else text
 
 
 def contents_pages(pages: list[Page]) -> dict[int, list[Entry]]:
@@ -190,7 +181,6 @@ def locate(pages: list[Page], found: dict[int, list[Entry]]) -> list[Page]:
             if n in by_number and (lines := _title_lines(e, by_number[n], margin=n == at)):
                 for k, ln in enumerate(lines):
                     titles.setdefault(id(ln), replace(ln, heading=True, paragraph=ln.paragraph or ("continue" if k else None)))
-                e.heading = titles[id(lines[0])]
                 break
     return [replace(p, lines=[titles.get(id(ln), ln) for ln in p.lines])
             if any(id(ln) in titles for ln in p.lines) else p for p in pages]

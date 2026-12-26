@@ -15,9 +15,6 @@ The titles on a book's contents pages become its headings, though nothing in the
   titles agree on; each title is then looked for on its page (or the one either side), over two lines too, and made
   a heading. A number out of order was misread: its title is looked for between its neighbours' pages. Without such
   an agreement no title is made a heading this way.
-- **The printed contents links to the titles.** It stays in the book, as a reader's own list may lack its names or a
-  title not found. An entry whose title was found is a link to it, and the print's page number is left out; the others
-  stay as printed.
 - **A corrected heading keeps its text**: the contents page could replace it.
 - Not found yet: a title the contents shortens, or one with other lines between its parts. The regression's books come
   out the same (none has such a page).

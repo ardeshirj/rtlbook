@@ -92,8 +92,7 @@ into ~20-page sections. Title, credits and contents pages keep their lines apart
 A contents page is also known by its layout, however long: rows of a title, sometimes a name, and a page number, most
 of the numbers rising. Each row is a line of its own. The shift from the print's page numbers to the PDF's is the one
 most titles agree on; each title found on its page becomes a heading, a misread number placed between its neighbours.
-The printed contents stays in the text: an entry whose title was found links to it, without its page number; the
-others stay as printed.
+The printed contents stays in the text as printed: a reader's own list (the nav) has the links.
 Title and author come from the title page.
 
 ### 4.9 EPUB 3

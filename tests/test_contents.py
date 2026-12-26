@@ -52,44 +52,10 @@ def test_a_long_contents_page_with_its_numbers_apart_gives_the_books_headings():
 
 
 def test_each_entry_stays_on_its_own_line_with_its_name_and_number():
-    paras = build_paragraphs([_contents(names={1, 4})] + _body(titles=["متن دیگر"] * 20))  # no title found
+    paras = build_paragraphs([_contents(names={1, 4})] + _body())
     first = [p.text for p in paras if p.id.startswith("p001")]
     assert len(first) == 20 and first[0] == "باغ انار 10" and first[1] == "سفر دریا نام نویسنده 12"
     assert not any(p.heading or p.poem or p.end for p in paras if p.id.startswith("p001"))
-
-
-def _entry_paras(pages):
-    return [p for p in build_paragraphs(pages) if p.id.startswith("p001")]
-
-
-def test_a_found_title_is_linked_without_its_page_number(tmp_path):
-    import zipfile
-
-    from rtlbook.epub import BookMeta, write_epub
-    from rtlbook.pipeline import split_sections
-
-    body = _body()
-    body[4].lines[0] = _line("چیز دیگری", 300, 420, 580)  # the third title isn't in the text
-    paras = build_paragraphs([_contents(names={1})] + body)
-    first = [p for p in paras if p.id.startswith("p001")]
-    assert [p.text for p in first[:4]] == ["باغ انار", "سفر دریا نام نویسنده", "خواب زمستان 14", "کوچهٔ بن‌بست"]
-    ids = {p.id: p.text for p in paras if p.heading}
-    assert first[2].link is None and [ids[p.link[0]] for p in first if p.link] == TITLES[:2] + TITLES[3:]
-    write_epub(tmp_path / "a.epub", BookMeta("کتاب", "نویسنده"), split_sections(paras))
-    with zipfile.ZipFile(tmp_path / "a.epub") as z:
-        files = {n.rsplit("/", 1)[1]: z.read(n).decode() for n in z.namelist() if "/sec" in n}
-    page = files["sec001.xhtml"]
-    target, at = first[1].link[0], next(n for n, t in files.items() if f'<h2 id="{first[1].link[0]}">' in t)
-    assert f'<a href="{at}#{target}">سفر دریا</a> نام نویسنده</p>' in page and page.count("<a href") == 19
-
-
-def test_leaders_go_with_the_number_and_a_corrected_line_keeps_its_text():
-    page = Page(1, "ocr", width=1000, height=1500, lines=[
-        _line(f"{t} ........ {10 + 2 * i}", 260 + 55 * i) for i, t in enumerate(TITLES)])
-    page.lines[2].checked = True
-    first = _entry_paras([page] + _body())
-    assert [p.text for p in first[:4]] == ["باغ انار", "سفر دریا", "خواب زمستان........ 14", "کوچهٔ بن‌بست"]
-    assert all(p.link for p in first)
 
 
 def test_a_misread_number_is_placed_between_its_neighbours():

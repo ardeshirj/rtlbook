@@ -11,7 +11,7 @@ import statistics
 from dataclasses import replace
 
 from rtlbook.chars import ARABIC_LETTERS, LETTERS, PRIVATE_USE, TO_PERSIAN_DIGITS
-from rtlbook.contents import Entry, contents_pages, locate, without_number
+from rtlbook.contents import Entry, contents_pages, locate
 from rtlbook.furniture import (BIG_TYPE, _margin_key, _outermost, is_furniture, running_headers, section_heads,
                                usual_edges)
 from rtlbook.headings import match_heading, numbered_title
@@ -294,8 +294,6 @@ def build_paragraphs(
     pending_pages: list[int] = []
     trusted: dict[int, set[int]] = {}  # by paragraph (its id()): the segments that are checked lines
     on_page: dict[int, int] = {}  # by paragraph (its id()): the page it starts on
-    placed: dict[int, tuple[Paragraph, int]] = {}  # by line (its id()), of contents entries and the titles they name:
-    #                                                its paragraph, and which of its segments it is
     prev_apart = False  # the line before was set apart (on its own page)
     prev_box = None  # ...and its box, while on this page
     prev_role = None  # the line before was a couplet's "m1" or "m2"
@@ -403,8 +401,6 @@ def build_paragraphs(
             pending_pages = []
             cur.segments.append(text)
             _trail(ln, at=(cur, len(cur.segments) - 1))  # its paragraph and segment: their final text (trail.write)
-            if entry is not None or ln.heading:
-                placed[id(ln)] = cur, len(cur.segments) - 1
             if checked:
                 trusted.setdefault(id(cur), set()).add(len(cur.segments) - 1)
             if ln.conf is not None:
@@ -431,29 +427,8 @@ def build_paragraphs(
         close_marks_across_lines(p)
         lines = sum(1 for seg in p.segments if isinstance(seg, str) and seg.strip())
         p.verse = not p.poem and 0 < p.segments.count("\n") == lines - 1
-    entries = [e for es in contents.values() for e in es]
-    apply_contents(paras, entries, on_page)
-    link_contents(entries, placed)
+    apply_contents(paras, [e for es in contents.values() for e in es], on_page)
     return paras
-
-
-def link_contents(entries: list[Entry], placed: dict[int, tuple[Paragraph, int]]) -> None:
-    """A contents page's entries whose titles were found (Entry.heading) point at them (Paragraph.link), without their
-    page numbers: the print's mean nothing in an EPUB. The others keep theirs, as does a corrected line. `placed`:
-    where each line went (build_paragraphs)."""
-    for e in entries:
-        title, target = placed.get(id(e.lines[0])), placed.get(id(e.heading))
-        if not title or not target or not target[0].heading:
-            continue
-        para, at = title
-        para.link = target[0].id, at
-        for ln in e.lines:
-            if ln.checked or id(ln) not in placed:
-                continue
-            k = placed[id(ln)][1]
-            para.segments[k] = without_number(para.segments[k])
-            if not para.segments[k] and k and para.segments[k - 1] == " ":
-                para.segments[k - 1] = ""  # emptied, not taken out: lines.json keeps segments by their place
 
 
 CONTENTS_ENTRY = re.compile(r"^\s*(?:[۰-۹0-9]{1,3}|ا)?\s*[-–—ـ:.)]?\s*(.*?)[\s.…_ـ]*[۰-۹0-9]*\s*$")
