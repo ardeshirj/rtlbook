@@ -11,6 +11,7 @@ import statistics
 from dataclasses import replace
 
 from rtlbook.chars import ARABIC_LETTERS, LETTERS, PRIVATE_USE, TO_PERSIAN_DIGITS
+from rtlbook.contents import Entry, contents_pages, locate, without_number
 from rtlbook.furniture import (BIG_TYPE, _margin_key, _outermost, is_furniture, running_headers, section_heads,
                                usual_edges)
 from rtlbook.headings import match_heading, numbered_title
@@ -271,8 +272,14 @@ def build_paragraphs(
     a paragraph, ended by a gap taller than a line or a page's end (stanzas aren't split across pages); a short line
     set apart above a poem is its title, a heading (_verse_title). Wider lines (a preface) are prose as always.
     """
+    contents = contents_pages(pages)
+    own_heads = {id(ln) for es in contents.values() for e in es for ln in e.lines}
+    if contents:
+        pages = locate(pages, contents)
+    entry_lines = {id(ln): e for es in contents.values() for e in es for ln in e.lines}
+    own_heads -= entry_lines.keys()  # a contents page's running head, beside its page number
     margins = _margins(pages)
-    sparse = sparse_pages(pages)
+    sparse = sparse_pages(pages) | contents.keys()
     prev_sparse = False
     comma_fix = replace(detect_comma_misreads(pages), latin=True) if ocr_fixes else CommaFix()
     pitch = _line_pitch(pages)
@@ -286,27 +293,33 @@ def build_paragraphs(
     prev_text = ""
     pending_pages: list[int] = []
     trusted: dict[int, set[int]] = {}  # by paragraph (its id()): the segments that are checked lines
+    on_page: dict[int, int] = {}  # by paragraph (its id()): the page it starts on
+    placed: dict[int, tuple[Paragraph, int]] = {}  # by line (its id()), of contents entries and the titles they name:
+    #                                                its paragraph, and which of its segments it is
     prev_apart = False  # the line before was set apart (on its own page)
     prev_box = None  # ...and its box, while on this page
     prev_role = None  # the line before was a couplet's "m1" or "m2"
     stanza = False  # with --verse: the paragraph being built is a stanza
 
     for page in pages:
-        if verse:
+        if verse and page.number not in contents:
             page = _join_rows(page)
         pending_pages.append(page.number)
         prev_top = prev_bottom = None
         edges = _page_edges(page)
-        roles = couplet_roles(page, edges)
-        verse_ids, verse_edge = _verse_lines(page) if verse else (set(), None)
+        roles = couplet_roles(page, edges) if page.number not in contents else {}  # a title and a name are no couplet
+        verse_ids, verse_edge = _verse_lines(page) if verse and page.number not in contents else (set(), None)
         outer = _outermost(page, page_edges, line_h)
         prev_box = None
         page_sparse = page.number in sparse
         first_on_page = True
+        prev_entry: Entry | None = None  # on a contents page: the entry the line before is a piece of
         for number, ln in enumerate(page.lines, 1):
             checked = ln.checked or not ocr_fixes
             text = close_marks(fix_misread_commas(normalize_text(ln.text), CommaFix() if checked else comma_fix))
-            debris = is_debris(ln, text) and not ln.checked  # a corrected line is text, letters or not (a numeral)
+            entry = entry_lines.get(id(ln))
+            # a corrected line is text, letters or not (a numeral), and so is a contents entry's page number
+            debris = is_debris(ln, text) and not ln.checked and entry is None
             if debris or (drop and drop.search(text)) or (ln.conf is not None and ln.conf < min_conf):
                 _trail(ln, dropped="debris" if debris else "--drop-lines" if drop and drop.search(text)
                        else "--min-line-conf")
@@ -316,19 +329,21 @@ def build_paragraphs(
             if verse and _ornament(ln, line_h) and not ln.checked:
                 _trail(ln, dropped="an ornament (--verse)")
                 continue
-            if is_furniture(ln, page, outer, headers, heads, line_h) and not (  # verse or a title, misread in the margin
+            if id(ln) in own_heads and not ln.checked or entry is None and is_furniture(
+                    ln, page, outer, headers, heads, line_h) and not (  # verse or a title, misread in the margin
                     (verse_title or id(ln) in verse_ids) and _margin_key(ln.text) not in headers | heads):
                 _trail(ln, dropped="a running head or page number")
                 continue
             role = roles.get(id(ln))
             in_poem = role in ("m1", "m2")
             after_break = cur is None or cur.heading or prev_sparse and first_on_page or _ends_sentence(prev_text)
-            heading = (text if ln.heading or role == "title" else None) or match_heading(text) or (
+            heading = (text if ln.heading or role == "title" else None) or (
+                None if entry else match_heading(text)) or (
                 None if page_sparse else _layout_heading(ln, text, gap, line_h, page, margins, after_break)) or (
                 text if verse_title and not in_poem else None)
             is_heading = heading is not None
             is_verse = id(ln) in verse_ids and not in_poem and not is_heading
-            at_end = (not is_heading and not is_verse and role is None
+            at_end = (entry is None and not is_heading and not is_verse and role is None
                       and not (prev_box and _same_row(prev_box, ln.bbox))
                       and not (gap is not None and gap < -line_h / 2)  # beside the line before: a half-line
                       and (after_break or stanza or cur.poem or cur.end or _inset(prev_box, page, edges, margins))
@@ -357,12 +372,15 @@ def build_paragraphs(
                 or (not prev_full and _ends_sentence(prev_text))
                 or (pitch and prev_top is not None and ln.bbox[1] - prev_top > 2.2 * pitch)
             )
+            if entry is not None and entry is prev_entry:  # a contents entry's name and page number, on its title's row
+                starts_new = False
             if ln.paragraph:  # a correction settled it: final (corrections.py)
                 starts_new = ln.paragraph == "start" or cur is None
             if starts_new:
                 cur = Paragraph(heading=is_heading, sparse=page_sparse, poem=in_poem and not is_heading, end=at_end,
                                 id=ln.id or f"p{page.number:03d}-{number:02d}")
                 paras.append(cur)
+                on_page[id(cur)] = page.number
                 stanza = is_verse
             elif stanza:
                 cur.segments.append("\n")
@@ -376,7 +394,8 @@ def build_paragraphs(
                 last = max(i for i, s in enumerate(cur.segments) if isinstance(s, str))  # the previous line's text
                 if m := BROKEN_PREFIX.search(cur.segments[last]):
                     cur.segments[last] = cur.segments[last][:m.end(1)] + "\u200c"
-                elif prev_apart and _set_apart(ln, edges) and not (prev_box and _same_row(prev_box, ln.bbox)):
+                elif (not (cur.heading and ln.heading) and prev_apart and _set_apart(ln, edges)
+                      and not (prev_box and _same_row(prev_box, ln.bbox))):
                     cur.segments.append("\n")  # verse: the line stays a line
                 else:
                     cur.segments.append(" ")
@@ -384,6 +403,8 @@ def build_paragraphs(
             pending_pages = []
             cur.segments.append(text)
             _trail(ln, at=(cur, len(cur.segments) - 1))  # its paragraph and segment: their final text (trail.write)
+            if entry is not None or ln.heading:
+                placed[id(ln)] = cur, len(cur.segments) - 1
             if checked:
                 trusted.setdefault(id(cur), set()).add(len(cur.segments) - 1)
             if ln.conf is not None:
@@ -391,6 +412,7 @@ def build_paragraphs(
 
             prev_text = text
             prev_role = role
+            prev_entry = entry
             first_on_page = False
             prev_top, prev_bottom = ln.bbox[1], ln.bbox[3]
             prev_box, prev_apart = ln.bbox, _set_apart(ln, edges)
@@ -409,8 +431,29 @@ def build_paragraphs(
         close_marks_across_lines(p)
         lines = sum(1 for seg in p.segments if isinstance(seg, str) and seg.strip())
         p.verse = not p.poem and 0 < p.segments.count("\n") == lines - 1
-    apply_contents(paras)
+    entries = [e for es in contents.values() for e in es]
+    apply_contents(paras, entries, on_page)
+    link_contents(entries, placed)
     return paras
+
+
+def link_contents(entries: list[Entry], placed: dict[int, tuple[Paragraph, int]]) -> None:
+    """A contents page's entries whose titles were found (Entry.heading) point at them (Paragraph.link), without their
+    page numbers: the print's mean nothing in an EPUB. The others keep theirs, as does a corrected line. `placed`:
+    where each line went (build_paragraphs)."""
+    for e in entries:
+        title, target = placed.get(id(e.lines[0])), placed.get(id(e.heading))
+        if not title or not target or not target[0].heading:
+            continue
+        para, at = title
+        para.link = target[0].id, at
+        for ln in e.lines:
+            if ln.checked or id(ln) not in placed:
+                continue
+            k = placed[id(ln)][1]
+            para.segments[k] = without_number(para.segments[k])
+            if not para.segments[k] and k and para.segments[k - 1] == " ":
+                para.segments[k - 1] = ""  # emptied, not taken out: lines.json keeps segments by their place
 
 
 CONTENTS_ENTRY = re.compile(r"^\s*(?:[۰-۹0-9]{1,3}|ا)?\s*[-–—ـ:.)]?\s*(.*?)[\s.…_ـ]*[۰-۹0-9]*\s*$")
@@ -420,12 +463,13 @@ def _letters(text: str) -> str:
     return "".join(re.findall(f"[{ARABIC_LETTERS}]", normalize_letters(text)))
 
 
-def contents_entries(paras: list[Paragraph]) -> list[tuple[str, float]]:
+def contents_entries(paras: list[Paragraph], skip: set[int] = frozenset()) -> list[tuple[str, float]]:
     """(entry, confidence) from the book's contents page: a sparse page (title, credits, contents) with
-    at least 4 numbered lines. Numbers and page numbers are stripped."""
+    at least 4 numbered lines. Numbers and page numbers are stripped. `skip`: paragraphs (their id()s) of the
+    contents pages found by their layout (contents.py), whose entries are known."""
     entries = []
     for p in paras:
-        if not p.sparse or p.heading:
+        if not p.sparse or p.heading or id(p) in skip:
             continue
         numbered = bool(re.match(r"^\s*(?:[۰-۹0-9]{1,3}|ا)\s*[-–—ـ:.)]?\s*\S", p.text)) or bool(re.search(r"[۰-۹0-9]+\s*$", p.text))
         m = CONTENTS_ENTRY.match(p.text)
@@ -435,27 +479,33 @@ def contents_entries(paras: list[Paragraph]) -> list[tuple[str, float]]:
     return entries if len(entries) >= 4 else []
 
 
-def apply_contents(paras: list[Paragraph], fix_ratio: float = 0.6, promote_ratio: float = 0.85) -> None:
+def apply_contents(paras: list[Paragraph], found: list[Entry] = (), on_page: dict[int, int] | None = None,
+                   fix_ratio: float = 0.6, promote_ratio: float = 0.85) -> None:
     """Use the book's contents page: a chapter heading OCR'd worse than its contents entry takes the entry's
     text ("راه شکست. ما" -> "راه شکستن طلسم"), and a short standalone line in the text that matches an
-    entry becomes a heading (titles that aren't set apart by size or numbering)."""
-    entries = contents_entries(paras)
-    if not entries:
+    entry becomes a heading (titles that aren't set apart by size or numbering). `found`: the entries of contents
+    pages found by their layout (contents.py); one whose pages are known (Entry.span) counts only there (`on_page`:
+    the page each paragraph starts on, by its id()): the same words elsewhere are the text's. A corrected heading (no confidence: a person's) keeps its text."""
+    on_page = on_page or {}
+    pages = {e.page for e in found}
+    entries = contents_entries(paras, {k for k, n in on_page.items() if n in pages})
+    keyed = [(e, c, _letters(e), None) for e, c in entries] + [
+        (e.title, e.conf, _letters(e.title), e.span) for e in found if len(_letters(e.title)) >= 3]
+    if not keyed:
         return
-    keyed = [(e, c, _letters(e)) for e, c in entries]
 
-    def best(text: str) -> tuple[float, str, float]:
-        k = _letters(text)
-        return max(((difflib.SequenceMatcher(None, k, ek, autojunk=False).ratio(), e, c) for e, c, ek in keyed),
-                   default=(0.0, "", 0.0))
+    def best(p: Paragraph) -> tuple[float, str, float]:
+        k, n = _letters(p.text), on_page.get(id(p), 0)
+        return max(((difflib.SequenceMatcher(None, k, ek, autojunk=False).ratio(), e, c) for e, c, ek, span in keyed
+                    if span is None or span[0] <= n <= span[1]), default=(0.0, "", 0.0))
 
     for p in paras:
         if p.sparse:
             continue
         if p.heading:
-            ratio, entry, conf = best(p.text)
-            if ratio >= fix_ratio and conf > (p.conf or 0):
+            ratio, entry, conf = best(p)
+            if ratio >= fix_ratio and p.conf is not None and conf > p.conf:
                 p.segments = [s for s in p.segments if isinstance(s, int)] + [entry]
                 p.from_contents = True
-        elif len(p.text.split()) <= 10 and best(p.text)[0] >= promote_ratio:
+        elif len(p.text.split()) <= 10 and best(p)[0] >= promote_ratio:
             p.heading = True

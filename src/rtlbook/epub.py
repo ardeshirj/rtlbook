@@ -136,13 +136,17 @@ def _poem_html(p: Paragraph, notes: list[BookNote] = ()) -> str:
     return f'<div{ident} class="poem">' + "\n".join(out) + "</div>"
 
 
-def _para_html(p: Paragraph, notes: list[BookNote] = ()) -> str:
+def _para_html(p: Paragraph, notes: list[BookNote] = (), files: dict[str, str] | None = None) -> str:
+    """`files`: the file each paragraph is in, by its id (what a contents entry's link needs)."""
     if p.poem and not p.heading:
         return _poem_html(p, notes)
     out = []
-    for seg in p.segments:
+    target, linked = p.link if p.link and p.link[0] in (files or {}) else ("", None)
+    for k, seg in enumerate(p.segments):
         if isinstance(seg, int):
             out.append(_pagebreak(seg))
+        elif k == linked and not any(map(is_ref, seg)):  # a note's mark is a link itself
+            out.append(f'<a href="{files[target]}#{target}">{_text_html(seg, notes)}</a>')
         else:
             out.append("<br/>" if seg == "\n" else _text_html(seg, notes))  # "\n": a verse line's end
     tag = "h2" if p.heading else "p"
@@ -194,9 +198,10 @@ def write_epub(path: Path, meta: BookMeta, sections: list[Section], notes: list[
 
     # Content sections
     toc_items, page_items = [], []
+    in_file = {p.id: f"sec{i:03d}.xhtml" for i, sec in enumerate(sections, 1) for p in sec.paragraphs if p.id}
     for i, sec in enumerate(sections, 1):
         name = f"text/sec{i:03d}.xhtml"
-        body = "\n".join(_para_html(p, notes) for p in sec.paragraphs)
+        body = "\n".join(_para_html(p, notes, in_file) for p in sec.paragraphs)
         if notes and (found := _section_notes(sec, notes)):
             body += "\n" + _notes_html(found, notes)
         files[f"OEBPS/{name}"] = _xhtml(sec.title, body, lang, "../css/book.css")

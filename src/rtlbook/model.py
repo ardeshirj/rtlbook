@@ -11,15 +11,16 @@ class Line:
     text: str
     bbox: tuple[int, int, int, int]  # (x0, y0, x1, y1) in pixels of the rendered page, origin top-left
     conf: float | None = None
-    heading: bool = False  # a chapter heading, said so by a correction ("heading": true); else found by layout
+    heading: bool = False  # a chapter heading, said so by a correction ("heading": true) or the
+                           # contents page (contents.py); else found by layout
     id: str | None = None  # a set's line id until 0.22.0 (convert --lines, removed): always None now, kept so the
                            # saved and cached pages keep their shape (every line has "id": null)
     checked: bool = False  # its text is a person's (a corrected line), final: the steps that repair what OCR
                            # misreads (joined words, punctuation) and the half-spaces leave it alone. Never saved
                            # with a page: a cached or saved page is the engine's reading
     trail: dict | None = None  # its way through convert, for work/lines.json (trail.py); never saved with a page
-    paragraph: str | None = None  # "start" or "continue": its paragraph break, said so by a correction ("paragraph");
-                                  # final. Never saved with a page
+    paragraph: str | None = None  # "start" or "continue": its paragraph break, said so by a correction ("paragraph"), final,
+                                  # or by a title's second line (contents.py). Never saved with a page
 
 
 @dataclass
@@ -74,6 +75,8 @@ class Paragraph:
                        # a paragraph of its own, set at the end side (text.END_*)
     poem: bool = False  # couplets: "\n" between couplets, "\t" between a couplet's two half-lines
     id: str = ""  # its first line's page and place on it (p057-03): the EPUB's id for it
+    link: tuple[str, int] | None = None  # a contents page's entry whose title was found: its heading's id, and which
+                                         # segment (the title) the EPUB links to it
     from_contents: bool = False  # a heading whose text was taken from the contents page (text.apply_contents)
 
     @property

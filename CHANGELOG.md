@@ -4,6 +4,24 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
+## Unreleased
+The titles on a book's contents pages become its headings, though nothing in the text sets them apart.
+
+- **Contents pages found by their layout** (`contents.py`). Until now a contents page was one with few words, and an
+  entry a line with a number in it: a long list was read as prose, and a title whose page number is printed far from it
+  (found as a line of its own) was no entry. Now a page is a contents page when most of its rows are entries (a title,
+  sometimes a name, a page number) and their numbers rise; each entry stays on its own line.
+- **Titles found by page number.** The shift between the print's page numbers and the PDF's is the one at least three
+  titles agree on; each title is then looked for on its page (or the one either side), over two lines too, and made
+  a heading. A number out of order was misread: its title is looked for between its neighbours' pages. Without such
+  an agreement no title is made a heading this way.
+- **The printed contents links to the titles.** It stays in the book, as a reader's own list may lack its names or a
+  title not found. An entry whose title was found is a link to it, and the print's page number is left out; the others
+  stay as printed.
+- **A corrected heading keeps its text**: the contents page could replace it.
+- Not found yet: a title the contents shortens, or one with other lines between its parts. The regression's books come
+  out the same (none has such a page).
+
 ## 0.26.3 (2026-12-21)
 A short line set against the end side of the page, after a text's end, is a paragraph of its own set there: a poem's
 place and date, a story's, a letter's closing.
