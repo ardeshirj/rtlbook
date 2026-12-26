@@ -4,7 +4,7 @@ rtlbook's versions, newest first. A version is a git tag `vX.Y.Z`, the number `r
 publishes the engine's image and puts it on GitHub's Releases page. A version's section here is its release's notes.
 When the version changes is at the end, under "Versions and releases"; how to release, in the README.
 
-## Unreleased
+## 0.27.0 (2026-12-25)
 The titles on a book's contents pages become its headings, though nothing in the text sets them apart.
 
 - **Contents pages found by their layout** (`contents.py`). Until now a contents page was one with few words, and an
